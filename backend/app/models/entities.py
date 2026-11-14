@@ -313,14 +313,36 @@ class Order(TimestampMixin, Base):
     shop_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("shop.id"))
     customer_id: Mapped[int | None] = mapped_column(BigInteger)
     order_number: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    # 财务/支付状态：1 待付款 2 已付款 3 部分退款 4 已退款 5 已取消
+    payment_status: Mapped[int] = mapped_column(Integer, default=1)
+    # 履约状态：1 未履约 2 部分履约 3 已履约
+    fulfillment_status: Mapped[int] = mapped_column(Integer, default=1)
+    # 兼容旧字段（总状态），由 payment_status + fulfillment_status 推导，保留以便前端过渡
     status: Mapped[int] = mapped_column(Integer, default=1)
     currency: Mapped[str] = mapped_column(String(16), default="USD")
     total_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
+    paid_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
+    refunded_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     items: Mapped[str | None] = mapped_column(Text)  # JSON
     billing_address: Mapped[str | None] = mapped_column(Text)  # JSON
     shipping_address: Mapped[str | None] = mapped_column(Text)  # JSON
     shipping_method: Mapped[str | None] = mapped_column(String(64))
     payment_method: Mapped[str | None] = mapped_column(String(64))
+
+
+# ---- 退款单（独立实体，支持部分/多次退款） ----
+
+class OrderRefund(TimestampMixin, Base):
+    __tablename__ = "order_refund"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    shop_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("shop.id"))
+    order_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("order.id"))
+    refund_number: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
+    reason: Mapped[str | None] = mapped_column(Text)
+    # 退款状态：1 处理中 2 已退款 3 失败
+    status: Mapped[int] = mapped_column(Integer, default=1)
+    gateway_refund_id: Mapped[str | None] = mapped_column(String(128))
 
 
 # ---- 评论 ----
