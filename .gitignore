@@ -1,0 +1,23 @@
+# ===== 敏感信息排除 =====
+# 靶标/目标相关（域名、IP、站点）
+*.har
+*.har.json
+# 凭证与密钥
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+.env
+.env.*
+*.secret
+# 令牌/口令痕迹
+*access-token*
+*secret*
+*credential*
+# 本地/编辑器
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
