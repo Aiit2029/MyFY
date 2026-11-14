@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     )
     upload_dir: str = "uploads"
 
+    # 支付回调签名（HMAC-SHA256，密钥从网关/后台获取；生产必须替换）
+    payment_webhook_secret: str = "CHANGE_ME_WEBHOOK_SECRET"
+
     @property
     def sqlalchemy_url(self) -> str:
         return (

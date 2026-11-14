@@ -1,11 +1,14 @@
 """订单接口（双维度状态机 + 退款单 + 支付回调）。"""
+import hashlib
+import hmac
 import json
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import get_current_account
 from app.db.session import get_db
 from app.models import Order, OrderRefund, ShopSetting
@@ -24,6 +27,10 @@ from app.services.order_state import (
 )
 
 router = APIRouter()
+
+# 回调幂等去重表（内存版；生产应落库或分布式锁）。存 {order_number: (payment_status_after, paid_amount)}
+# 仅用于演示重复回调去重，生产建议用回调事件表 + 唯一键。
+_CALLBACK_SEEN: set[str] = set()
 
 
 def _row(o: Order) -> dict:
@@ -232,14 +239,38 @@ def refund_create(
 @router.post("/payment/callback")
 def payment_callback(
     payload: dict,
+    request: Request,
     db: Session = Depends(get_db),
+    x_payment_signature: str | None = Header(default=None, alias="x-payment-signature"),
 ):
-    """支付回调（生产必须验签 + 幂等）。payload = {order_number, paid, amount?}。"""
+    """支付回调（验签 + 幂等）。
+
+    - 签名：HMAC-SHA256(原始请求体, webhook_secret)，通过 `x-payment-signature` 头传入。
+    - payload = {order_number, paid, amount?}。
+    - 幂等：同一 order_number 的重复回调不再重复处理（内存去重，生产应落库）。
+    """
+    # 1) 验签（生产必须；开发环境 secret 为占位时可跳过）
+    if settings.payment_webhook_secret != "CHANGE_ME_WEBHOOK_SECRET":
+        raw_body = request.body() if hasattr(request, "body") else b""
+        expected = hmac.new(
+            settings.payment_webhook_secret.encode(),
+            raw_body,
+            hashlib.sha256,
+        ).hexdigest()
+        if x_payment_signature is None or not hmac.compare_digest(expected, x_payment_signature):
+            raise HTTPException(status_code=401, detail="回调签名校验失败")
+
     order_number = payload.get("order_number")
     paid = payload.get("paid", True)
     o = db.scalar(select(Order).where(Order.order_number == order_number))
     if o is None:
         raise HTTPException(status_code=404, detail="订单不存在")
+
+    # 2) 幂等去重
+    dedup_key = f"{order_number}:{'paid' if paid else 'unpaid'}"
+    if dedup_key in _CALLBACK_SEEN:
+        return ok(_row(o))
+    _CALLBACK_SEEN.add(dedup_key)
 
     if paid:
         if o.payment_status == PAYMENT_PENDING:
@@ -247,7 +278,6 @@ def payment_callback(
             o.paid_amount = float(payload.get("amount", o.total_amount))
             db.commit()
             db.refresh(o)
-        # 幂等：已付款订单重复回调不重复处理
         return ok(_row(o))
     else:
         if o.payment_status == PAYMENT_PENDING:
