@@ -2,7 +2,9 @@
   "name": "myfy-medusa-server",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22.22.0" },
+  "engines": {
+    "node": ">=22.22.0"
+  },
   "scripts": {
     "dev": "medusa develop",
     "build": "medusa build",
@@ -18,13 +20,14 @@
     "@medusajs/medusa": "2.22.7"
   },
   "devDependencies": {
+    "@swc/core": "1.15.43",
     "@types/node": "22.15.30",
     "@types/react": "18.3.23",
     "@types/react-dom": "18.3.7",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "typescript": "5.8.3",
     "ts-node": "10.9.2",
+    "typescript": "5.8.3",
     "vite": "5.4.19"
   }
 }
