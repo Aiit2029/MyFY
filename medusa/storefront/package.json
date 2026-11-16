@@ -12,12 +12,13 @@
     "prebuild": "node check-env-variables.js",
     "dev": "node tools/dev.cjs",
     "build": "next build",
-    "start": "next start -p 8000",
+    "start": "node tools/start.cjs",
     "lint": "eslint .",
     "analyze": "ANALYZE=true next build",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test tests/*.test.mjs"
+    "test:unit": "node --test tests/*.test.mjs",
+    "prestart": "node check-env-variables.js"
   },
   "dependencies": {
     "@headlessui/react": "2.2.10",

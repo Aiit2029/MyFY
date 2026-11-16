@@ -10,11 +10,8 @@ const requiredEnvs = [
 ];
 
 function checkEnvVariables() {
-  const theme = process.env.NEXT_PUBLIC_SHOP_THEME;
-  if (!theme || !["test-shop-a", "test-shop-b"].includes(theme)) {
-    console.error(`Invalid NEXT_PUBLIC_SHOP_THEME: ${theme || "(unset)"}. Expected test-shop-a or test-shop-b.`);
-    process.exit(1);
-  }
+  try { require("./scripts/check-theme.mjs").checkTheme() }
+  catch (error) { console.error(error.message); process.exit(1) }
   const missingEnvs = requiredEnvs.filter(function (env) {
     c;
     return !process.env[env.key];
