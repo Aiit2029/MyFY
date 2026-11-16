@@ -79,6 +79,64 @@ npm run test:unit
 
 当前保守限制：不支持 `--stock-location`、`--parse-only`、选项名称/新选项值迁移、删除变体、覆盖非本导入器价格或其他币种/规则价格；不支持并发导入或导入同时人工编辑。无选项单变体使用 Medusa 必需的 `Title / Default Title` 结构占位，metadata 标记它不是来源规格。CLI 上限 4 MiB、10,000 行、1,000 商品、每商品 100 变体。字段映射及行为见 [导入说明](docs/import.md)，实测见 [Task 02 验证](docs/verification/task-02.md)。
 
+## 店面（storefront）
+
+`storefront/` 采用官方 Medusa DTC starter（来源 commit 见其 README），Next.js **16.3.8** / React **19.0.5** / Playwright **1.65.1**。直接依赖精确固定，使用 `npm ci`。Node 推荐本次验证的 24.22.1（不要使用 Node 25+）。
+
+先按前文启动 PostgreSQL、迁移和 seed，再启动 `server/` 的 `npm run dev`。已有 TEST 数据不必重新 seed。Windows 使用 Docker Desktop 启动前文的 Postgres；Linux 复用既有集群，不重复 initdb。随后另开终端：
+
+```powershell
+# Windows PowerShell
+cd medusa/storefront
+npm ci
+Copy-Item .env.template .env.local
+# 编辑 .env.local：填 Shop A publishable key，默认 us、backend localhost:9000
+npm run dev
+# Shop B 在第二终端运行（同一目录）：
+$env:PORT = '8001'
+$env:NEXT_PUBLIC_BASE_URL = 'http://localhost:8001'
+$env:NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY = Read-Host 'Shop B publishable key'
+npm run dev
+```
+
+```bash
+# Linux，在 medusa/storefront 下
+npm ci
+cp .env.template .env.local
+chmod 600 .env.local
+# 编辑 .env.local 填 Shop A key
+npm run dev
+# 第二终端，同目录；read 避免 key 写入命令历史
+read -rs -p 'Shop B publishable key: ' NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+export NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+PORT=8001 NEXT_PUBLIC_BASE_URL=http://localhost:8001 npm run dev
+```
+
+店铺 = Sales Channel + 对应 publishable key。不要把管理员凭证用于店面。必填 `NEXT_PUBLIC_MEDUSA_BACKEND_URL`、`NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`；`NEXT_PUBLIC_DEFAULT_REGION=us`、`NEXT_PUBLIC_BASE_URL` 见模板。`server/.env` 的 STORE_CORS / AUTH_CORS 必须允许 8000、8001（模板已更新）。不同 key 使用独立进程和 Next 缓存目录；购物车 cookie 按 key 的摘要命名，避免同域不同端口串购物车。换 key 应重启进程；生产需各店独立构建/主机，不能把同一预构建公开环境变量用于两个店。
+
+| Shopify 路径 | 本店 TEST US 路径 |
+| --- | --- |
+| 首页、商品列表 | `/` 或 `/us`（本次最多 100 件；TEST 数据无集合） |
+| `/products/:handle` | `/us/products/:handle` |
+| `/collections/:handle` | starter 保留 `/us/collections/:handle`，未构建 TEST 集合 |
+| `/cart` | `/us/cart` |
+| `/checkout` | `/us/checkout` |
+| 下单成功 | `/us/order/:id/confirmed` |
+
+国家来自已有 TEST US / EU 区域（us/de/fr），没有新增 locale。验收只用 US/USD。结账为 guest，配送 `TEST US flat rate` 为 $5.00，支付只列 `TEST / Manual Payment` (`pp_system_default`)；随后在现有 `/app` 管理后台点击 Capture payment → Confirm。税额由后端返回，不启用税服务。seed 无图片，使用 starter 内置占位图标。
+
+### 浏览器验收
+
+按 **Postgres → Medusa → Shop A → Shop B → Playwright** 顺序启动，避免并行重型构建。安装系统 Chrome 后，在已运行的双店栈上：
+
+```bash
+cd medusa/storefront
+npm run typecheck
+npm run e2e
+```
+
+测试使用系统 Chrome（`channel: "chrome"`）、1 worker、独立浏览器上下文；额外验证同一上下文的双端口购物车隔离。后台账号从 `server/.env` 读取，不记录 trace/video/登录截图。测试会创建并捕获一个合成订单，消耗一个库存，不清库；应只对本地 TEST 栈运行。默认端口 8000/8001/9000，可用 SHOP_A_URL / SHOP_B_URL / ADMIN_URL 覆盖。截图写 `docs/verification/task-03/`。系统 Chrome 不可用时需自行安装 Playwright Chromium 并调整 channel（本次未需要）。完成后各服务终端 Ctrl+C，Linux `pg_ctl ... stop -m fast`，Windows `docker compose stop`。
+
 ## 未完成
 
-店面 `storefront/`、CSV 导入管理界面/生产加固、真实支付/Stripe、税务、邮件、生产部署和多租户均不在本任务。未测试下单/结账、浏览器后台交互或生产构建部署。实际命令、结果及环境修复见 [验证记录](docs/verification/task-01.md)。
+真实支付/Stripe、税务服务、邮件、生产部署、真实 CSV、主题定制、移动端和并发下单尚未完成或验证；starter 保留的账户、搜索、政策页面及集合功能不属于本次验收，政策示例不能直接用于真实商店。CSV 导入管理界面/生产加固和多租户未实现。本机真实浏览器结果见 [Task 03](docs/verification/task-03.md)，之前 API/导入结果见 Task 01/02。
