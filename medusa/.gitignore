@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.template
+.medusa/
+dist/
+build/
+coverage/
+*.log
+uploads/
+static/
+pgdata/
+*.csv
+*.dump
