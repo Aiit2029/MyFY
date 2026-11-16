@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access
 from app.db.session import get_db
 from app.models import ImageMedia
 from app.schemas.common import ok
@@ -33,35 +33,48 @@ async def upload_image(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
-    if file.content_type not in settings.upload_allow_types:
-        raise HTTPException(status_code=415, detail=f"不允许的文件类型: {file.content_type}")
-
-    content = await file.read()
-    if len(content) > settings.upload_max_size_bytes:
-        raise HTTPException(status_code=418, detail="文件超过大小限制")
-
+    require_shop_access(account, shop_id)
     group = group_type or "common"
-    # 随机文件名，落 shop 目录：uploads/{shop_id}/{group}/{date}/{uuid}.{ext}
-    ext = (file.filename or "").rsplit(".", 1)[-1].lower() if "." in (file.filename or "") else "bin"
+    if group not in {item["key"] for item in SYSTEM_GROUPS}:
+        raise HTTPException(status_code=422, detail="invalid image group")
+    # Never derive executable/path suffixes from a client-supplied filename.
+    extensions = {"image/gif": "gif", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+    ext = extensions.get(file.content_type)
+    if not ext or file.content_type not in settings.upload_allow_types:
+        raise HTTPException(status_code=415, detail="不允许的文件类型")
+
+    # A bounded application read, before any directory/file or database write.
+    content = await file.read(settings.upload_max_size_bytes + 1)
+    if len(content) > settings.upload_max_size_bytes:
+        raise HTTPException(status_code=413, detail="文件超过大小限制")
+
     date_dir = datetime.now().strftime("%Y/%m/%d")
-    rel_dir = Path(settings.upload_dir) / str(shop_id) / group / date_dir
-    abs_dir = Path.cwd() / rel_dir
+    root = Path(settings.upload_dir).resolve()
+    shop_root = root / str(shop_id)
+    abs_dir = (shop_root / group / date_dir).resolve()
+    if shop_root.resolve() != shop_root or not abs_dir.is_relative_to(shop_root):
+        raise HTTPException(status_code=422, detail="invalid upload directory")
     abs_dir.mkdir(parents=True, exist_ok=True)
     fname = f"{uuid.uuid4().hex}.{ext}"
-    (abs_dir / fname).write_bytes(content)
-
-    # 存储路径对齐 Fecify：/{group}/{shop_id}/{date}/{fname}，带 /media 前缀由前端拼
+    target = abs_dir / fname
     path = f"/{group}/{shop_id}/{date_dir}/{fname}"
-
-    media = ImageMedia(
-        shop_id=shop_id,
-        name=file.filename or fname,
-        path=path,
-        group_type=group,
-    )
-    db.add(media)
-    db.commit()
-    db.refresh(media)
+    created = False
+    try:
+        # Exclusive create prevents overwriting (or cleaning up) a preexisting file.
+        with target.open("xb") as output:
+            created = True
+            output.write(content)
+        media = ImageMedia(shop_id=shop_id, name=file.filename or fname, path=path, group_type=group)
+        db.add(media)
+        db.commit()
+    except Exception:
+        try:
+            db.rollback()
+        finally:
+            if created:
+                target.unlink(missing_ok=True)
+        raise
+    # The commit succeeded: do not remove the file if a later refresh fails.
 
     return ok({"imagePaths": [{"path": path}]})
 
@@ -75,6 +88,7 @@ def image_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     q = select(ImageMedia).where(ImageMedia.shop_id == shop_id)
     if group_type:
         q = q.where(ImageMedia.group_type == group_type)
@@ -104,5 +118,5 @@ def image_group_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
-    # 简化：只返回系统分组（自定义分组需另表，后续补）
+    # Global static catalog: authenticated, no per-shop/custom groups.
     return ok(SYSTEM_GROUPS)

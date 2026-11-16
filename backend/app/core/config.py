@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     db_password: str = ""
     db_name: str = "fecify"
     db_charset: str = "utf8mb4"
+    database_url: str | None = None  # Explicit override, including isolated test databases.
 
     # 鉴权
     jwt_secret: str = "CHANGE_ME_IN_PRODUCTION"
@@ -35,11 +36,17 @@ class Settings(BaseSettings):
     )
     upload_dir: str = "uploads"
 
+    # Outbound image migration is opt-in; exact trusted DNS hostnames only (no wildcard).
+    image_migration_enabled: bool = False
+    image_migration_allowed_hosts: tuple[str, ...] = ()
+
     # 支付回调签名（HMAC-SHA256，密钥从网关/后台获取；生产必须替换）
     payment_webhook_secret: str = "CHANGE_ME_WEBHOOK_SECRET"
 
     @property
     def sqlalchemy_url(self) -> str:
+        if self.database_url:
+            return self.database_url
         return (
             f"mysql+pymysql://{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}?charset={self.db_charset}"

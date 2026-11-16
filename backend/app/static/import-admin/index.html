@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fecify 商品 CSV 预检、草稿导入与单商品图片迁移工作台。">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#173b58">
+  <title>商品导入工作台 · Fecify</title>
+  <link rel="stylesheet" href="/admin/import/assets/admin.css">
+  <script defer src="/admin/import/assets/admin.js"></script>
+</head>
+<body data-config="__IMPORT_ADMIN_CONFIG__">
+  <!-- Operational workbench, not a marketing site. Palette: harbor #173b58,
+       ink #213649, blue #1758ad, paper #f3f6fa, line #dbe3ec, amber #835500.
+       System Chinese sans typography; equal edges; numbered rail is the actual
+       safety sequence. No image assets, external fonts, trackers or UI packages. -->
+  <a class="skip-link" href="#workspace">跳转到导入工作区</a>
+  <header class="masthead">
+    <div class="brand">Fecify <span>商家工作台</span></div>
+    <div class="session"><span id="session-state" role="status">未登录</span><button id="logout" type="button" class="quiet" disabled>退出并清除凭证</button></div>
+  </header>
+  <main id="workspace">
+    <div class="intro"><div><h1>商品导入工作台</h1><p>先核对，再写入。CSV 只创建草稿；图片下载单独确认。</p></div><div class="limit-note">单批 CSV ≤ 2 MiB<br>不覆盖商品，不自动上架</div></div>
+    <ol class="flow" aria-label="导入步骤"><li><b>1</b> 连接账号</li><li><b>2</b> 选择并预检</li><li><b>3</b> 确认导入</li><li><b>4</b> 按需迁移图片</li></ol>
+    <noscript><p class="notice error">此工作台需要 JavaScript。请启用后重新打开；未执行任何导入。</p></noscript>
+    <div id="message" class="notice" role="status" aria-live="polite">登录后选择目标店铺与 CSV，开始预检。</div>
+    <section class="panel" aria-labelledby="auth-title">
+      <div class="section-heading"><div><h2 id="auth-title">连接账号</h2><p>凭证仅保留在此页面内存，刷新即清除。请勿在共享电脑上留下已登录页面。</p></div><span class="tag">同源 API</span></div>
+      <form id="login-form" class="auth-form">
+        <label>用户名<input id="username" name="username" autocomplete="username" required maxlength="128"></label>
+        <label>密码<input id="passphrase" name="passphrase" type="pass&#119;ord" autocomplete="current-pass&#119;ord" required maxlength="256"></label>
+        <button id="login" type="submit">登录账号</button>
+      </form>
+      <details class="token-details"><summary>已有 access-token？手动连接</summary><div class="token-row"><label>访问令牌<input id="token" type="pass&#119;ord" autocomplete="off" spellcheck="false" maxlength="8192" placeholder="粘贴后点击使用，字段随即清空"></label><button id="use-token" type="button" class="secondary">使用令牌</button></div><p>修改凭证会使预检与确认失效；退出时会请求服务端撤销当前令牌。</p></details>
+    </section>
+    <section class="panel" aria-labelledby="source-title">
+      <div class="section-heading"><div><h2 id="source-title">选择导入来源</h2><p>声明币种必须与目标店铺一致，但 CSV 不能证明来源币种：仅暂存待审，不推断、不自动换汇。来源标识不是网址，格式不会自动猜测。</p></div></div>
+      <form id="import-form">
+        <fieldset id="source-fields"><legend class="sr-only">目标店铺和来源文件</legend><div class="field-grid">
+          <label>目标店铺 ID<input id="shop-id" name="shop_id" type="number" min="1" max="9007199254740991" step="1" required placeholder="例如 1"></label>
+          <label>声明币种（仍待核实）<input id="currency" name="currency" required pattern="[A-Z]{3}" maxlength="3" placeholder="USD" autocomplete="off"></label>
+          <label>来源店铺标识<input id="source-store" name="source_store" required pattern="[a-z0-9][a-z0-9.\-]{0,63}" maxlength="64" placeholder="例如 summer-store" autocomplete="off"></label>
+          <label>CSV 来源格式<select id="source-format" name="source_format"><option value="shopify">Shopify 标准导出</option><option value="fecify-v1">Fecify v1 导出</option></select></label>
+        </div><div class="file-well"><label for="csv-file">选择 CSV 文件</label><input id="csv-file" name="file" type="file" accept=".csv,text/csv" required><p>保留当前文件用于确认提交。任意字段或文件变更后必须重新预检。</p></div></fieldset>
+        <div class="actions"><button id="preview" type="submit" disabled>预检 CSV</button><span id="file-state" class="muted">尚未选择文件</span></div>
+      </form>
+    </section>
+    <section id="preview-section" class="panel" aria-labelledby="preview-title" hidden>
+      <div class="section-heading"><div><h2 id="preview-title">预检结果</h2><p id="preview-state"></p></div><div class="actions compact"><button id="download-json" type="button" class="secondary">下载完整 JSON</button><button id="download-csv" type="button" class="secondary">下载诊断 CSV</button></div></div>
+      <dl id="counts" class="counts"></dl>
+      <p class="muted small">屏幕每页最多 100 项；完整数据保留在 JSON，完整错误、警告和冲突可导出 CSV。外部图片地址仅作为文字展示，不加载预览。</p>
+      <p id="policy-summary" class="notice warning" role="status"></p>
+      <div id="policy-view"></div>
+      <p class="muted small">成熟导入策略：安全规范化的标题、描述、价格数值、SKU 和规格可自动接受；库存仅作来源汇总暂存。库存地点/履约/税务/市场/翻译/合集/插件/来源发布状态与外部图片语义均待审，不因确认警告而生效。</p>
+      <div id="products-view"></div>
+      <div id="diagnostics-view"></div>
+      <details class="digest-details"><summary>查看文件与确认摘要</summary><pre id="digests"></pre></details>
+      <div class="commit-bar"><label class="check"><input id="accept-warnings" type="checkbox">我已核对全部警告与策略，接受来源币种未核实及语义待审，仅草稿暂存；不发布、不下载图片</label><button id="open-commit" type="button" disabled>审阅并确认导入</button></div>
+    </section>
+    <section id="result-section" class="panel" aria-labelledby="result-title" hidden>
+      <div class="section-heading"><div><h2 id="result-title">导入回执</h2><p id="result-summary"></p></div><button id="download-result" type="button" class="secondary">下载完整回执</button></div>
+      <p id="result-policy-summary" class="notice warning" role="status"></p>
+      <div id="result-policy-view"></div>
+      <div id="results-view"></div>
+      <p class="muted">本次 CSV 导入始终阻断发布，不会下载图片。请在下方一次选择一个商品核对图片清单。</p>
+    </section>
+    <section class="panel image-panel" aria-labelledby="image-title">
+      <div class="section-heading"><div><h2 id="image-title">单商品图片迁移</h2><p>清单预检不会解析 DNS 或下载。只有再次确认下载后，服务端才会联系第三方图片站点。</p></div><span class="tag">独立操作</span></div>
+      <form id="image-form"><div class="image-fields"><label>已导入商品 ID<input id="image-product-id" type="number" min="1" max="9007199254740991" step="1" required placeholder="从回执选择或输入 ID"></label><button id="image-preview" type="submit" class="secondary" disabled>预检图片清单</button></div></form>
+      <p class="muted small">沿用上方目标店铺 ID。一次只处理一个商品的一批图片，数量由服务端限制；下一批需再次手动预检与确认，不会自动迁移全部商品。</p>
+      <div id="image-preview-section" hidden><p id="image-state" class="notice"></p><div id="image-list-view"></div><div id="image-warnings-view"></div><div class="actions"><button id="open-image-commit" type="button" disabled>审阅并确认下载</button><button id="download-image-report" type="button" class="secondary">下载图片清单 JSON</button></div></div>
+      <p id="image-result" role="status" aria-live="polite"></p>
+    </section>
+    <footer>只处理当前选择的文件与商品。遇到错误时先下载诊断，不要盲目重复提交。</footer>
+  </main>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <div class="dialog-content"><h2 id="confirm-title"></h2><p id="confirm-description"></p><pre id="confirm-summary"></pre><label class="check"><input id="confirm-check" type="checkbox"><span id="confirm-check-label"></span></label><div class="actions dialog-actions"><button id="confirm-cancel" type="button" class="secondary">返回检查</button><button id="confirm-action" type="button" disabled>确认执行</button></div></div>
+  </dialog>
+</body>
+</html>

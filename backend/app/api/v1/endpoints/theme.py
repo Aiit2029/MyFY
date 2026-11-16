@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access, require_shop_object
 from app.db.session import get_db
 from app.models import ShopTheme, ThemeTemplate
 from app.schemas.common import ok
@@ -16,6 +16,7 @@ def theme_templates(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    # Global theme catalog: authenticated, no per-shop configuration.
     items = db.scalars(select(ThemeTemplate)).all()
     return ok([
         {"identity": t.identity, "name": t.name, "description": t.description, "img": t.img}
@@ -29,6 +30,7 @@ def shop_themes(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     items = db.scalars(select(ShopTheme).where(ShopTheme.shop_id == shop_id)).all()
     return ok([
         {
@@ -50,6 +52,7 @@ def shop_add_theme(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     identity = payload.get("theme_identity", "")
     name = payload.get("name")
     t = ShopTheme(shop_id=shop_id, identity=identity, name=name)
@@ -66,8 +69,9 @@ def shop_delete_theme(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     theme_id = payload.get("theme_id")
-    t = db.scalar(select(ShopTheme).where(ShopTheme.id == theme_id, ShopTheme.shop_id == shop_id))
+    t = require_shop_object(db, ShopTheme, shop_id, theme_id)
     if t:
         db.delete(t)
         db.commit()
@@ -81,8 +85,9 @@ def theme_publish(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     theme_id = payload.get("theme_id")
-    t = db.scalar(select(ShopTheme).where(ShopTheme.id == theme_id, ShopTheme.shop_id == shop_id))
+    t = require_shop_object(db, ShopTheme, shop_id, theme_id)
     if t:
         t.config = payload.get("config") if payload.get("config") else t.config
         db.commit()

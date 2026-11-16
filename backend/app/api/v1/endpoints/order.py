@@ -2,17 +2,18 @@
 import hashlib
 import hmac
 import json
-from datetime import datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access
 from app.db.session import get_db
-from app.models import Order, OrderRefund, ShopSetting
+from app.models import Order, OrderRefund
 from app.schemas.common import ok, paginated
+from app.services.numbering import next_number
 from app.services.order_state import (
     FULFILLMENT_UNFULFILLED,
     PAYMENT_CANCELLED,
@@ -25,12 +26,21 @@ from app.services.order_state import (
     fulfillment_transition_error,
     payment_transition_error,
 )
+from app.services.refunds import finish_refund, money, refund_row, require_reconciled_order
 
 router = APIRouter()
 
-# 回调幂等去重表（内存版；生产应落库或分布式锁）。存 {order_number: (payment_status_after, paid_amount)}
-# 仅用于演示重复回调去重，生产建议用回调事件表 + 唯一键。
-_CALLBACK_SEEN: set[str] = set()
+def _authorize(account, shop_id):
+    require_shop_access(account, shop_id)
+
+
+async def _verify(request, signature):
+    secret = settings.payment_webhook_secret
+    if not secret or secret == "CHANGE_ME_WEBHOOK_SECRET":
+        raise HTTPException(503, "演示回调密钥未配置")
+    expected = hmac.new(secret.encode(), await request.body(), hashlib.sha256).hexdigest()
+    if not signature or not hmac.compare_digest(expected, signature):
+        raise HTTPException(401, "回调签名校验失败")
 
 
 def _row(o: Order) -> dict:
@@ -48,20 +58,6 @@ def _row(o: Order) -> dict:
     }
 
 
-def _next_order_number(db: Session, shop_id: int) -> str:
-    setting = db.scalar(select(ShopSetting).where(ShopSetting.shop_id == shop_id))
-    prefix = (setting.order_number_prefix if setting and setting.order_number_prefix else "order")
-    n = len(db.scalars(select(Order).where(Order.shop_id == shop_id)).all()) + 1
-    ts = datetime.now().strftime("%Y%m%d%H%M%S")
-    return f"{prefix}{ts}{n:06d}"
-
-
-def _next_refund_number(db: Session, shop_id: int) -> str:
-    n = len(db.scalars(select(OrderRefund).where(OrderRefund.shop_id == shop_id)).all()) + 1
-    ts = datetime.now().strftime("%Y%m%d%H%M%S")
-    return f"RF{ts}{n:06d}"
-
-
 @router.get("/order/service/get-order-list")
 def order_list(
     shop_id: int,
@@ -73,6 +69,7 @@ def order_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    _authorize(account, shop_id)
     q = select(Order).where(Order.shop_id == shop_id)
     if status is not None:
         # 按派生状态过滤需在内存做（简化）
@@ -96,6 +93,7 @@ def pending_orders(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    _authorize(account, shop_id)
     items = db.scalars(select(Order).where(Order.shop_id == shop_id, Order.payment_status == PAYMENT_PENDING)).all()
     return ok([_row(o) for o in items])
 
@@ -107,12 +105,20 @@ def order_create(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    _authorize(account, shop_id)
     items = payload.get("items", [])
-    total = sum(float(x.get("price", 0)) * int(x.get("qty", 1)) for x in items)
+    if not isinstance(items, list):
+        raise HTTPException(400, "items 必须是数组")
+    total = Decimal("0.00")
+    for item in items:
+        if not isinstance(item, dict) or type(item.get("qty", 1)) is not int or item.get("qty", 1) <= 0:
+            raise HTTPException(400, "商品数量必须是正整数")
+        total += money(item.get("price", 0), positive=False) * item.get("qty", 1)
+    total = money(total, positive=False)
     order = Order(
         shop_id=shop_id,
         customer_id=payload.get("customer_id"),
-        order_number=_next_order_number(db, shop_id),
+        order_number=next_number(db, "ORDER"),
         payment_status=PAYMENT_PENDING,
         fulfillment_status=FULFILLMENT_UNFULFILLED,
         currency=payload.get("currency", "USD"),
@@ -140,8 +146,9 @@ def order_detail(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    _authorize(account, shop_id)
     oid = payload.get("id") or payload.get("order_id")
-    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id))
+    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id).with_for_update())
     if o is None:
         raise HTTPException(status_code=404, detail="订单不存在")
     data = _row(o)
@@ -160,14 +167,19 @@ def update_payment_status(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    _authorize(account, shop_id)
     oid = payload.get("order_id") or payload.get("id")
     to_status = payload.get("payment_status")
-    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id))
+    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id).with_for_update())
     if o is None:
         raise HTTPException(status_code=404, detail="订单不存在")
     err = payment_transition_error(o.payment_status, to_status)
     if err:
         raise HTTPException(status_code=400, detail=err)
+    if to_status in (PAYMENT_PARTIALLY_REFUNDED, PAYMENT_REFUNDED):
+        raise HTTPException(400, "退款状态只能通过退款单完成")
+    if to_status == PAYMENT_PAID:
+        raise HTTPException(400, "收款只能通过已验证的支付流程完成")
     o.payment_status = to_status
     db.commit()
     db.refresh(o)
@@ -181,9 +193,10 @@ def update_fulfillment_status(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    _authorize(account, shop_id)
     oid = payload.get("order_id") or payload.get("id")
     to_status = payload.get("fulfillment_status")
-    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id))
+    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id).with_for_update())
     if o is None:
         raise HTTPException(status_code=404, detail="订单不存在")
     err = fulfillment_transition_error(o.fulfillment_status, to_status)
@@ -203,21 +216,27 @@ def refund_create(
     account: dict = Depends(get_current_account),
 ):
     """创建退款单：payload = {order_id, amount, reason?}。"""
+    _authorize(account, shop_id)
     oid = payload.get("order_id")
-    amount = float(payload.get("amount", 0))
-    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id))
+    amount = money(payload.get("amount"))
+    o = db.scalar(select(Order).where(Order.id == oid, Order.shop_id == shop_id).with_for_update())
     if o is None:
         raise HTTPException(status_code=404, detail="订单不存在")
     if o.payment_status not in (PAYMENT_PAID, PAYMENT_PARTIALLY_REFUNDED):
         raise HTTPException(status_code=400, detail="当前支付状态不可退款")
-    refundable = float(o.total_amount) - float(o.refunded_amount)
+    require_reconciled_order(db, o.id)
+    pending = db.scalars(select(OrderRefund).where(
+        OrderRefund.order_id == oid, OrderRefund.shop_id == shop_id,
+        OrderRefund.status == REFUND_PROCESSING,
+    ).with_for_update()).all()
+    refundable = o.paid_amount - o.refunded_amount - sum((r.amount for r in pending), Decimal("0.00"))
     if amount <= 0 or amount > refundable:
         raise HTTPException(status_code=400, detail=f"退款金额超出可退范围（最多 {refundable}）")
 
     r = OrderRefund(
         shop_id=shop_id,
         order_id=oid,
-        refund_number=_next_refund_number(db, shop_id),
+        refund_number=next_number(db, "REFUND"),
         amount=amount,
         reason=payload.get("reason"),
         status=REFUND_PROCESSING,
@@ -225,63 +244,51 @@ def refund_create(
     db.add(r)
     db.flush()
 
-    # 更新订单退款累计与支付状态
-    o.refunded_amount = float(o.refunded_amount) + amount
-    if abs(float(o.refunded_amount) - float(o.total_amount)) < 0.01:
-        o.payment_status = PAYMENT_REFUNDED
-    else:
-        o.payment_status = PAYMENT_PARTIALLY_REFUNDED
     db.commit()
     db.refresh(r)
-    return ok({"refund_id": r.id, "refund_number": r.refund_number, "amount": str(r.amount)})
+    return ok(refund_row(r))
+
+
+@router.post("/order/refund/update-status")
+def refund_update(shop_id: int, payload: dict, db: Session = Depends(get_db),
+                  account: dict = Depends(get_current_account)):
+    _authorize(account, shop_id)
+    return ok(finish_refund(db, shop_id, payload.get("refund_number"),
+                            payload.get("status"), payload.get("amount"), payload.get("gateway_refund_id")))
+
+
+@router.post("/payment/refund/callback")
+async def refund_callback(payload: dict, request: Request, db: Session = Depends(get_db),
+                          x_payment_signature: str | None = Header(default=None, alias="x-payment-signature")):
+    """Signed demo contract only, NOT an integration with a real payment gateway."""
+    await _verify(request, x_payment_signature)
+    if type(payload.get("shop_id")) is not int:
+        raise HTTPException(400, "shop_id 必填")
+    return ok(finish_refund(db, payload["shop_id"], payload.get("refund_number"),
+                            payload.get("status"), payload.get("amount"), payload.get("gateway_refund_id")))
 
 
 @router.post("/payment/callback")
-def payment_callback(
-    payload: dict,
-    request: Request,
-    db: Session = Depends(get_db),
-    x_payment_signature: str | None = Header(default=None, alias="x-payment-signature"),
-):
-    """支付回调（验签 + 幂等）。
-
-    - 签名：HMAC-SHA256(原始请求体, webhook_secret)，通过 `x-payment-signature` 头传入。
-    - payload = {order_number, paid, amount?}。
-    - 幂等：同一 order_number 的重复回调不再重复处理（内存去重，生产应落库）。
-    """
-    # 1) 验签（生产必须；开发环境 secret 为占位时可跳过）
-    if settings.payment_webhook_secret != "CHANGE_ME_WEBHOOK_SECRET":
-        raw_body = request.body() if hasattr(request, "body") else b""
-        expected = hmac.new(
-            settings.payment_webhook_secret.encode(),
-            raw_body,
-            hashlib.sha256,
-        ).hexdigest()
-        if x_payment_signature is None or not hmac.compare_digest(expected, x_payment_signature):
-            raise HTTPException(status_code=401, detail="回调签名校验失败")
-
-    order_number = payload.get("order_number")
+async def payment_callback(payload: dict, request: Request, db: Session = Depends(get_db),
+                           x_payment_signature: str | None = Header(default=None, alias="x-payment-signature")):
+    """Signed demo payment callback; database state provides durable idempotency."""
+    await _verify(request, x_payment_signature)
     paid = payload.get("paid", True)
-    o = db.scalar(select(Order).where(Order.order_number == order_number))
+    if type(paid) is not bool:
+        raise HTTPException(400, "paid 必须为布尔值")
+    o = db.scalar(select(Order).where(Order.order_number == payload.get("order_number")).with_for_update())
     if o is None:
-        raise HTTPException(status_code=404, detail="订单不存在")
-
-    # 2) 幂等去重
-    dedup_key = f"{order_number}:{'paid' if paid else 'unpaid'}"
-    if dedup_key in _CALLBACK_SEEN:
-        return ok(_row(o))
-    _CALLBACK_SEEN.add(dedup_key)
-
-    if paid:
-        if o.payment_status == PAYMENT_PENDING:
-            o.payment_status = PAYMENT_PAID
-            o.paid_amount = float(payload.get("amount", o.total_amount))
-            db.commit()
-            db.refresh(o)
-        return ok(_row(o))
-    else:
-        if o.payment_status == PAYMENT_PENDING:
-            o.payment_status = PAYMENT_CANCELLED
-            db.commit()
-            db.refresh(o)
-        return ok(_row(o))
+        raise HTTPException(404, "订单不存在")
+    amount = money(payload.get("amount", str(o.total_amount))) if paid else Decimal("0.00")
+    if paid and amount > o.total_amount:
+        raise HTTPException(400, "实付金额超出订单金额")
+    if o.payment_status != PAYMENT_PENDING:
+        if ((paid and o.payment_status in (PAYMENT_PAID, PAYMENT_PARTIALLY_REFUNDED, PAYMENT_REFUNDED)
+             and o.paid_amount == amount) or (not paid and o.payment_status == PAYMENT_CANCELLED)):
+            return ok(_row(o))
+        raise HTTPException(409, "支付终态或金额冲突")
+    o.payment_status = PAYMENT_PAID if paid else PAYMENT_CANCELLED
+    o.paid_amount = amount
+    db.commit()
+    db.refresh(o)
+    return ok(_row(o))

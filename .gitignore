@@ -21,3 +21,27 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+
+# 本地导出、测试库和运行产物（不上传真实商品数据）
+*.csv
+*.tsv
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.dump
+*.bak
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+node_modules/
+uploads/
+import-preflight/
+playwright-report/
+test-results/

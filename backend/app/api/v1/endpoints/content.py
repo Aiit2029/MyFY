@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access, require_shop_object, require_shop_objects
 from app.db.session import get_db
 from app.models import ShopPage, ShopRedirect
 from app.schemas.common import ok
@@ -19,6 +19,7 @@ def page_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     items = db.scalars(select(ShopPage).where(ShopPage.shop_id == shop_id)).all()
     return ok([
         {"id": p.id, "handle": p.handle, "title": p.title, "is_title_show": p.is_title_show}
@@ -33,9 +34,10 @@ def page_save(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     pid = payload.get("id")
-    if pid:
-        p = db.scalar(select(ShopPage).where(ShopPage.id == pid, ShopPage.shop_id == shop_id))
+    if pid is not None:
+        p = require_shop_object(db, ShopPage, shop_id, pid)
     else:
         p = None
     if p is None:
@@ -57,11 +59,10 @@ def page_delete(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     ids = payload.get("ids", [])
-    for pid in ids:
-        p = db.scalar(select(ShopPage).where(ShopPage.id == pid, ShopPage.shop_id == shop_id))
-        if p:
-            db.delete(p)
+    for p in require_shop_objects(db, ShopPage, shop_id, ids):
+        db.delete(p)
     db.commit()
     return ok({"deleted": len(ids)})
 
@@ -73,6 +74,7 @@ def redirect_types(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    # Global static catalog: authenticated, no shop data.
     return ok([
         {"key": "301", "text": "301"},
         {"key": "302", "text": "302"},
@@ -85,6 +87,7 @@ def redirect_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     items = db.scalars(select(ShopRedirect).where(ShopRedirect.shop_id == shop_id)).all()
     return ok([
         {"id": r.id, "redirect_type": r.redirect_type, "from_path": r.from_path, "to_path": r.to_path}
@@ -99,9 +102,10 @@ def redirect_save(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     rid = payload.get("id")
-    if rid:
-        r = db.scalar(select(ShopRedirect).where(ShopRedirect.id == rid, ShopRedirect.shop_id == shop_id))
+    if rid is not None:
+        r = require_shop_object(db, ShopRedirect, shop_id, rid)
     else:
         r = None
     if r is None:
@@ -128,10 +132,9 @@ def redirect_delete(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     ids = payload.get("ids", [])
-    for rid in ids:
-        r = db.scalar(select(ShopRedirect).where(ShopRedirect.id == rid, ShopRedirect.shop_id == shop_id))
-        if r:
-            db.delete(r)
+    for r in require_shop_objects(db, ShopRedirect, shop_id, ids):
+        db.delete(r)
     db.commit()
     return ok({"deleted": len(ids)})

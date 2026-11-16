@@ -71,6 +71,43 @@ def decode_access_token(token: str) -> dict:
         ) from err
 
 
+def require_shop_access(account: dict, shop_id: int) -> None:
+    """Fail closed: a signed explicit shop grant is required, regardless of role.
+
+    bool is deliberately excluded (True == 1 in Python). A malformed member
+    invalidates the entire scope instead of partially accepting an ambiguous grant.
+    """
+    scope = account.get("shop_ids") if isinstance(account, dict) else None
+    if (
+        type(shop_id) is not int
+        or shop_id <= 0
+        or type(scope) is not list
+        or not scope
+        or any(type(value) is not int or value <= 0 for value in scope)
+        or shop_id not in scope
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="shop access denied")
+
+
+def require_shop_object(db: Session, model, shop_id: int, object_id):
+    """Resolve a child only inside the already-authorized shop (no existence leak)."""
+    if type(object_id) is not int or object_id <= 0:
+        raise HTTPException(status_code=422, detail="object id must be a positive integer")
+    obj = db.scalar(select(model).where(model.id == object_id, model.shop_id == shop_id))
+    if obj is None:
+        raise HTTPException(status_code=404, detail="shop object not found")
+    return obj
+
+
+def require_shop_objects(db: Session, model, shop_id: int, object_ids):
+    """Validate the entire batch before any mutation; do not partially delete."""
+    if type(object_ids) is not list or len(object_ids) > 1000:
+        raise HTTPException(status_code=422, detail="ids must be a list of at most 1000 integers")
+    if any(type(value) is not int or value <= 0 for value in object_ids):
+        raise HTTPException(status_code=422, detail="object ids must be positive integers")
+    return [require_shop_object(db, model, shop_id, value) for value in dict.fromkeys(object_ids)]
+
+
 def get_current_account(
     access_token: str | None = Header(default=None, alias="access-token"),
     authorization: str | None = Header(default=None),
@@ -101,14 +138,29 @@ def get_current_account(
         )
     payload = decode_access_token(token)
 
-    # 落库校验：存在且未过期
-    from app.models import AccessToken
+    # The signed subject and persisted owner must agree; stale disabled/deleted
+    # accounts cannot keep using an otherwise valid token. Roles never widen it.
+    from app.models import AccessToken, ManagerAccount
+
+    subject = payload.get("sub")
+    if not isinstance(subject, str) or not subject.isascii() or not subject.isdecimal():
+        raise HTTPException(status_code=401, detail="invalid access-token subject")
+    try:
+        account_id = int(subject)
+    except ValueError as err:
+        raise HTTPException(status_code=401, detail="invalid access-token subject") from err
+    if account_id <= 0:
+        raise HTTPException(status_code=401, detail="invalid access-token subject")
 
     row = db.scalar(select(AccessToken).where(AccessToken.token_hash == _hash_token(token)))
-    if row is None or row.expires_at < datetime.now():
+    if (row is None or row.account_id != account_id
+            or row.expires_at <= datetime.now(UTC).replace(tzinfo=None)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="access-token revoked or expired",
         )
+    manager = db.get(ManagerAccount, account_id)
+    if manager is None or manager.status != 1:
+        raise HTTPException(status_code=401, detail="account unavailable")
 
-    return {"account_id": int(payload["sub"]), "shop_ids": payload.get("shop_ids", []), "token": token}
+    return {"account_id": account_id, "shop_ids": payload.get("shop_ids"), "token": token}

@@ -3,11 +3,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access, require_shop_object, require_shop_objects
 from app.db.session import get_db
 from app.models import (
     Addon,
     Collection,
+    Product,
     ProductReview,
     ShopRedirect,
 )
@@ -26,6 +27,7 @@ def collection_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     q = select(Collection).where(Collection.shop_id == shop_id)
     total = len(db.scalars(q).all())
     items = db.scalars(q.order_by(Collection.id.desc()).offset((pageNum - 1) * pageSize).limit(pageSize)).all()
@@ -40,6 +42,7 @@ def collection_create(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     c = Collection(
         shop_id=shop_id,
         handle=payload.get("handle", ""),
@@ -62,8 +65,9 @@ def collection_update(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     cid = payload.get("id")
-    c = db.scalar(select(Collection).where(Collection.id == cid, Collection.shop_id == shop_id))
+    c = require_shop_object(db, Collection, shop_id, cid)
     if c:
         for f in ("handle", "title", "body_html", "template_type", "automated_type"):
             if f in payload:
@@ -79,11 +83,10 @@ def collection_delete(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     ids = payload.get("ids", [])
-    for cid in ids:
-        c = db.scalar(select(Collection).where(Collection.id == cid, Collection.shop_id == shop_id))
-        if c:
-            db.delete(c)
+    for c in require_shop_objects(db, Collection, shop_id, ids):
+        db.delete(c)
     db.commit()
     return ok({"deleted": len(ids)})
 
@@ -98,6 +101,7 @@ def review_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     q = select(ProductReview).where(ProductReview.shop_id == shop_id)
     total = len(db.scalars(q).all())
     items = db.scalars(q.order_by(ProductReview.id.desc()).offset((pageNum - 1) * pageSize).limit(pageSize)).all()
@@ -112,8 +116,10 @@ def review_update(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     rid = payload.get("id")
-    r = db.scalar(select(ProductReview).where(ProductReview.id == rid, ProductReview.shop_id == shop_id))
+    r = require_shop_object(db, ProductReview, shop_id, rid)
+    require_shop_object(db, Product, shop_id, r.product_id)
     if r and "status" in payload:
         r.status = payload["status"]
         db.commit()
@@ -128,6 +134,7 @@ def redirect_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     items = db.scalars(select(ShopRedirect).where(ShopRedirect.shop_id == shop_id)).all()
     return ok([
         {"id": r.id, "redirect_type": r.redirect_type, "from_path": r.from_path, "to_path": r.to_path}
@@ -142,5 +149,6 @@ def addon_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    # Global plugin catalog: authenticated, no per-shop installs.
     items = db.scalars(select(Addon)).all()
     return ok([{"identity": a.identity, "name": a.name, "addons_type": a.addons_type} for a in items])

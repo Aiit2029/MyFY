@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access, require_shop_objects
 from app.db.session import get_db
 from app.models import Customer
 from app.schemas.common import ok, paginated
@@ -19,6 +19,7 @@ def customer_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     q = select(Customer).where(Customer.shop_id == shop_id)
     total = len(db.scalars(q).all())
     items = db.scalars(q.order_by(Customer.id.desc()).offset((pageNum - 1) * pageSize).limit(pageSize)).all()
@@ -43,6 +44,7 @@ def customer_create(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     c = Customer(
         shop_id=shop_id,
         first_name=payload.get("first_name"),
@@ -65,11 +67,10 @@ def customer_delete(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     ids = payload.get("ids", [])
-    for cid in ids:
-        c = db.scalar(select(Customer).where(Customer.id == cid, Customer.shop_id == shop_id))
-        if c:
-            db.delete(c)
+    for c in require_shop_objects(db, Customer, shop_id, ids):
+        db.delete(c)
     db.commit()
     return ok({"deleted": len(ids)})
 
@@ -80,6 +81,7 @@ def customer_contacts(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     items = db.scalars(select(Customer).where(Customer.shop_id == shop_id)).all()
     return ok([
         {"id": c.id, "name": f"{c.first_name or ''} {c.last_name or ''}".strip(), "email": c.email}

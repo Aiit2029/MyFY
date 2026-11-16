@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_account
+from app.core.security import get_current_account, require_shop_access, require_shop_objects
 from app.db.session import get_db
 from app.models import Coupon
 from app.schemas.common import ok, paginated
@@ -21,6 +21,7 @@ def coupon_list(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     q = select(Coupon).where(Coupon.shop_id == shop_id, Coupon.deleted == 0)
     total = len(db.scalars(q).all())
     items = db.scalars(q.order_by(Coupon.id.desc()).offset((pageNum - 1) * pageSize).limit(pageSize)).all()
@@ -38,6 +39,7 @@ def coupon_create(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     c = Coupon(
         shop_id=shop_id,
         title=payload.get("title", ""),
@@ -66,11 +68,10 @@ def coupon_delete(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     ids = payload.get("ids", [])
-    for cid in ids:
-        c = db.scalar(select(Coupon).where(Coupon.id == cid, Coupon.shop_id == shop_id))
-        if c:
-            c.deleted = 1
+    for c in require_shop_objects(db, Coupon, shop_id, ids):
+        c.deleted = 1
     db.commit()
     return ok({"deleted": len(ids)})
 
@@ -82,5 +83,6 @@ def coupon_generate_code(
     db: Session = Depends(get_db),
     account: dict = Depends(get_current_account),
 ):
+    require_shop_access(account, shop_id)
     code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
     return ok({"code": code})
