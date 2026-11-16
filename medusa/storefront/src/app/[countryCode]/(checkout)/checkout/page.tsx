@@ -4,17 +4,18 @@ import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export const metadata: Metadata = {
   title: "Checkout",
+  robots: { index: false, follow: false },
 }
 
 export default async function Checkout() {
   const cart = await retrieveCart()
 
   if (!cart) {
-    return notFound()
+    return <div className="content-container py-12"><h1>Your cart is empty</h1><LocalizedClientLink href="/cart">Back to cart</LocalizedClientLink></div>
   }
 
   const customer = await retrieveCustomer()

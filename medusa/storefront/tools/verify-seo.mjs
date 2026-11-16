@@ -29,7 +29,7 @@ for (const [i, origin] of origins.entries()) {
  assert.ok(robots.body.includes('Sitemap: '+origin+'/sitemap.xml'))
  for (const p of ['cart','checkout','account','order/']) assert.ok(robots.body.includes('Disallow: /'+p))
  for (const p of ['/products/test-missing','/collections/test-missing','/test-unknown','/us/products/test-missing','/us/collections/test-missing','/.well-known/test-missing','/us/order/order_x/confirmed','/order/order_x/confirmed','/us/order/order_x/transfer/test','/us/order/order_x/transfer/test/accept','/us/order/order_x/transfer/test/decline']) assert.equal((await get(origin+p)).status,404,p)
- for (const p of ['/cart','/checkout','/account','/account/orders','/us/order/test-missing/confirmed','/us/order/test-missing/transfer/test/accept']) {
+ for (const p of ['/cart','/checkout','/us/checkout','/account','/account/orders','/us/order/test-missing/confirmed','/us/order/test-missing/transfer/test/accept']) {
   const r=await get(origin+p); const meta=tags(r.body,'meta')
   assert.ok(meta.some(t=>t.name==='robots' && /noindex/.test(t.content) && /nofollow/.test(t.content)),p)
  }
