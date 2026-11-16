@@ -113,6 +113,6 @@ test('empty CSV SEO preserves manual metadata, populated CSV replaces it',()=>{
   const p=productPayload(entry,r,settings,'TEST')
   assert.equal(p.metadata.seo_title,value || 'Manual')
   assert.equal(p.metadata.seo_description,value || 'Manual description')
-  assert.equal(p.metadata.custom,true)
+  assert.equal((p.metadata as Record<string,unknown>).custom,true)
  }
 })
