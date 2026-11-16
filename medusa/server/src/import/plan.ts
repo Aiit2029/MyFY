@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Parsed, Product } from './model'
 import { fold } from './parser'
-export const IMPORTER_VERSION = '1.1.0'
+export const IMPORTER_VERSION = '1.1.1'
 const targetOptions = (p:Product) => p.options.length ? p.options : [{name:'Title',values:['Default Title']}]
 export interface ExistingProduct { id: string; handle: string; status: string; metadata?: Record<string, any> | null; variants: {id:string;sku?:string|null;metadata?:Record<string,any>|null;prices?:{currency_code:string;price_list_id?:string|null;rules_count?:number}[]}[]; options?: {id:string;title:string;values:{value:string}[]}[]; sales_channels: {id:string}[] }
 export interface Snapshot { products: ExistingProduct[]; skus: {sku:string;handle:string}[]; currencies: string[] }
@@ -48,7 +48,7 @@ export function planImport(parsed:Parsed, snapshot:Snapshot, settings:Settings):
 }
 export function productPayload(entry:Entry, parsed:Parsed, settings:Settings, importedAt:string) {
   const p=entry.product, old=entry.existing
-  const metadata = { ...old?.metadata, seo_title:p.seoTitle, seo_description:p.seoDescription, myfy_import: {
+  const metadata = { ...old?.metadata, ...(p.seoTitle.trim() ? {seo_title:p.seoTitle} : {}), ...(p.seoDescription.trim() ? {seo_description:p.seoDescription} : {}), myfy_import: {
     source_format:parsed.format,source_digest:parsed.digest,source_handle:p.handle,source_status:p.sourceStatus,
     imported_at:importedAt,importer_version:IMPORTER_VERSION,content_hash:entry.hash,review_flags:entry.reviewFlags,
     state:'needs_review',synthetic_default_option:p.options.length===0,currency_source:settings.currency?'cli-flag':null,currency:settings.currency??null,

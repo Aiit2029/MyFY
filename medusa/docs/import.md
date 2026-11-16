@@ -54,3 +54,5 @@ Linux 可重复隔离集成测试：启动上述临时 PostgreSQL 并已有 TEST
 Shopify `SEO Title` / `SEO Description`、Fecify `Meta Title` / `Meta Description` 同时写入 `product.metadata.seo_title` / `seo_description`，原始单元格继续保留。空列写空字符串，清除旧导入覆盖值，店面使用 fallback；其他外部 metadata 保留。冲突续行仍阻断。
 
 Importer 版本从 1.0.1 升为 **1.1.0**：版本和规范字段参与 content_hash，因此既有草稿首次重导入会更新一次，随后相同输入/设置仍 unchanged；不会发布商品，已发布商品仍阻断。未批量重导入既有数据库草稿。
+
+SEO 空白列保留既有人工 metadata，新商品不创建空 SEO key；非空列覆盖对应字段。导入器 1.1.1 纳入内容 hash，旧版本下次导入更新一次，随后幂等；人工 metadata 不进入来源 hash，空列不会清除人工内容。

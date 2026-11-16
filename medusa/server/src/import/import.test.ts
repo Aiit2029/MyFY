@@ -102,5 +102,17 @@ test('SEO columns become public metadata while raw cells remain preserved',()=>{
   assert.ok(p.metadata.myfy_import.raw_rows.some(row=>Object.values(row.cells).includes('TEST SEO')))
  }
  const r=single(),p=productPayload(planImport(r,empty,settings).create[0],r,settings,'TEST')
- assert.equal(p.metadata.seo_title,'');assert.equal(p.metadata.seo_description,'')
+ assert.equal('seo_title' in p.metadata,false);assert.equal('seo_description' in p.metadata,false)
+})
+
+test('empty CSV SEO preserves manual metadata, populated CSV replaces it',()=>{
+ for (const value of ['', 'CSV SEO']) {
+  const r=single({'SEO Title':value,'SEO Description':value})
+  const entry=planImport(r,empty,settings).create[0]
+  entry.existing={id:'p',handle:entry.handle,status:'draft',variants:[],sales_channels:[],metadata:{seo_title:'Manual',seo_description:'Manual description',custom:true}}
+  const p=productPayload(entry,r,settings,'TEST')
+  assert.equal(p.metadata.seo_title,value || 'Manual')
+  assert.equal(p.metadata.seo_description,value || 'Manual description')
+  assert.equal(p.metadata.custom,true)
+ }
 })
