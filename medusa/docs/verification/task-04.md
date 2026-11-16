@@ -122,6 +122,30 @@ key/token/password 均为 `[REDACTED]`，真实值没有输出/提交。完整�
 - 新 UI 测试迭代：详情邮箱出现两处导致 strict locator 错误；后台优惠码默认折叠需点击 Discount Total；注册客户表格显示姓名而非邮箱。逐一使用正确 test id/展开行为/订单号行定位修正。
 - 首次两个测试通过为 `2 passed (42.6s)`，折扣订单 #12；复核发现渠道截图可能仍显示前一邮箱查询的结果，增加等待真实搜索/筛选响应、验证 q 清空与所有返回渠道，并补 B 筛选排除断言后再跑最终全套。没有用重试掩盖失败（retries=0）。
 
+
+## 独立复跑（审查方，同一隔离栈）
+
+Codex 提交 `33d7293` 后，审查方重新启动 Postgres → Medusa → Shop A :8000 → Shop B :8001，实际执行并通过：
+
+```text
+server: npm run typecheck → 0；npm run test:unit → pass 30 / fail 0
+npm run seed:promotions（再次）→ TEST10 / TEST5OFF50 / TESTSHOPA: exists (preserved)
+node tools/verify-promotions.mjs:
+A TEST10: items=25, discount=2.5, total=22.5; HTTP 200 applied
+A TEST5OFF50: items=25, discount=0, total=25; HTTP 200 no effect
+A TEST5OFF50: items=50, discount=5, total=45; HTTP 200 applied
+A TESTSHOPA: items=25, discount=2.5, total=22.5; HTTP 200 applied
+B TESTSHOPA: items=25, discount=0, total=25; HTTP 200 no effect
+A TESTBOGUS: HTTP 400 rejected
+storefront: npm run typecheck → 0；npm run e2e（系统 Chrome）:
+TEST order #16: items 25, discount 2.5, shipping 5, total 27.5; A owns, B/anonymous denied
+✓ native promotions, admin search and customer order ownership (49.0s)
+✓ published channel isolation, guest manual checkout, admin capture (13.4s)
+2 passed (1.1m)
+```
+
+task-04 截图已替换为本次复跑结果（折扣订单 **#16**，后台 Discount Total `Item (TEST10)` $2.50、Total After Discount $27.50，Authorized 未捕获）。Task 03 截图恢复为原提交版本。本次又新增合成订单 #16、#17。注意：库中目前没有 Shop B 订单，渠道筛选截图只能展示 A 筛选结果；B 筛选为空由测试断言覆盖。之后停止全部服务：端口 9000/8000/8001 HTTP 000，Postgres no response。
+
 ## 未验证
 
 Windows/Docker、生产 build/运行/部署、真实数据/CSV、真实支付/Stripe、税务服务、邮件、促销叠加边界、并发 seed/结账/促销、生产限流、EU、移动端、退款/退货/订单转让与取消。seed 仅串行按 code 幂等，不修复任意已存在设置；没有金额/限额全组合认证。账户测试针对客户归属，不宣称 Sales Channel 是安全多租户隔离。
