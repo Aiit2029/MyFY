@@ -116,14 +116,14 @@ PORT=8001 NEXT_PUBLIC_BASE_URL=http://localhost:8001 npm run dev
 
 | Shopify 路径 | 本店 TEST US 路径 |
 | --- | --- |
-| 首页、商品列表 | `/` 或 `/us`（本次最多 100 件；TEST 数据无集合） |
-| `/products/:handle` | `/us/products/:handle` |
-| `/collections/:handle` | starter 保留 `/us/collections/:handle`，未构建 TEST 集合 |
+| 首页、商品列表 | `/` 或 `/us`（首页最多 100 件） |
+| `/products/:handle` | 直接服务；`/us/products/:handle` 保留 |
+| `/collections/:handle` | 直接服务；`/us/collections/:handle` 保留 |
 | `/cart` | `/us/cart` |
 | `/checkout` | `/us/checkout` |
 | 下单成功 | `/us/order/:id/confirmed` |
 
-国家来自已有 TEST US / EU 区域（us/de/fr），没有新增 locale。验收只用 US/USD。结账为 guest，配送 `TEST US flat rate` 为 $5.00，支付只列 `TEST / Manual Payment` (`pp_system_default`)；随后在现有 `/app` 管理后台点击 Capture payment → Confirm。税额由后端返回，不启用税服务。seed 无图片，使用 starter 内置占位图标。
+国家来自已有 TEST US / EU 区域（us/de/fr），没有新增 locale。验收只用 US/USD。结账为 guest，配送 `TEST US flat rate` 为 $5.00，支付只列 `TEST / Manual Payment` (`pp_system_default`)；随后在现有 `/app` 管理后台点击 Capture payment → Confirm。税额由后端返回，不启用税服务。seed 无图片，使用 starter 内置占位图标。Task 05 的可选 `seed-seo.ts` 为现有 TEST 商品补建集合。
 
 ### 浏览器验收
 
@@ -161,4 +161,31 @@ Guest **订单号 + 邮箱公开查询未实现**：顺序订单号易枚举，�
 
 ## 未完成
 
-真实支付/Stripe、税务服务、邮件、生产部署、真实 CSV、主题定制、移动端和并发下单尚未完成或验证；账户订单与后台订单搜索已按 Task 04 验收；其余店面搜索、政策页面及集合功能不属于本次验收，政策示例不能直接用于真实商店。CSV 导入管理界面/生产加固和多租户未实现。本机真实浏览器结果见 [Task 03](docs/verification/task-03.md)，之前 API/导入结果见 Task 01/02。
+真实支付/Stripe、税务服务、邮件、生产部署、真实 CSV、主题定制、移动端和并发下单尚未完成或验证；账户订单与后台订单搜索已按 Task 04 验收；其余店面搜索、政策页面及集合筛选/排序不属于本次验收，政策示例不能直接用于真实商店。CSV 导入管理界面/生产加固和多租户未实现。本机真实浏览器结果见 [Task 03](docs/verification/task-03.md)，之前 API/导入结果见 Task 01/02。
+
+## SEO
+
+每个店面进程/构建须配置自己的 `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`、`NEXT_PUBLIC_BASE_URL`（完整 origin，无路径，例如 `http://localhost:8000`）和 `NEXT_PUBLIC_DEFAULT_REGION=us`。`/sitemap.xml` 使用该 key 的 Store API，分页读取全部已发布商品（每页100，无总数截断；提前空页报错），有 status 字段时再过滤 published。Medusa 集合是全局对象，因此仅收录**至少包含一件本店已发布商品**的集合；空集合不收录，其他店独占集合页返回404。
+
+canonical 统一为 `/products/{handle}`、`/collections/{handle}`，无国家前缀；middleware 内部 rewrite 到默认地区，浏览器地址不变。原 `/us/...` 购物路径继续可用，但商品/集合 canonical、OG URL 与 sitemap 均使用无前缀地址；JSON-LD 价格统一按默认地区查询。`/collections/{c}/products/{handle}`（含地区前缀形式）301 到 `/products/{handle}`，不把 c 当成商品归属校验。未知路径实际返回404。sitemap、robots、`.well-known` 不加地区前缀。
+
+重定向表在 `storefront/src/lib/seo/redirects.json`：以完整 base URL 为店铺键，值为旧路径→本店新路径的映射；编辑并重新构建/重启即可，无后台 UI。仅精确匹配，目标只能为站内绝对路径；返回301。本机 `http://localhost:8000` 含 TEST old-handle 示例，8001 不匹配。配置时不要建立循环。
+
+商品 `metadata.seo_title` / `seo_description` 优先；否则标题用商品名，描述用约160字符纯文本，缺省用店铺说明。导入器的 Shopify SEO / Fecify Meta 列自动映射到这两个字段，详见[导入说明](docs/import.md)。OG 使用标准 website 类型，Twitter 使用 summary（有商品图片则 summary_large_image）；无商品图片不输出 OG/Twitter 图片，已移除 starter 全局示例分享图。JSON-LD Product 的 Offer 使用实际 `calculated_price.calculated_amount` + `currency_code`（主币单位，25→25.00），无价格则省略 offers；不输出 availability、品牌、退货或配送政策推断。通过 JSON.stringify 和 `<` 转义防止 script 闭合注入。
+
+`robots.txt` 允许目录、阻止 cart/checkout/account/order（含地区路径）并声明绝对 sitemap URL；这些私有页面及子页同时设置 `noindex, nofollow`。robots 禁止抓取后搜索引擎可能无法读取 noindex；这不是访问控制，也不保证立即去索引。实际访问控制仍按 Task 04。
+
+本地验收（先启动隔离库与 API，集合 fixture 可在店面启动前执行）：
+
+```bash
+cd medusa/server
+npx medusa exec ./src/scripts/seed-seo.ts  # 只允许本机55432/myfy；合成集合，重复运行不覆盖已有分配
+npm run test:unit
+cd ../storefront
+npm run test:unit
+npm run typecheck
+node tools/verify-seo.mjs
+npm run e2e
+```
+
+见 [Task 05 验证](docs/verification/task-05.md)。没有调用搜索引擎、Search Console 或 Rich Results；未实现 hreflang/多语言 SEO、大型 sitemap index 拆分、自动重定向历史、真实图片优化。现有集合商品展示/排序仍有 starter 的100件限制，**sitemap 不受此限制**；超50,000 URL 的站点需先实现 sitemap index。生产域名/HTTPS、生产构建运行、索引效果及 Core Web Vitals 尚未验证。
