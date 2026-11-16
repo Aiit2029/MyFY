@@ -1,3 +1,5 @@
+import { retrieveOrder } from "@lib/data/orders"
+import { notFound } from "next/navigation"
 import { declineTransferRequest } from "@lib/data/orders"
 import { Heading, Text } from "@modules/common/components/ui"
 import TransferImage from "@modules/order/components/transfer-image"
@@ -8,6 +10,7 @@ export default async function TransferPage({
   params: Promise<{ id: string; token: string }>
 }) {
   const { id, token } = await params
+  if (!(await retrieveOrder(id).catch(() => null))) notFound()
 
   const { success, error } = await declineTransferRequest(id, token)
 

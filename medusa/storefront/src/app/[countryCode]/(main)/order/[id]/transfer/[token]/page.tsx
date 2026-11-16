@@ -1,3 +1,5 @@
+import { retrieveOrder } from "@lib/data/orders"
+import { notFound } from "next/navigation"
 import { Heading, Text } from "@modules/common/components/ui"
 import TransferActions from "@modules/order/components/transfer-actions"
 import TransferImage from "@modules/order/components/transfer-image"
@@ -8,6 +10,7 @@ export default async function TransferPage({
   params: Promise<{ id: string; token: string }>
 }) {
   const { id, token } = await params
+  if (!(await retrieveOrder(id).catch(() => null))) notFound()
 
   return (
     <div className="flex flex-col gap-y-4 items-start w-2/5 mx-auto mt-10 mb-20">
