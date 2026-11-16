@@ -1,3 +1,4 @@
+export const metadata = { robots: { index: false, follow: false } }
 import { retrieveCustomer } from "@lib/data/customer"
 // TODO: Re-add Toaster component when needed
 import AccountLayout from "@modules/account/templates/account-layout"

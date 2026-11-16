@@ -13,6 +13,8 @@ const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
  */
 const nextConfig = {
   reactStrictMode: true,
+  // Resolve metadata/notFound before streaming, including ordinary browser UAs.
+  htmlLimitedBots: /.*/,
   agentRules: false,
   devIndicators: false,
   distDir: process.env.PORT === "8001" ? ".next/shop-b" : ".next/shop-a",

@@ -1,3 +1,5 @@
+import redirects from "@lib/seo/redirects.json"
+import { matchRedirect } from "@lib/seo/redirects"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -88,7 +90,12 @@ async function getCountryCode(
  * Middleware to handle region selection and onboarding status.
  */
 export async function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.includes(".")) {
+  const path = request.nextUrl.pathname
+  const target = matchRedirect(redirects, process.env.NEXT_PUBLIC_BASE_URL || "", path)
+  if (target) return NextResponse.redirect(new URL(target, request.url), 301)
+  const nested = path.match(/^\/(?:[a-z]{2}\/)?collections\/[^/]+\/products\/([^/]+)\/?$/)
+  if (nested) return NextResponse.redirect(new URL(`/products/${nested[1]}`, request.url), 301)
+  if (path.startsWith("/.well-known/") || path.includes(".")) {
     return NextResponse.next()
   }
 
@@ -117,13 +124,11 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // if the url doesn't have the country, redirect to it
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
-  const queryString = request.nextUrl.search || ""
-  const redirectUrl = `${request.nextUrl.origin}/${country}${redirectPath}${queryString}`
+  // Serve Shopify URLs and unknown paths internally, preserving real 404 status.
+  const url = request.nextUrl.clone()
+  url.pathname = `/${country}${path}`
+  return NextResponse.rewrite(url)
 
-  return NextResponse.redirect(redirectUrl, 307)
 }
 
 export const config = {

@@ -1,3 +1,5 @@
+import { getSiteOrigin } from "@lib/util/site"
+import { plainText } from "@lib/seo/product"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -25,12 +27,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const metadata = {
-    title: `${collection.title} | Medusa Store`,
-    description: `${collection.title} collection`,
-  } as Metadata
+  const url = `${await getSiteOrigin()}/collections/${collection.handle}`
+  const title = collection.title
+  const description = plainText(collection.metadata?.seo_description) || `${title} collection from this MyFY shop.`
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [] } }
 
-  return metadata
 }
 
 export default async function CollectionPage(props: Props) {
