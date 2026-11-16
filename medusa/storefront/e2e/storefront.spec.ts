@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseEnv } from 'node:util'
+import { execFileSync } from 'node:child_process'
 
 const env = parseEnv(readFileSync(resolve(__dirname, '../../server/.env'), 'utf8'))
 const shopA = process.env.SHOP_A_URL || 'http://localhost:8000'
@@ -16,6 +17,7 @@ test('published channel isolation, guest manual checkout, admin capture', async 
   const page = await a.newPage()
   const other = await b.newPage()
   let orderId = ''
+  const guestEmail = `test-buyer-${Date.now()}@example.com`
   try {
     await test.step('Published A-visible / B-hidden and no drafts', async () => {
       await page.goto(`${shopA}/us`)
@@ -52,7 +54,7 @@ test('published channel isolation, guest manual checkout, admin capture', async 
         'shipping-first-name-input': 'TEST', 'shipping-last-name-input': 'Buyer',
         'shipping-address-input': '123 Test Street', 'shipping-postal-code-input': '10001',
         'shipping-city-input': 'New York', 'shipping-province-input': 'NY',
-        'shipping-email-input': 'test-buyer@example.com', 'shipping-phone-input': '2025550100',
+        'shipping-email-input': guestEmail, 'shipping-phone-input': '2025550100',
       }
       for (const [id, value] of Object.entries(values)) await page.getByTestId(id).fill(value)
       await page.getByTestId('shipping-country-select').selectOption('us')
@@ -74,6 +76,19 @@ test('published channel isolation, guest manual checkout, admin capture', async 
       await expect(page.getByTestId('payment-amount')).toContainText('authorized')
       await expect(page.getByText(/we have sent/i)).toHaveCount(0)
       await page.screenshot({ path: `${evidence}/shop-a-order-success.png`, fullPage: true })
+      // Existing confirmation access now needs both opaque order ID and exact email.
+      const key = execFileSync('/usr/lib/postgresql/17/bin/psql', [env.DATABASE_URL!, '-At', '-c',
+        "SELECT token FROM api_key WHERE title='TEST Shop A' AND revoked_at IS NULL"], { encoding: 'utf8' }).trim()
+      for (const [id, email, status] of [
+        [orderId, guestEmail, 200], [orderId, 'wrong@example.com', 404],
+        ['order_TEST_missing', guestEmail, 404], [orderId, '', 404],
+      ] as const) {
+        const response = await fetch(`${admin}/store/orders/${id}`, {
+          headers: { 'x-publishable-api-key': key, 'x-order-email': email },
+        })
+        expect(response.status).toBe(status)
+        if (status === 404) expect(await response.json()).toEqual({ message: 'Order not found' })
+      }
       console.log(`Created synthetic order: ${orderId}; shipping $5.00; provider pp_system_default`)
     })
     await test.step('Existing Medusa admin captures the same order', async () => {
