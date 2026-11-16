@@ -43,3 +43,4 @@ function checkEnvVariables() {
 }
 
 module.exports = checkEnvVariables;
+if (require.main === module) checkEnvVariables();
