@@ -48,7 +48,7 @@ Admin capture confirmed in real UI for order_01M7K05HNJPMNXM4P677KGNB4Z
 4. 成功 URL `/us/order/order_01M7K05HNJPMNXM4P677KGNB4Z/confirmed`，页面显示 **Order number: 3**。
 5. 登录现有 Medusa `/app`，打开同一 order id，点击 **Capture payment → Confirm**。后台显示 **#3、Captured、System (DEFAULT)、Paid Total $30.00 USD**；未履约（Not fulfilled）是预期。首次服务日志 capture POST 返回 200，最终轮同样 UI 状态断言通过。
 
-最终轮截图（已人工查看关键结账/捕获图片；图内无登录凭证）：
+独立复跑后的截图（订单 **#4**；图内无登录凭证）。Codex 第三轮通过时的订单是 **#3**，目录/购物车/结账截图像素未变，成功页与后台捕获页因订单号更新：
 
 - [Shop A 商品列表](task-03/shop-a-catalog.png)
 - [Shop B 商品列表](task-03/shop-b-catalog.png)
@@ -142,6 +142,40 @@ feat/medusa-platform
 跟踪文件审计：禁止路径匹配 `[]`、本机密码/JWT/COOKIE 值和长 pk_/sk_ key 模式匹配 `[]`、未精确固定的直接依赖 `[]`。跟踪的 CSV 只有 Task 02 四个 synthetic fixtures，env 只有 server/storefront 的空凭证模板。未跟踪 .env/.env.local、node_modules、构建、运行日志或导入报告。
 
 Playwright 在 finally 中关闭全部上下文，runner 退出后关闭浏览器。Next 两进程已退出，Medusa watcher/服务及 Postgres 已关闭。curl/pg_isready 非零退出是预期停止证据。
+
+
+## 独立复跑（同一隔离栈）
+
+在 Codex 提交 `3d14868` 之后，由审查方按同一启动顺序重新启动 Postgres、Medusa、Shop A（8000）、Shop B（8001），再执行：
+
+```bash
+cd /workspace/myfy/repo/medusa/storefront
+npm run typecheck
+npm run e2e
+```
+
+`tsc --noEmit` 退出 0。Playwright 使用系统 Chrome（`channel: chrome`），实际输出：
+
+```text
+Created synthetic order: order_01M7K0CEEGSRGKZZYSX2KRHKBE; shipping $5.00; provider pp_system_default
+Admin capture confirmed in real UI for order_01M7K0CEEGSRGKZZYSX2KRHKBE
+✓ published channel isolation, guest manual checkout, admin capture (25.3s)
+1 passed (25.9s)
+```
+
+直达 URL 另用 curl 确认：Shop A `/us/products/test-shop-a-only` HTTP 200，Shop B 同一路径 HTTP 404。复跑后人工查看成功页与后台图：订单 **#4**，付款 **$30.00 authorized** 后后台 **Captured / System (DEFAULT) / Paid Total $30.00 USD**，店铺为 TEST Shop A，时间为 2026-11-17 4:22 AM（Asia/Shanghai）。目录/购物车/结账三张图与 Codex 最终轮像素一致（仍为 TEST Shop A Only + TEST Shared Product 的隔离，以及 `$5.00` 运费和 TEST / Manual Payment）。
+
+停止证据（仅终止本次 PID 后）：
+
+```text
+server stopped
+port 9000 HTTP 000
+port 8000 HTTP 000
+port 8001 HTTP 000
+127.0.0.1:55432 - no response
+```
+
+本复跑又留下第 4 个合成订单并预留对应库存；仍未清库。
 
 ## 未验证
 
