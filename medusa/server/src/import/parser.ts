@@ -7,7 +7,7 @@ const variantFields = ['Variant SKU', 'Variant Price', 'Variant Compare At Price
 const groupFields = ['Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags', 'SEO Title', 'SEO Description', 'Status']
 const known = new Set(['Handle', ...groupFields, ...variantFields, 'Image Src', 'Image Position', 'Image Alt Text', 'Variant Image'])
 const incompatible = new Set(['URL handle', 'Product title', 'Description', 'Price', 'Compare-at price', 'SKU', 'Barcode', 'Inventory quantity', 'Inventory tracker', 'Weight value (grams)', 'Weight unit for display', 'Product image URL', 'Image URL', 'Image position', 'Image alt text', 'Variant image URL', 'Variant Weight', 'Option1 Linked To', 'Option2 Linked To', 'Option3 Linked To'])
-const fold = (s: string) => s.toLowerCase().replace(/ß/g, 'ss').replace(/ς/g, 'σ')
+const fold = (s: string) => s.toUpperCase().toLowerCase()
 export { fold }
 // Strict RFC-style CSV state machine, logical record coordinates (embedded newlines stay in cells).
 function records(text: string): string[][] {
@@ -125,10 +125,11 @@ function parse(buf: Buffer, format: Format): Parsed {
         const name = p.options[j-1]?.name || '', v = d[`Option${j} Value`] || '', current = d[`Option${j} Name`] || ''
         if ((current && current !== name) || !!name !== !!v) issue(row,'options','option_mismatch')
         limit(name,64,'options'); limit(v,64,'options')
+        if (/[\x00-\x1f\x7f]/.test(name+v)) issue(row,'options','identity_control')
         if (name) { values[name] = v; if (!p.options[j-1].values.includes(v)) p.options[j-1].values.push(v) }
       }
       if (p.variants.some(v => JSON.stringify(Object.values(v.optionValues).map(fold)) === JSON.stringify(Object.values(values).map(fold)))) issue(row,'options','duplicate_options')
-      const sku = d['Variant SKU'] || ''; limit(sku,64,'Variant SKU'); limit(d['Variant Barcode'] || '',64,'Variant Barcode')
+      const sku = d['Variant SKU'] || ''; if (/[\x00-\x1f\x7f]/.test(sku+(d['Variant Barcode'] || ''))) issue(row,'Variant SKU','identity_control'); limit(sku,64,'Variant SKU'); limit(d['Variant Barcode'] || '',64,'Variant Barcode')
       if (sku && skus.has(fold(sku))) issue(row,'Variant SKU','duplicate_sku'); if (sku) skus.add(fold(sku))
       const price = money('Variant Price',true), compareAt = money('Variant Compare At Price'), cost = money('Cost per item')
       const qty = integer('Variant Inventory Qty'), grams = integer('Variant Grams'), unit = d['Variant Weight Unit'] || ''

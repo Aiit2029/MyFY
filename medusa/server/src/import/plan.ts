@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { Parsed, Product } from './model'
 import { fold } from './parser'
-export const IMPORTER_VERSION = '1.0.0'
-export interface ExistingProduct { id: string; handle: string; status: string; metadata?: Record<string, any> | null; variants: {id:string;sku?:string|null;metadata?:Record<string,any>|null}[]; options?: {id:string;title:string;values:{value:string}[]}[]; sales_channels: {id:string}[] }
+export const IMPORTER_VERSION = '1.0.1'
+const targetOptions = (p:Product) => p.options.length ? p.options : [{name:'Title',values:['Default Title']}]
+export interface ExistingProduct { id: string; handle: string; status: string; metadata?: Record<string, any> | null; variants: {id:string;sku?:string|null;metadata?:Record<string,any>|null;prices?:{currency_code:string;price_list_id?:string|null;rules_count?:number}[]}[]; options?: {id:string;title:string;values:{value:string}[]}[]; sales_channels: {id:string}[] }
 export interface Snapshot { products: ExistingProduct[]; skus: {sku:string;handle:string}[]; currencies: string[] }
 export interface Settings { currency?: string; salesChannelId?: string; attachImageUrls?: boolean }
 export interface Entry { handle:string; hash:string; product:Product; existing?:ExistingProduct; reviewFlags:string[] }
@@ -25,10 +26,15 @@ export function planImport(parsed:Parsed, snapshot:Snapshot, settings:Settings):
       if (v.sku && seen.has(fold(v.sku))) block('duplicate_sku'); seen.add(fold(v.sku))
       if (snapshot.skus.some(s=>fold(s.sku)===fold(v.sku) && s.handle!==p.handle)) block('sku_other_handle')
       if (existing && existing.variants.filter(s=>s.sku && fold(s.sku)===fold(v.sku)).length>1) block('ambiguous_existing_sku')
-      if (v.qty!==null && (!Number.isInteger(v.qty) || v.qty<0)) block('invalid_qty')
+      if (v.qty!==null && (!Number.isInteger(v.qty) || v.qty<0 || v.qty>2147483647)) block('invalid_qty')
+      if (v.grams!==null && (!Number.isInteger(v.grams) || v.grams<0 || v.grams>2147483647)) block('invalid_weight')
+      if (v.prices.some(price=>! /^[0-9]{1,10}(?:\.[0-9]{1,2})?$/.test(price.amount))) block('invalid_price')
+      const prior = existing?.variants.find(e=>e.sku && fold(e.sku)===fold(v.sku))
+      if (settings.currency && prior?.prices?.length && (!existing?.metadata?.myfy_import || prior.prices.some(price=>price.currency_code!==settings.currency || price.price_list_id || price.rules_count))) block('unowned_prices')
     }
     // Preserve existing identities: schema changes require a separate explicit migration.
-    if (existing && JSON.stringify((existing.options??[]).map(o=>o.title).sort()) !== JSON.stringify(p.options.map(o=>o.name).sort())) block('option_schema_change')
+    if (existing && JSON.stringify((existing.options??[]).map(o=>o.title).sort()) !== JSON.stringify(targetOptions(p).map(o=>o.name).sort())) block('option_schema_change')
+    if (existing && targetOptions(p).some(o=>o.values.some(v=>!existing.options?.find(e=>e.title===o.name)?.values.some(e=>e.value===v)))) block('option_values_change')
     const reviewFlags = ['inventory_unverified','tax_unverified','fulfillment_unverified','shipping_unverified',...(!settings.currency?['currency_unconfirmed']:[]),...(p.images.length?['external_images']:[]),...(p.sourceStatus?['source_status_not_publication']:[]),...(Object.keys(p.unmapped).length?['unmapped_fields']:[])]
     const hash = createHash('sha256').update(JSON.stringify({version:IMPORTER_VERSION,format:parsed.format,digest:parsed.digest,product:p,settings})).digest('hex')
     const entry = {handle:p.handle,product:p,existing,hash,reviewFlags}
@@ -45,17 +51,17 @@ export function productPayload(entry:Entry, parsed:Parsed, settings:Settings, im
   const metadata = { ...old?.metadata, myfy_import: {
     source_format:parsed.format,source_digest:parsed.digest,source_handle:p.handle,source_status:p.sourceStatus,
     imported_at:importedAt,importer_version:IMPORTER_VERSION,content_hash:entry.hash,review_flags:entry.reviewFlags,
-    state:'needs_review',currency_source:settings.currency?'cli-flag':null,currency:settings.currency??null,
+    state:'needs_review',synthetic_default_option:p.options.length===0,currency_source:settings.currency?'cli-flag':null,currency:settings.currency??null,
     vendor:p.vendor,product_type:p.productType,tags:p.tags,unmapped:p.unmapped,images:p.images,source_rows:p.sourceRows,raw_rows:p.rawRows,
   } }
   return {
     ...(old?{id:old.id}:{}), handle:p.handle,title:p.title,description:p.description,status:'draft' as const,metadata,
     sales_channels:[...new Set([...(old?.sales_channels??[]).map(c=>c.id),...(settings.salesChannelId?[settings.salesChannelId]:[])])].map(id=>({id})),
-    options:p.options.map(o=>{const prior=old?.options?.find(v=>v.title===o.name);return {...(prior?{id:prior.id}:{}),title:o.name,values:[...new Set([...o.values,...(prior?.values??[]).map(v=>v.value)])]}}),
+    ...(!old?{options:targetOptions(p).map(o=>({title:o.name,values:o.values}))}:{}),
     ...(settings.attachImageUrls?{images:[...new Set(p.images.map(i=>i.src))].map(url=>({url})),thumbnail:p.images[0]?.src}:{}),
     variants:p.variants.map(v=>{
       const prior=old?.variants.find(s=>s.sku && fold(s.sku)===fold(v.sku))
-      return { ...(prior?{id:prior.id}:{}),sku:v.sku,title:v.title,barcode:v.barcode||null,options:v.optionValues,
+      return { ...(prior?{id:prior.id}:{}),sku:v.sku,title:v.title,barcode:v.barcode||null,options:p.options.length?v.optionValues:{Title:'Default Title'},
         ...(v.grams!==null?{weight:v.grams}:{}),
         // Omitting prices on updates preserves prices owned by other workflows.
         ...(settings.currency?{prices:v.prices.map(price=>({amount:Number(price.amount),currency_code:settings.currency!}))}:{}),

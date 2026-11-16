@@ -12,3 +12,5 @@ static/
 pgdata/
 *.csv
 *.dump
+
+!server/src/import/__fixtures__/synthetic-*.csv

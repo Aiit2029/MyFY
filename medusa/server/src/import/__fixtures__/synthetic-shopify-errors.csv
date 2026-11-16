@@ -1,0 +1,7 @@
+Handle,Title,Body (HTML),Vendor,Type,Tags,Status,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant SKU,Variant Price,Variant Inventory Qty,Variant Grams,Variant Weight Unit,Image Src,Image Position,Variant Taxable,TEST Custom
+test-error-0,TEST Error 0,,,,,,,,,,TEST-DUP,1,,,,,,,
+test-error-1,TEST Error 1,,,,,,,,,,test-dup,1,,,,,,,
+test-error-2,TEST Error 2,,,,,,,,,,TEST-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX,1,,,,,,,
+test-error-3,TEST Error 3,,,,,,,,,,,1,,,,,,,
+test-error-4,TEST Error 4,,,,,,,,,,TEST-NEG,1,-1,,,,,,
+TEST bad handle,TEST Error 5,,,,,,,,,,TEST-BAD,1,,,,,,,

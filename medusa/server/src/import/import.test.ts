@@ -29,7 +29,7 @@ test('missing SKU, foreign SKU, published product and invalid currency block',()
 })
 test('stable hash idempotency and preserve unrelated metadata/channels',()=>{
  const r=single(),first=planImport(r,empty,settings),payload=productPayload(first.create[0],r,settings,'first')
- const existing={id:'p',handle:'test-one',status:'draft',metadata:{...payload.metadata,external:'keep'},variants:[{id:'v',sku:'TEST-ONE',metadata:{external:'keep'}}],options:[],sales_channels:[{id:'sc_test'},{id:'sc_other'}]}
+ const existing={id:'p',handle:'test-one',status:'draft',metadata:{...payload.metadata,external:'keep'},variants:[{id:'v',sku:'TEST-ONE',metadata:{external:'keep'}}],options:[{id:'opt',title:'Title',values:[{value:'Default Title'}]}],sales_channels:[{id:'sc_test'},{id:'sc_other'}]}
  const repeat=planImport(r,{...empty,products:[existing]},settings);assert.equal(repeat.unchanged.length,1);assert.equal(repeat.create.length,0)
  const updated=productPayload(repeat.unchanged[0],r,settings,'second');assert.equal(updated.variants[0].id,'v');assert.equal(updated.metadata['external'],'keep');assert.equal(updated.variants[0].metadata['external'],'keep');assert.equal(updated.sales_channels.length,2)
  assert.equal(planImport(single({'Variant Price':'2'}),{...empty,products:[existing]},settings).update.length,1)
@@ -60,4 +60,34 @@ test('pure parser/plan never fetch, import network, fs or framework',()=>{
 test('CLI explicit format, dry run, currency, channel and unknown flag validation',()=>{
  assert.equal(flags(['--file','fake.csv','--format','shopify']).commit,false)
  for(const args of [[],['--file','fake.csv','--format','auto'],['--file','fake.csv','--format','shopify','--commit'],['--file','fake.csv','--format','shopify','--stock-location','x']]) assert.throws(()=>flags(args))
+})
+test('capacity boundaries for products, variants, rows, columns and normalized text',()=>{
+ const h=['Handle','Title','Variant Price','Variant SKU','Option1 Name','Option1 Value']
+ assert.ok(parseShopifyCsv(csv([h,...Array.from({length:1001},(_,i)=>[`test-${i}`,'TEST','1',`TEST-${i}`,'',''])])).errors.some(e=>e.code==='product_limit'))
+ assert.ok(parseShopifyCsv(csv([h,...Array.from({length:101},(_,i)=>['test-one','TEST','1',`TEST-${i}`,'Size',`${i}`])])).errors.some(e=>e.code==='variant_limit'))
+ const imageHeaders=['Handle','Title','Variant Price','Variant SKU','Image Src']
+ const imageRows=[['test-one','TEST','1','TEST-1',''],...Array.from({length:10000},()=>['test-one','','','','https://example.com/a'])]
+ assert.ok(parseShopifyCsv(csv([imageHeaders,...imageRows])).errors.some(e=>e.code==='row_limit'))
+ assert.ok(parseShopifyCsv(csv([Array.from({length:257},(_,i)=>`TEST${i}`)])).errors.some(e=>e.code==='column_limit'))
+ assert.ok(single({'Body (HTML)':'x'.repeat(60001)}).errors.some(e=>e.code==='text_limit'))
+ assert.deepEqual(single({'Body (HTML)':`<p data-unused="${'x'.repeat(70000)}">TEST</p>`}).errors,[])
+})
+test('update guards preserve omitted variants, options and unowned prices',()=>{
+ const r=single();const existing={id:'p',handle:'test-one',status:'draft',metadata:{myfy_import:{}},variants:[{id:'v',sku:'TEST-ONE',prices:[{currency_code:'eur'}]}],options:[{id:'o',title:'Title',values:[{value:'Default Title'}]}],sales_channels:[]}
+ assert.ok(planImport(r,{...empty,products:[existing]},settings).blocked.some(b=>b.code==='unowned_prices'))
+ assert.ok(planImport(r,{...empty,products:[{...existing,variants:[...existing.variants,{id:'v2',sku:'TEST-EXTRA',prices:[]}]}]},{}).blocked.some(b=>b.code==='existing_variant_omitted'))
+ assert.ok(planImport(r,{...empty,products:[{...existing,options:[]}]},{}).blocked.some(b=>b.code==='option_schema_change'))
+ assert.ok(planImport(r,{...empty,products:[{...existing,options:[{id:'o',title:'Title',values:[]}]}]},{}).blocked.some(b=>b.code==='option_values_change'))
+})
+test('non-contiguous grouping and original logical row numbers',()=>{
+ const r=parseShopifyCsv(csv([['Handle','Title','Variant Price','Variant SKU','Option1 Name','Option1 Value'],['test-a','TEST\nA','1','TEST-A','Size','S'],['test-b','TEST B','2','TEST-B','',''],['test-a','','3','TEST-C','','M']]))
+ assert.deepEqual(r.errors,[]);assert.deepEqual(r.products[0].sourceRows,[2,4]);assert.equal(r.products[0].variants[1].sourceRow,4)
+})
+test('Fecify rejects every variant required-value gap and extra-cell near miss',()=>{
+ const base:Record<string,string>={id:'1',Handle:'test-f',Title:'TEST F','Variant SKU':'TEST-F','Variant Price':'1','Variant Qty':'0','Variant Grams':'100','Variant Weight':'100','Variant Weight Unit':'g'}
+ for(const key of ['Variant Price','Variant Qty','Variant Grams','Variant Weight','Variant Weight Unit']) {
+  const d={...base,[key]:''};assert.ok(parseFecifyCsv(csv([[...FH],[...FE],FH.map(h=>d[h]??'')])).errors.length)
+ }
+ const img:Record<string,string>={id:'1',Handle:'test-f','Image Src':'https://example.com/a','Image Position':'1','Image Alt Text':'TEST'}
+ assert.ok(parseFecifyCsv(csv([[...FH],[...FE],FH.map(h=>base[h]??''),[...FH.map(h=>img[h]??''),'']])).errors.some(e=>e.code==='cell_count'))
 })

@@ -1,4 +1,4 @@
-import { mkdir, open, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, open, FileHandle } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { Format, Parsed } from './model'
 import { LIMITS, parseFecifyCsv, parseShopifyCsv } from './parser'
@@ -28,12 +28,15 @@ export async function readInput(f:Flags):Promise<Parsed> {
   const file=await open(f.file,'r')
   try { const buf=Buffer.alloc(LIMITS.bytes+1); const {bytesRead}=await file.read(buf,0,buf.length,0); return (f.format==='shopify'?parseShopifyCsv:parseFecifyCsv)(buf.subarray(0,bytesRead)) } finally { await file.close() }
 }
-export async function report(f:Flags, parsed:Parsed, plan:Plan, written:string[], failure?:string) {
+export async function reserveReport(f:Flags) {
+  await mkdir(dirname(resolve(f.report)),{recursive:true})
+  return open(f.report,'wx',0o600)
+}
+export async function report(f:Flags, parsed:Parsed, plan:Plan, written:string[], output:FileHandle, failure?:string) {
   // Report deliberately excludes source values, URLs, metadata and environment credentials.
   const summary={rows:parsed.rowCount,products:parsed.products.length,variants:parsed.products.reduce((n,p)=>n+p.variants.length,0),create:plan.create.length,update:plan.update.length,unchanged:plan.unchanged.length,blocked:plan.blocked.length,needs_review:plan.needsReview.length,committed:written.length}
   const safeIssue=(i:Parsed['errors'][number])=>({row:i.row,code:i.code})
   const data={mode:f.commit?'commit':'dry-run',digest:parsed.digest,format:parsed.format,summary,errors:parsed.errors.map(safeIssue),warnings:parsed.warnings.map(safeIssue),plan:{create:plan.create.map(e=>e.handle),update:plan.update.map(e=>e.handle),unchanged:plan.unchanged.map(e=>e.handle),blocked:plan.blocked,needsReview:plan.needsReview},written,failure}
-  await mkdir(dirname(resolve(f.report)),{recursive:true})
-  await writeFile(f.report,JSON.stringify(data,null,2)+'\n',{flag:'wx',mode:0o600})
+  try { await output.writeFile(JSON.stringify(data,null,2)+'\n') } finally { await output.close() }
   console.log(JSON.stringify(summary)); for(const i of data.errors.slice(0,10)) console.log(JSON.stringify(i)); for(const i of plan.blocked.slice(0,10)) console.log(JSON.stringify(i))
 }

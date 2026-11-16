@@ -1,0 +1,8 @@
+Handle,Title,Body (HTML),Vendor,Type,Tags,Status,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant SKU,Variant Price,Variant Inventory Qty,Variant Grams,Variant Weight Unit,Image Src,Image Position,Variant Taxable,TEST Custom
+test-import-shirt,TEST Shirt,<p>TEST cotton &amp; cloth</p><script>hidden()</script>,TEST Vendor,TEST Clothing,"TEST,new",active,Color,Red,Size,S,TEST-IMPORT-0,12.30,7,100,g,,,TRUE,TEST raw
+test-import-shirt,,,TEST Vendor,TEST Clothing,"TEST,new",active,Color,Red,Size,M,TEST-IMPORT-1,12.30,7,100,g,,,TRUE,TEST raw
+test-import-shirt,,,,,,,,,,,,,,,,https://example.com/test-shirt.png,1,,
+test-import-shirt,,,TEST Vendor,TEST Clothing,"TEST,new",active,Color,Blue,Size,S,TEST-IMPORT-2,12.30,7,100,g,,,TRUE,TEST raw
+test-import-shirt,,,TEST Vendor,TEST Clothing,"TEST,new",active,Color,Blue,Size,M,TEST-IMPORT-3,12.30,7,100,g,,,TRUE,TEST raw
+test-import-single-0,TEST Single 0,,,,,,,,,,TEST-SINGLE-0,0.00,0,,,,,,
+test-import-single-1,TEST Single 1,,,,,,,,,,TEST-SINGLE-1,0.00,0,,,,,,
