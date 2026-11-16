@@ -1,4 +1,11 @@
 import "server-only"
+import { createHash } from "node:crypto"
+
+// Cookies ignore TCP ports. Scope carts by shop key even on the same hostname.
+// A digest avoids exposing key material in the cookie name.
+const cartCookie = `_medusa_cart_${createHash("sha256")
+  .update(process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "unconfigured")
+  .digest("hex").slice(0, 16)}`
 import { cookies as nextCookies } from "next/headers"
 
 export const getAuthHeaders = async (): Promise<
@@ -117,14 +124,14 @@ export const removePendingCustomer = async () => {
 
 export const getCartId = async () => {
   const cookies = await nextCookies()
-  return cookies.get("_medusa_cart_id")?.value
+  return cookies.get(cartCookie)?.value
 }
 
 // See the note on `setAuthToken`: `sameSite: "lax"` so the cart cookie survives
 // the cross-site return navigation from a redirect-based payment method.
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_cart_id", cartId, {
+  cookies.set(cartCookie, cartId, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     sameSite: "lax",
@@ -134,7 +141,7 @@ export const setCartId = async (cartId: string) => {
 
 export const removeCartId = async () => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_cart_id", "", {
+  cookies.set(cartCookie, "", {
     maxAge: -1,
   })
 }
