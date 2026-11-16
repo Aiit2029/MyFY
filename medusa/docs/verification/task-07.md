@@ -190,3 +190,7 @@ curl/pg_isready 非零是预期关闭证据。停止前两次扫描跟踪及待�
 ## 未验证
 
 真实品牌素材、正式无障碍/对比度审计、移动端、Windows/Docker、生产部署/真实域名/HTTPS、真实支付、邮件、真实配送退换货与大规模性能均未验证。B 未做独立生产构建（B浏览器使用dev）；A生产构建及启动和完整套件已实测。当前只有合成手动付款，不宣称支付网关或生产上线可用。
+
+## 审阅者独立复跑（2026-11-17，Asia/Shanghai）
+
+审阅者在 Codex 结束后另行执行（非引用上文）：storefront `test:unit` 22/22、server `test:unit` 38/38、storefront `typecheck` 退出0；`node tools/verify-theme-startup.cjs` 12项负例全部 exit 1 且消息同上；`rg -U -i 'medusa\s+store|powered\s+by|stripe|adyen' src` 0 命中；`npm ls` Stripe/Adyen 为空。按 Postgres → API(200) → A dev(:8000,/us 200) → B dev(:8001,/us 200) 启动后完整 `npx playwright test`：**6 passed (1.6m)**，生成合成订单 #39、#40；两店主题用例 console/page errors 均为 `[]`。curl A 商品页：`<title>TEST Shared Product | TEST Shop A</title>`、`og:site_name=TEST Shop A`。复跑截图未提交（已 `git checkout` 恢复为上文第三轮截图）。复跑未重新执行生产构建。随后停止全部服务：9000/8000/8001 HTTP 000，Postgres no response；backend 相对 e574d8e 无差异。
