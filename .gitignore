@@ -49,3 +49,11 @@ test-results/
 # Only obviously synthetic importer fixtures may be tracked
 !medusa/server/src/import/__fixtures__/synthetic-*.csv
 medusa/server/.import-reports/
+
+# Storefront build and browser artifacts
+.next/
+*.tsbuildinfo
+!medusa/storefront/.env.template
+
+# Next regenerates these declarations per active build directory
+medusa/storefront/next-env.d.ts
