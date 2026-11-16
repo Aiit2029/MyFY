@@ -204,4 +204,17 @@ npm run e2e
 
 ### 店铺主题 / 新增店铺
 
-Storefront 通过 `NEXT_PUBLIC_SHOP_THEME` 选择 `src/themes/` 中的类型化主题；该变量未设置或未知时会快速失败。主题必须提供店名、SEO 名称、本地 SVG logo、颜色、系统字体、hero、导航和 footer。新增店铺时，在 admin（或 seed）创建 sales channel 与 publishable key，关联商品和 stock location；添加主题文件及 `public/themes/<id>/logo.svg`，设置 `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`、`NEXT_PUBLIC_SHOP_THEME`、`NEXT_PUBLIC_BASE_URL`，并在 `src/lib/seo/redirects.json` 添加以 base URL 为键的条目；将 origin 加入 server 的 STORE_CORS/AUTH_CORS。每个域名单独构建并部署一个 storefront 实例。Stripe/Adyen starter UI 与依赖已移除，真实支付集成待后续决定；当前保留 `pp_system_default` 手动 TEST 流程。
+每个域名运行独立 storefront 实例，主题通过公开的 `NEXT_PUBLIC_SHOP_THEME` 在构建时选择。主题文件仅放公开品牌配置，不放 key 或凭证。以下步骤适用于新增 TEST 店铺；真实上线另行验收。
+
+1. 在 Admin（或受控 seed）创建 Sales Channel，创建 Publishable API Key 并只关联该渠道。key 从管理员界面或本地数据库读取，放环境变量，不提交到 Git、不打印日志。
+2. 将需要展示的已发布商品关联渠道；关联 stock location 与销售渠道，核对变体库存、价格、Region 的国家/币种、配送选项。区域须允许当前 TEST 手动付款提供商 `pp_system_default`。不要清空现有订单或库存。
+3. 在 `storefront/src/themes/<id>.ts` 导出 `ShopTheme`。所有必填字段见 `types.ts`：id、storeName、seoSiteName、logo.path/alt、7 个 #rrggbb 颜色（background/foreground/primary/primaryForeground/accent/muted/border）、font.body/heading、hero.title/subtitle/ctaLabel/ctaHref、非空 nav、footer.columns/title/links/contactText/copyright；announcement 可选字符串。字体使用系统栈，链接指向实际存在的路由。站内链接由 LocalizedClientLink 加国家前缀。
+4. 添加原创本地 `public/themes/<id>/logo.svg`（TEST 店标含 TEST），并在 `src/themes/index.ts` 导入、加入 registry。registry key 必须等于主题 id；纯 `validate.ts` 不依赖 Node，文件存在性只由 `scripts/check-theme.mjs` 检查。不要外部下载字体/图片。
+5. 为该实例配置 `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=[REDACTED]`、`NEXT_PUBLIC_SHOP_THEME=<id>`、`NEXT_PUBLIC_BASE_URL=https://该店域名`，以及 API origin `MEDUSA_BACKEND_URL`、默认地区 `NEXT_PUBLIC_DEFAULT_REGION=us`。本地 A 用 8000、B 用 `PORT=8001`；生产每域名单独构建，不能把 A 的公开环境构建直接复用给 B。
+6. 在 `storefront/src/lib/seo/redirects.json` 新增以 base URL（无结尾斜杠）为键的对象；无旧链接时用 `{}`，有旧链接则配置本店相对路径到目标相对路径映射。
+7. 将店面完整 origin 加入 server 的 `STORE_CORS`、`AUTH_CORS`，保留已有 origin，重启 API。不要把服务器秘密环境变量复制到公开主题文件。
+8. 先启动 API，再在该店环境执行 `npm run test:unit`、`npm run typecheck`、`npm run build -- --webpack`，成功后 `npm start`（默认8000，可设置 PORT）。每域名运行一个实例；本地双店开发用各自环境执行 `npm run dev`，独立缓存目录由既有 PORT 约定选择。生产部署/域名接入不在本次实测范围。
+9. 使用 Node >=22.22.0 的原生 TS 类型擦除加载 registry，不增加桥接依赖。`dev/build/start` 均先验证，不提供默认主题。缺少变量报 `Unknown NEXT_PUBLIC_SHOP_THEME: (unset)`；未知 id 报 `Unknown NEXT_PUBLIC_SHOP_THEME: does-not-exist`；缺失/错误颜色报 `Invalid theme "test-shop-a": colors.primary must be a #rrggbb hex color`；logo 缺文件报 `Invalid theme "test-shop-a": logo.path file does not exist: /themes/test-shop-a/logo.svg`。修正配置再重启。
+10. 本地按 Postgres → API → Shop A → Shop B 顺序启动后，在 storefront 执行完整 `npm run e2e`。Playwright 配置沿用外部管理服务的约定（无 webServer），不会自动启动数据库/API。验证双店颜色、链接、SEO 和 TEST 手动支付；结束按 PID 停止全部进程与数据库，恢复旧验收截图。详细实测见 [Task 07](docs/verification/task-07.md)。
+
+Stripe/Adyen starter UI 与依赖已移除，保留 MIT LICENSE 和 storefront README 来源说明；当前只有 TEST 手动付款，真实支付集成待后续决定。
