@@ -145,3 +145,23 @@ export const removeCartId = async () => {
     maxAge: -1,
   })
 }
+
+// Short-lived confirmation access; never put the email in URLs or browser JS.
+export const setOrderReceipt = async (id: string, email: string) => {
+  const cookies = await nextCookies()
+  cookies.set("_medusa_order_receipt", JSON.stringify({ id, email }), {
+    maxAge: 60 * 60, httpOnly: true, sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
+}
+
+export const getOrderReceiptHeaders = async (id: string): Promise<Record<string, string>> => {
+  const cookies = await nextCookies()
+  try {
+    const receipt = JSON.parse(cookies.get("_medusa_order_receipt")?.value || "null")
+    return receipt?.id === id && typeof receipt.email === "string"
+      ? { "x-order-email": receipt.email } : {}
+  } catch {
+    return {}
+  }
+}

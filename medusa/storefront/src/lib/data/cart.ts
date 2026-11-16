@@ -12,6 +12,7 @@ import {
   getCartId,
   removeCartId,
   setCartId,
+  setOrderReceipt,
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
@@ -259,7 +260,7 @@ export async function applyPromotions(codes: string[]) {
   const cartId = await getCartId()
 
   if (!cartId) {
-    throw new Error("No existing cart found")
+    return { error: "No existing cart found" }
   }
 
   const headers = {
@@ -268,14 +269,18 @@ export async function applyPromotions(codes: string[]) {
 
   return sdk.store.cart
     .update(cartId, { promo_codes: codes }, {}, headers)
-    .then(async () => {
+    .then(async ({ cart }) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment")
       revalidateTag(fulfillmentCacheTag, { expire: 0 })
+      if (codes.some(code => !cart.promotions?.some(p => p.code === code))) {
+        return { error: "Promotion code is invalid or not eligible for this cart." }
+      }
+      return { error: null }
     })
-    .catch(medusaError)
+    .catch(() => ({ error: "Unable to apply promotion code. Check the code and try again." }))
 }
 
 export async function applyGiftCard(code: string) {
@@ -327,7 +332,7 @@ export async function submitPromotionForm(
 ) {
   const code = formData.get("code") as string
   try {
-    await applyPromotions([code])
+    return (await applyPromotions([code])).error
   } catch (e: any) {
     return e.message
   }
@@ -418,7 +423,8 @@ export async function placeOrder(cartId?: string) {
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag, { expire: 0 })
 
-    removeCartId()
+    await setOrderReceipt(cartRes.order.id, cartRes.order.email || "")
+    await removeCartId()
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
