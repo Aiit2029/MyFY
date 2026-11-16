@@ -189,3 +189,15 @@ npm run e2e
 ```
 
 见 [Task 05 验证](docs/verification/task-05.md)。没有调用搜索引擎、Search Console 或 Rich Results；未实现 hreflang/多语言 SEO、大型 sitemap index 拆分、自动重定向历史、真实图片优化。现有集合商品展示/排序仍有 starter 的100件限制，**sitemap 不受此限制**；超50,000 URL 的站点需先实现 sitemap index。生产域名/HTTPS、生产构建运行、索引效果及 Core Web Vitals 尚未验证。
+
+## 销售分析
+
+后台侧栏 **Analytics**（`/app/analytics`），API 为管理员认证的 `GET /admin/myfy/analytics`。可筛选起止日期、Sales Channel、币种、IANA 时区；默认店铺时区 `Asia/Shanghai`，可用服务端 `MYFY_ANALYTICS_TZ` 或查询参数 `tz` 覆盖。默认最近30个本地日（含今天），最多366日，日界按时区/DST换算；不是按服务器 UTC 日期截断。未选币种时逐币种分区，绝不跨币相加或自动换汇。
+
+主指标统计创建时间在区间内、未删除、非 canceled/draft 且 `is_draft_order=false` 的**全部订单，包括未付款**。Captured 分组含 captured、partially_captured、partially_refunded、refunded；授权未捕获含 authorized、partially_authorized；另列所有实际 payment status。部分捕获组的金额是订单金额，不代表实际捕获现金。
+
+商品毛额为折前、不含税/运费的 `item_subtotal`；优惠为订单 `discount_total`；`shipping_total` 已扣配送优惠、含配送税；净额为计算后的订单 `total`；AOV=净额/订单数，件数为当前订单商品数量。税额展示实际值，本地 TEST 预期为0。**退款/退货不扣除**，不是现金流或财务收入确认报表，也不把退款订单从历史下单数删除。每日趋势补零；商品/变体按件数和折前收入分别排序，默认前10，API `top` 为1–50。
+
+页面可导出汇总/Top CSV（`format=csv&section=summary|top`）；Top CSV 为按收入排名的变体，最多每币种 top 行；无邮箱/地址，文本转义并防表格公式注入。API 返回 `definition` 说明口径。使用 Medusa `query.graph` 每批500条读取计算总额及 `raw_*` 精确值，20位十进制定点累加，不读不存在的 order.total 数据列；未新增依赖，复用锁文件已有 `@medusajs/ui`。当前遍历全部匹配订单后汇总，不缓存，无并发快照保证；大规模性能未验证。
+
+验证：`server/npm run test:unit`；隔离栈启动后 `node tools/verify-analytics.mjs` 只读对账。显式 `--seed` 每次额外创建3个 TEST Shop B 订单（USD、EUR、取消USD），仅允许本机55432/myfy；不清库。完整浏览器命令仍为 storefront 的 `npm run e2e`，随后恢复 Task 03/04/05 历史截图。细节见 [Task 06](docs/verification/task-06.md)。
