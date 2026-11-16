@@ -137,6 +137,28 @@ npm run e2e
 
 测试使用系统 Chrome（`channel: "chrome"`）、1 worker、独立浏览器上下文；额外验证同一上下文的双端口购物车隔离。后台账号从 `server/.env` 读取，不记录 trace/video/登录截图。测试会创建并捕获一个合成订单，消耗一个库存，不清库；应只对本地 TEST 栈运行。默认端口 8000/8001/9000，可用 SHOP_A_URL / SHOP_B_URL / ADMIN_URL 覆盖。截图写 `docs/verification/task-03/`。系统 Chrome 不可用时需自行安装 Playwright Chromium 并调整 channel（本次未需要）。完成后各服务终端 Ctrl+C，Linux `pg_ctl ... stop -m fast`，Windows `docker compose stop`。
 
+## 优惠码
+
+数据库启动后，在 `server/` 运行 `npm run seed:promotions`；按 code 查重，只补建，不覆盖既有设置。使用 Medusa 2.22.7 内置 Promotion/core-flows，无自定义折扣引擎。
+
+| TEST 代码 | USD 商品折扣（不减运费） |
+| --- | --- |
+| TEST10 | 商品金额 10%，$25 → 减 $2.50 |
+| TEST5OFF50 | 原生 `item_subtotal >= 50`，跨商品分摊固定 $5；$25 无效，2 × $25 → $45 |
+| TESTSHOPA | 10%，原生 `sales_channel_id` 限 TEST Shop A；Shop B 无效 |
+
+购物车和结账页点击 **Add Promotion Code(s)**。未知代码/不满足条件均显示提示；原生 API 对未知码返回 400，对不适用的有效码返回 200、无折扣。测试以单码、US/USD、无税为准，叠加、并发、EU 未验收。集成验证：`node tools/verify-promotions.mjs`（本机 55432 隔离库 + 9000 API）。
+
+## 订单查询
+
+后台 `/app/orders`：Search 输入订单号（不带 #）或客户邮箱；**Add filter → Sales Channel → TEST Shop A/B** 筛选。注册客户在表格中可能显示姓名，邮箱仍可搜索。原生 q 跨字段模糊匹配，数字也可能命中邮箱，请核对订单号列。订单详情展开 **Discount Total** 查看优惠码及折扣。
+
+客户登录 `/us/account` 后在 `/us/account/orders` 查看自己的列表和详情。服务端已修补 Medusa 默认“知道 order ID 即可读取”的行为：注册客户订单只允许所属客户读取；其他客户/匿名即使知道 ID 和邮箱也返回统一 404。订单数据不使用 Next 持久缓存。
+
+Guest **订单号 + 邮箱公开查询未实现**：顺序订单号易枚举，邮箱不能证明持有人身份；本地内存限流不能作为生产多实例防护。暂保留 checkout 成功页：服务端要求不透明 order ID + 精确邮箱，店面在结账后设置 1 小时 HttpOnly receipt cookie；无 cookie、错误邮箱/ID 返回 404。这不是长期查询/邮件验证机制，生产仍需网关限流与真正的邮件验证或签名凭证。注册客户不能通过 guest 路径绕过归属检查。
+
+验收见 [Task 04](docs/verification/task-04.md)，`storefront/npm run e2e` 同时运行 Task 03/04。客户密码在测试运行时随机生成；测试保留合成客户/订单，不清库。
+
 ## 未完成
 
-真实支付/Stripe、税务服务、邮件、生产部署、真实 CSV、主题定制、移动端和并发下单尚未完成或验证；starter 保留的账户、搜索、政策页面及集合功能不属于本次验收，政策示例不能直接用于真实商店。CSV 导入管理界面/生产加固和多租户未实现。本机真实浏览器结果见 [Task 03](docs/verification/task-03.md)，之前 API/导入结果见 Task 01/02。
+真实支付/Stripe、税务服务、邮件、生产部署、真实 CSV、主题定制、移动端和并发下单尚未完成或验证；账户订单与后台订单搜索已按 Task 04 验收；其余店面搜索、政策页面及集合功能不属于本次验收，政策示例不能直接用于真实商店。CSV 导入管理界面/生产加固和多租户未实现。本机真实浏览器结果见 [Task 03](docs/verification/task-03.md)，之前 API/导入结果见 Task 01/02。
