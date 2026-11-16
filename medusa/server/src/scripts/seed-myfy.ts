@@ -40,7 +40,7 @@ export default async function seed({ container }: ExecArgs) {
       key = result[0]
     }
     const { data: linked } = await query.graph({ entity: "api_key", fields: ["sales_channels.id"], filters: { id: key.id } })
-    const current = linked[0].sales_channels ?? []
+    const current = (linked[0].sales_channels ?? []).filter((c) => c !== null)
     await linkSalesChannelsToApiKeyWorkflow(container).run({ input: {
       id: key.id, add: current.some((c) => c.id === shop.id) ? [] : [shop.id],
       remove: current.filter((c) => c.id !== shop.id).map((c) => c.id),
@@ -69,15 +69,15 @@ export default async function seed({ container }: ExecArgs) {
   // Link.create is not an upsert; inspect existing graph relations before creating.
   const { data: locationGraph } = await query.graph({ entity: "stock_location", fields: ["id", "fulfillment_providers.id", "fulfillment_sets.id", "sales_channels.id"], filters: { id: location.id } })
   const existing = locationGraph[0]
-  if (!existing.fulfillment_providers?.some((p) => p.id === "manual_manual")) {
+  if (!existing.fulfillment_providers?.some((p) => p?.id === "manual_manual")) {
     await link.create({ [Modules.STOCK_LOCATION]: { stock_location_id: location.id }, [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" } })
   }
-  await linkSalesChannelsToStockLocationWorkflow(container).run({ input: { id: location.id, add: shops.filter((s) => !existing.sales_channels?.some((c) => c.id === s.id)).map((s) => s.id) } })
+  await linkSalesChannelsToStockLocationWorkflow(container).run({ input: { id: location.id, add: shops.filter((s) => !existing.sales_channels?.some((c) => c?.id === s.id)).map((s) => s.id) } })
   let [profile] = await fulfillment.listShippingProfiles({ name: "TEST Shipping Profile" })
   if (!profile) profile = await fulfillment.createShippingProfiles({ name: "TEST Shipping Profile", type: "default" })
   let [set] = await fulfillment.listFulfillmentSets({ name: "TEST Delivery" }, { relations: ["service_zones"] })
   if (!set) set = await fulfillment.createFulfillmentSets({ name: "TEST Delivery", type: "shipping", service_zones: specs.map((r) => ({ name: r.name, geo_zones: r.countries.map((country_code) => ({ country_code, type: "country" as const })) })) })
-  if (!existing.fulfillment_sets?.some((s) => s.id === set.id)) {
+  if (!existing.fulfillment_sets?.some((s) => s?.id === set.id)) {
     await link.create({ [Modules.STOCK_LOCATION]: { stock_location_id: location.id }, [Modules.FULFILLMENT]: { fulfillment_set_id: set.id } })
   }
   for (const region of seededRegions) {

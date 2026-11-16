@@ -11,7 +11,9 @@
     "start": "medusa start",
     "db:migrate": "medusa db:migrate",
     "seed": "medusa exec ./src/scripts/seed-myfy.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "import:products": "medusa exec ./src/scripts/import-products.ts",
+    "test:unit": "node --require ts-node/register --test src/import/*.test.ts"
   },
   "dependencies": {
     "@medusajs/admin-sdk": "2.22.7",

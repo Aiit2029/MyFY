@@ -45,3 +45,7 @@ uploads/
 import-preflight/
 playwright-report/
 test-results/
+
+# Only obviously synthetic importer fixtures may be tracked
+!medusa/server/src/import/__fixtures__/synthetic-*.csv
+medusa/server/.import-reports/
