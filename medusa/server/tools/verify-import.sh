@@ -6,6 +6,7 @@ set -a
 source .env
 set +a
 export PATH=/usr/lib/postgresql/17/bin:$PATH
+mkdir -p .import-reports
 run_dir=$(mktemp -d .import-reports/verify-XXXXXX)
 export TASK02_RUN_DIR="$run_dir"
 python3 - <<'PY'

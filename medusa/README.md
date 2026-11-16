@@ -59,6 +59,26 @@ pg_ctl -D /workspace/myfy/pgdata stop -m fast
 - 每次运行必须提供 ADMIN_EMAIL/ADMIN_PASSWORD。按 TEST 名称/handle/SKU 查找后补建，不重复创建；既有库存与管理员密码不重置。不要并发执行，修改已存在的 TEST 数据不会被完整重建。管理员邮箱改变会创建新账号。
 - Medusa 迁移另行自动生成默认渠道和默认 key，种子不删除它们；TEST 两把 key 各只链接自己的渠道。
 
+## 商品 CSV 导入
+
+在 `server/` 执行（数据库须启动，HTTP 服务不必启动）：
+
+```bash
+npm run import:products -- --file src/import/__fixtures__/synthetic-shopify-valid.csv --format shopify --sales-channel "TEST Shop A" --currency usd
+# 检查报告后显式提交；所有商品只写草稿
+npm run import:products -- --file src/import/__fixtures__/synthetic-shopify-valid.csv --format shopify --sales-channel "TEST Shop A" --currency usd --commit
+npm run import:products -- --file src/import/__fixtures__/synthetic-fecify-valid.csv --format fecify-v1 --sales-channel "TEST Shop A" --commit
+npm run test:unit
+```
+
+默认 **dry-run**，读取数据库计算计划，不写商品。必须显式 `--format shopify|fecify-v1`，不自动检测。提交必须指定唯一 `--sales-channel "名称"` 或 `--sales-channel-id ID`。`--currency usd` 必须属于既有区域；不指定则不创建价格行，原价存 metadata 并标记 `currency_unconfirmed`。已有价格在无币种更新时保持不动，不表示已确认其币种。
+
+报告默认写入已忽略的 `server/.import-reports/`；可用 `--report 路径` 指定**新文件**，拒绝覆盖。报告包含完整诊断代码和计划，不包含原始字段/URL/凭证。`--attach-image-urls` 可附加远程 URL 字符串，默认关闭；导入进程始终不下载图片、不查询 DNS。后续浏览器显示远程图可能访问对应站点。
+
+导入从不发布、配置税/履约或创建库存数量；保持 Medusa 默认库存管理，原数量、原业务字段、未知列与来源行保存在 metadata。所有导入商品均需复核。已发布商品、缺 SKU、冲突或格式错误会整批阻断并非零退出；运行时逐商品 workflow 失败可能保留前面已成功的商品，**不是整文件事务**。相同输入与设置重复提交不新增商品/变体。
+
+当前保守限制：不支持 `--stock-location`、`--parse-only`、选项名称/新选项值迁移、删除变体、覆盖非本导入器价格或其他币种/规则价格；不支持并发导入或导入同时人工编辑。无选项单变体使用 Medusa 必需的 `Title / Default Title` 结构占位，metadata 标记它不是来源规格。CLI 上限 4 MiB、10,000 行、1,000 商品、每商品 100 变体。字段映射及行为见 [导入说明](docs/import.md)，实测见 [Task 02 验证](docs/verification/task-02.md)。
+
 ## 未完成
 
-店面 `storefront/`、CSV 导入器 `tools/import/`、真实支付/Stripe、税务、邮件、生产部署和多租户均不在本任务。未测试下单/结账、浏览器后台交互或生产构建部署。实际命令、结果及环境修复见 [验证记录](docs/verification/task-01.md)。
+店面 `storefront/`、CSV 导入管理界面/生产加固、真实支付/Stripe、税务、邮件、生产部署和多租户均不在本任务。未测试下单/结账、浏览器后台交互或生产构建部署。实际命令、结果及环境修复见 [验证记录](docs/verification/task-01.md)。
