@@ -1,3 +1,5 @@
+> 当前活跃平台是 [`medusa/`](medusa/README.md)（Medusa v2）；`backend/` 是 legacy Python 参考，保留不动。
+
 # Fecify 单租户多站 SaaS · 建库与落地说明
 
 > 本文把前两份 HAR 分析得出的 Fecify 后台实现，压缩成「你开工前需要知道的最小闭环」。

@@ -1,0 +1,64 @@
+# MyFY · Medusa 平台
+
+`server/` 是当前平台：Medusa 2.22.7（TypeScript API + 内置 `/app` 管理后台）。一个所有者管理多个店铺，不是多租户系统。根目录 `backend/` 仅保留为旧 Python 参考。
+
+店铺 = Sales Channel + 独立 Publishable API key；区域负责币种和国家。API key 用于店铺商品范围，不是管理员凭证，也不是安全租户隔离。数据库为 PostgreSQL；本地使用默认内存事件总线、缓存和锁，不需要 Redis。Compose 提供 Redis 7，但当前服务没有连接它。生产前必须配置持久化工作流、Redis 事件总线/缓存/锁等对应模块，仅设置 REDIS_URL 不等于完成生产配置。
+
+## Windows（PowerShell + Docker Desktop）
+
+需要 Node.js >=22.22.0、npm、Docker Desktop（Linux containers）。
+
+```powershell
+cd medusa
+$env:POSTGRES_PASSWORD = Read-Host "设置本地数据库密码"
+docker compose up -d
+cd server
+npm ci
+Copy-Item .env.template .env
+# 编辑 .env：DATABASE_URL 密码与上述一致（URL 特殊字符需编码）
+# JWT_SECRET、COOKIE_SECRET 分别填入随机值；可用下行生成，每个运行一次
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# ADMIN_EMAIL / ADMIN_PASSWORD 使用你自己的本地管理员账号，不要提交
+npm run db:migrate
+npm run seed
+npm run dev
+```
+
+访问 http://localhost:9000/app，用 `.env` 中的管理员账号登录。seed 在标准输出打印两店 publishable key，调用 `/store/products` 时放入 `x-publishable-api-key` 请求头。不要把运行输出或 `.env` 提交。结束时 Ctrl+C，再到 `medusa/` 执行 `docker compose stop`；数据保存在 Docker named volume。
+
+## Linux（不使用 Docker）
+
+需要 PostgreSQL 服务端（必须有 initdb/pg_ctl，不仅是客户端）。下面仅用于隔离的本地临时测试：回环地址、trust 认证，不能用于生产或共享机器。不要复用已有数据目录；先确认 55432 空闲。
+
+```bash
+export PATH=/usr/lib/postgresql/17/bin:$PATH
+initdb -D /workspace/myfy/pgdata -U myfy --auth-local=trust --auth-host=trust
+pg_ctl -D /workspace/myfy/pgdata -l /workspace/myfy/postgres.log -o '-p 55432 -h 127.0.0.1 -k /tmp' start
+createdb -h 127.0.0.1 -p 55432 -U myfy myfy
+cd /workspace/myfy/repo/medusa/server
+npm ci
+cp .env.template .env
+chmod 600 .env
+# DATABASE_URL=postgres://myfy@127.0.0.1:55432/myfy
+# 同 Windows 步骤填写随机 JWT_SECRET / COOKIE_SECRET 及管理员账号
+npm run db:migrate
+npm run seed
+npm run dev
+# Ctrl+C 后：
+pg_ctl -D /workspace/myfy/pgdata stop -m fast
+```
+
+本次 Linux 实测 Node 24.22.1、npm 11.21.1、PostgreSQL 17.12；Windows/Docker 路径未实测。依赖直接版本固定，传递依赖由 package-lock.json 固定；日常使用 `npm ci`。`npm run typecheck` 检查类型，`npm run build` 生成 `.medusa/` 生产构建（生产运行仍需部署配置）。
+
+## TEST 种子约定
+
+- `TEST Shop A` / `TEST Shop B` 各一个 key；A 有专属商品和共享商品，B 只有共享商品。
+- `TEST US`：USD/us；`TEST EU`：EUR/de,fr。仅 `pp_system_default` 手动支付，自动税额关闭。
+- 一个 `TEST Warehouse` 关联两渠道；一个配送集合、两个国家服务区域，各一个 TEST flat rate 运费选项，分别 5 USD / 5 EUR。Medusa v2 金额用主币单位，5 表示 5.00，不是 5 分。
+- 每件商品两个 TEST 变体，各有 USD/EUR 价格和初始库存 100。
+- 每次运行必须提供 ADMIN_EMAIL/ADMIN_PASSWORD。按 TEST 名称/handle/SKU 查找后补建，不重复创建；既有库存与管理员密码不重置。不要并发执行，修改已存在的 TEST 数据不会被完整重建。管理员邮箱改变会创建新账号。
+- Medusa 迁移另行自动生成默认渠道和默认 key，种子不删除它们；TEST 两把 key 各只链接自己的渠道。
+
+## 未完成
+
+店面 `storefront/`、CSV 导入器 `tools/import/`、真实支付/Stripe、税务、邮件、生产部署和多租户均不在本任务。未测试下单/结账、浏览器后台交互或生产构建部署。实际命令、结果及环境修复见 [验证记录](docs/verification/task-01.md)。
