@@ -1,3 +1,4 @@
+import { getTheme } from "@themes"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
@@ -41,7 +42,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", images },
+    openGraph: { siteName: getTheme().seoSiteName, title, description, url, type: "website", images },
     twitter: { card: images.length ? "summary_large_image" : "summary", title, description, images },
   }
 }

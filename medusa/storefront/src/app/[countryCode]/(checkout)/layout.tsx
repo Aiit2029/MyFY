@@ -1,7 +1,7 @@
 export const metadata = { robots: { index: false, follow: false } }
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
-import MedusaCTA from "@modules/layout/components/medusa-cta"
+import { getTheme } from "@themes"
 
 export default function CheckoutLayout({
   children,
@@ -30,14 +30,16 @@ export default function CheckoutLayout({
             className="txt-compact-xlarge-plus text-ui-fg-subtle hover:text-ui-fg-base uppercase"
             data-testid="store-link"
           >
-            TEST Store
+            {getTheme().storeName}
           </LocalizedClientLink>
           <div className="flex-1 basis-0" />
         </nav>
       </div>
-      <div className="relative" data-testid="checkout-container">{children}</div>
+      <div className="relative" data-testid="checkout-container">
+        {children}
+      </div>
       <div className="py-4 w-full flex items-center justify-center">
-        <MedusaCTA />
+        <span>{getTheme().footer.copyright}</span>
       </div>
     </div>
   )

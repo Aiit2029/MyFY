@@ -1,3 +1,4 @@
+import { getTheme } from "@themes"
 import { getSiteOrigin } from "@lib/util/site"
 import { plainText } from "@lib/seo/product"
 import { Metadata } from "next"
@@ -30,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const url = `${await getSiteOrigin()}/collections/${collection.handle}`
   const title = collection.title
   const description = plainText(collection.metadata?.seo_description) || `${title} collection from this MyFY shop.`
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [] } }
+  return { title, description, alternates: { canonical: url }, openGraph: { siteName: getTheme().seoSiteName, title, description, url, type: "website", images: [] } }
 
 }
 

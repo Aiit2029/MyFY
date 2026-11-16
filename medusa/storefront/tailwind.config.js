@@ -20,6 +20,7 @@ module.exports = {
         padding: "padding-top padding-right padding-bottom padding-left",
       },
       colors: {
+        shop: { bg: "var(--myfy-bg)", fg: "var(--myfy-fg)", primary: "var(--myfy-primary)", "primary-fg": "var(--myfy-primary-foreground)", accent: "var(--myfy-accent)", muted: "var(--myfy-muted)", border: "var(--myfy-border)" },
         grey: {
           0: "#FFFFFF",
           5: "#F9FAFB",
@@ -58,6 +59,7 @@ module.exports = {
         "3xl": "2rem",
       },
       fontFamily: {
+        "shop-body": ["var(--myfy-font-body)"], "shop-heading": ["var(--myfy-font-heading)"],
         sans: [
           "Inter",
           "-apple-system",
