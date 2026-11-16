@@ -69,6 +69,34 @@ git checkout -- medusa/docs/verification/task-03/ medusa/docs/verification/task-
 - [analytics-all-shops.png](task-06/analytics-all-shops.png)
 - [analytics-shop-a.png](task-06/analytics-shop-a.png)
 
+
+## 独立复跑（审查方，同一隔离栈）
+
+Codex 提交 `20201eb` 后，审查方重新启动 Postgres → Medusa → Shop A :8000 → Shop B :8001，实际执行：
+
+```text
+server: typecheck 0；test:unit pass 38 / fail 0
+storefront: typecheck 0；test:unit pass 5 / fail 0
+node medusa/storefront/tools/verify-order-seo.mjs:
+curl /order/order_x/transfer/test/decline -> 404
+curl /checkout without cart -> 200; robots=noindex, nofollow
+curl /checkout with TEST cart -> 200; robots=noindex, nofollow
+curl /us/checkout without cart -> 200; robots=noindex, nofollow
+curl /us/checkout with TEST cart -> 200; robots=noindex, nofollow
+node medusa/server/tools/verify-analytics.mjs（只读，不加 --seed）:
+All shops | eur | orders=1 units=1 gross=23 discount=0 shipping=5 total=28 | API=SQL
+All shops | usd | orders=29 units=29 gross=725 discount=27.5 shipping=145 total=842.5 | API=SQL
+TEST Shop A | usd | orders=28 units=28 gross=700 discount=27.5 shipping=140 total=812.5 | API=SQL
+TEST Shop B | eur | orders=1 units=1 gross=23 discount=0 shipping=5 total=28 | API=SQL
+TEST Shop B | usd | orders=1 units=1 gross=25 discount=0 shipping=5 total=30 | API=SQL
+Anonymous 401; invalid timezone/channel 400; Admin payment statuses and CSV headers OK
+npm run e2e（系统 Chrome）: 4 passed (2.2m)（Task 03–06 全部通过；之后恢复 task-03/04/05 截图）
+```
+
+审查方另写了一条独立 SQL（直接读 `order` / `order_item` / `order_line_item`，窗口为上海时间 2026-11-01 至 2026-11-30）：TEST Shop A usd pending 28；TEST Shop B eur pending 1、usd pending 1、usd canceled 1；不含取消单合计 usd 29 单 / 29 件 / 商品额 725，eur 1 单 / 1 件 / 23，与 API 一致，取消单确实被排除。curl 核对 `/us/order/order_x/confirmed`、`/order/order_x/confirmed`、`/us/order/order_x/transfer/abc` 均返回 **404**。
+
+task-06 两张截图替换为本次复跑结果（分析测试先于本轮新下的订单执行，仍为 Shop A 28 单、$812.50、AOV $29.02，captured 17 单 $510.00 / authorized 11 单 $302.50）。本轮 e2e 又新增合成订单 #32、#33。之后停止全部服务：端口 9000/8000/8001 HTTP 000，Postgres no response。
+
 ## 未验证
 
 生产规模/大数据性能、真实订单、真实汇率或跨币换算、退款/退货扣除（未实现）、订单编辑后的完整对账、配送优惠/税款集成、并发写入时的一致快照、Windows/Docker、生产构建/部署、上海及纽约以外时区（纽约仅单元测试）、订单转让完整流程。数据读取按批次，但总内存随匹配订单/商品增加；日期限制不是订单数限制。截图不证明生产可用性。
