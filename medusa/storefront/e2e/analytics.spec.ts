@@ -22,6 +22,7 @@ test('admin analytics matches API for all shops and Shop A',async({page})=>{
   const response=page.waitForResponse(r=>r.url().includes('/admin/myfy/analytics?') && r.request().method()==='GET')
   await page.getByRole('button',{name:'Apply filters',exact:true}).click()
   const r=await response;expect(r.status()).toBe(200);const data=await r.json()
+  expect(data.filters.from).toBe('2026-11-01');expect(data.filters.to).toBe('2026-11-30')
   await expect(page.getByRole('button',{name:'Apply filters'})).toBeEnabled()
   expect(data.currencies.length).toBeGreaterThan(0)
   if(label==='All shops')expect(data.currencies.map((g:any)=>g.currency_code)).toEqual(['eur','usd'])

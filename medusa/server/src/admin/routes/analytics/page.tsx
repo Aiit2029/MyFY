@@ -1,6 +1,6 @@
 import {defineRouteConfig} from '@medusajs/admin-sdk'
 import {Container,Heading,Text,Button,Input,Table} from '@medusajs/ui'
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef} from 'react'
 import type {aggregate} from '../../../analytics'
 type Result=ReturnType<typeof aggregate>
 const money=(v:number,c:string)=>new Intl.NumberFormat('en',{style:'currency',currency:c.toUpperCase()}).format(v)
@@ -8,9 +8,10 @@ export default function Analytics(){
  const [query,setQuery]=useState({from:'',to:'',tz:'',sales_channel_id:'',currency_code:''})
  const [channels,setChannels]=useState<{id:string;name:string}[]>([])
  const [currencies,setCurrencies]=useState<string[]>([])
- const [data,setData]=useState<Result|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(false)
+ const [data,setData]=useState<Result|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true)
+ const requestId=useRef(0)
  const params=()=>new URLSearchParams(Object.entries(query).filter(([,v])=>v))
- async function load(){setLoading(true);setError('');try{const r=await fetch('/admin/myfy/analytics?'+params(),{credentials:'include'});const d=await r.json();if(!r.ok)throw Error(d.message || 'Request failed');setData(d);setQuery(q=>({...q,from:d.filters.from,to:d.filters.to,tz:d.filters.tz}));setCurrencies(old=>Array.from(new Set([...old,...d.currencies.map((g:any)=>g.currency_code)])))}catch(e){setError((e as Error).message);setData(null)}finally{setLoading(false)}}
+ async function load(){const id=++requestId.current;setLoading(true);setError('');try{const r=await fetch('/admin/myfy/analytics?'+params(),{credentials:'include'});const d=await r.json();if(id!==requestId.current)return;if(!r.ok)throw Error(d.message || 'Request failed');setData(d);setQuery(q=>({...q,from:q.from || d.filters.from,to:q.to || d.filters.to,tz:q.tz || d.filters.tz}));setCurrencies(old=>Array.from(new Set([...old,...d.currencies.map((g:any)=>g.currency_code)])))}catch(e){if(id===requestId.current){setError((e as Error).message);setData(null)}}finally{if(id===requestId.current)setLoading(false)}}
  useEffect(()=>{void load();void (async()=>{const all:{id:string;name:string}[]=[];for(let offset=0;;offset+=100){const r=await fetch(`/admin/sales-channels?limit=100&offset=${offset}`,{credentials:'include'});if(!r.ok)throw Error('Unable to load channels');const d=await r.json();all.push(...d.sales_channels);if(all.length>=d.count)break}setChannels(all)})().catch(e=>setError(e.message))},[])
  const field=(k:keyof typeof query,v:string)=>setQuery(q=>({...q,[k]:v}))
  return <Container className="flex flex-col gap-6" data-testid="analytics-page">
