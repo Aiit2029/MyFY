@@ -151,6 +151,30 @@ port 8001 HTTP 000
 
 curl/pg_isready 非零是预期停止证据。Playwright contexts/browser 随 runner 退出；本次记录的服务 PID 复查无存活。运行日志仅 /tmp，不提交运行报告/日志（此验证文档和截图除外）。最终扫描跟踪文件名及本地 server/.env 中非占位敏感值、长 pk_/sk_、私钥标记：`Tracked forbidden paths: 0 ; secret-content hits: 0`。首次扫描因 storefront/.env.local 不存在而中断（两店实际均由环境变量启动），加入文件存在性判断后完整扫描通过；环境模板无密钥，CSV 仅既有 synthetic fixtures。最终 `git diff --check` 和 `git diff 0b44c93 -- backend/` 空、`git status --short` 空。
 
+
+## 独立复跑（审查方，同一隔离栈）
+
+Codex 提交 `b0577eb` 后，审查方重新启动 Postgres → Medusa → Shop A :8000 → Shop B :8001，实际执行：
+
+```text
+server: typecheck 0；test:unit pass 31 / fail 0；seed-seo.ts 再次运行 → 两个 TEST collection "linked (idempotent)"
+storefront: typecheck 0；test:unit pass 5 / fail 0
+node medusa/storefront/tools/verify-seo.mjs:
+Shop A: sitemap 5 absolute URLs; no drafts; robots/private noindex; 404s; canonical; Store API offers 25.00 USD, 20.00 USD OK
+Shop B: sitemap 3 absolute URLs; no drafts; robots/private noindex; 404s; canonical; Store API offers 25.00 USD, 20.00 USD OK
+Shop A-only redirect and collection/product canonical redirect: 301 OK; Shop B hidden product: 404 OK
+npm run e2e（系统 Chrome）: 3 passed (49.0s)（Task 03 / 04 / 05 全部通过，之后恢复 task-03/04 截图）
+```
+
+审查方另用 curl 独立核对：
+- Shop A sitemap：`/`、`/products/test-shop-a-only`、`/products/test-shared`、`/collections/test-seo-shop-a`、`/collections/test-seo-shared`；Shop B sitemap：`/`、`/products/test-shared`、`/collections/test-seo-shared`，均为各自 base URL 的绝对地址，无草稿。
+- A `/products/test-old-handle` → 301 `http://localhost:8000/products/test-shop-a-only`；A `/collections/test-seo-shop-a/products/test-shop-a-only` → 301 同上；B 同一旧地址 → 404（重定向表按店铺区分）。
+- 404 状态码：`/products/nope-xyz`、`/collections/nope-xyz`、`/totally/unknown`、`/us/products/nope`、B 的 `/products/test-shop-a-only`。
+- 商品页 canonical 为 `/products/test-shop-a-only`（带 `/us` 前缀的地址也指向不带前缀的规范地址）；JSON-LD offers `TEST-0-Large 25.00 USD`、`TEST-0-Small 20.00 USD`，与 Store API calculated_price（25 / 20 usd）一致，无 availability。
+- noindex：`/us/cart`、`/us/account`、order 页为 `noindex, nofollow`；`/us/checkout` 与 `/checkout`（无购物车时）实际输出 `noindex`。
+
+复跑发现的缺口：不存在的订单 `/us/order/order_x/confirmed` 显示 “Page not found” 但 HTTP 状态为 **200**（软 404，页面带 noindex）。导入器更新时会用来源 CSV 的 SEO 值覆盖 metadata `seo_title`/`seo_description`，来源为空时也会写入空字符串，可能覆盖后台手动修改的 SEO 文案。`htmlLimitedBots: /.*/` 让所有 UA 都在流式输出前解析 metadata/notFound，以保证真实 404 状态，代价是失去流式首屏。之后停止全部服务：端口 9000/8000/8001 HTTP 000，Postgres no response。
+
 ## 未验证
 
 真实 Google indexing / Search Console、生产域名/HTTPS、hreflang/multi-locale（本次不输出 hreflang）、真实图片 SEO、Google Rich Results 结构化数据校验工具、性能/Core Web Vitals、Windows/Docker、production build/运行。未向搜索引擎发送任何请求，无远程图片下载。数据库实测商品数量很少，>100分页仅纯函数验证，未做大规模负载或 sitemap 50,000 URL 拆分。导入 SEO mapping 单元验证，未用真实 CSV、未重新导入既有草稿、未用管理员 UI 验证 metadata override 编辑流程。Shopify 嵌套路径仅301兼容，不验证集合归属；商品/集合政策之外的 starter 搜索、UCP、Markdown 等能力不宣称全面 SEO 审计。
