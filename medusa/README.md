@@ -201,3 +201,7 @@ npm run e2e
 页面可导出汇总/Top CSV（`format=csv&section=summary|top`）；Top CSV 为按收入排名的变体，最多每币种 top 行；无邮箱/地址，文本转义并防表格公式注入。API 返回 `definition` 说明口径。使用 Medusa `query.graph` 每批500条读取计算总额及 `raw_*` 精确值，20位十进制定点累加，不读不存在的 order.total 数据列；未新增依赖，复用锁文件已有 `@medusajs/ui`。当前遍历全部匹配订单后汇总，不缓存，无并发快照保证；大规模性能未验证。
 
 验证：`server/npm run test:unit`；隔离栈启动后 `node tools/verify-analytics.mjs` 只读对账。显式 `--seed` 每次额外创建3个 TEST Shop B 订单（USD、EUR、取消USD），仅允许本机55432/myfy；不清库。完整浏览器命令仍为 storefront 的 `npm run e2e`，随后恢复 Task 03/04/05 历史截图。细节见 [Task 06](docs/verification/task-06.md)。
+
+### 店铺主题 / 新增店铺
+
+Storefront 通过 `NEXT_PUBLIC_SHOP_THEME` 选择 `src/themes/` 中的类型化主题；该变量未设置或未知时会快速失败。主题必须提供店名、SEO 名称、本地 SVG logo、颜色、系统字体、hero、导航和 footer。新增店铺时，在 admin（或 seed）创建 sales channel 与 publishable key，关联商品和 stock location；添加主题文件及 `public/themes/<id>/logo.svg`，设置 `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`、`NEXT_PUBLIC_SHOP_THEME`、`NEXT_PUBLIC_BASE_URL`，并在 `src/lib/seo/redirects.json` 添加以 base URL 为键的条目；将 origin 加入 server 的 STORE_CORS/AUTH_CORS。每个域名单独构建并部署一个 storefront 实例。Stripe/Adyen starter UI 与依赖已移除，真实支付集成待后续决定；当前保留 `pp_system_default` 手动 TEST 流程。

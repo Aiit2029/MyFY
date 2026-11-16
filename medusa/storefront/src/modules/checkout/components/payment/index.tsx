@@ -1,11 +1,10 @@
 "use client"
 import { RadioGroup } from "@headlessui/react"
-import { getPaymentInfo, isManual, isStripeLike } from "@lib/constants"
+import { getPaymentInfo, isManual } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer, {
-  StripePaymentContainer,
 } from "@modules/checkout/components/payment-container"
 import Divider from "@modules/common/components/divider"
 import {
@@ -46,11 +45,7 @@ const Payment = ({
   const setPaymentMethod = async (method: string) => {
     setError(null)
     setSelectedPaymentMethod(method)
-    if (isStripeLike(method)) {
-      await initiatePaymentSession(cart, {
-        provider_id: method,
-      })
-    }
+
   }
 
   const paidByGiftcard = !!(
@@ -80,7 +75,7 @@ const Payment = ({
     setIsLoading(true)
     try {
       const shouldInputPaymentDetails =
-        isStripeLike(selectedPaymentMethod) && !activeSession
+        false
 
       const checkActiveSession =
         activeSession?.provider_id === selectedPaymentMethod
@@ -148,19 +143,7 @@ const Payment = ({
               >
                 {availablePaymentMethods.map((paymentMethod) => (
                   <div key={paymentMethod.id}>
-                    {isStripeLike(paymentMethod.id) ? (
-                      <StripePaymentContainer
-                        paymentProviderId={paymentMethod.id}
-                        selectedPaymentOptionId={selectedPaymentMethod}
-                        setError={setError}
-                        setPaymentComplete={setPaymentComplete}
-                      />
-                    ) : (
-                      <PaymentContainer
-                        paymentProviderId={paymentMethod.id}
-                        selectedPaymentOptionId={selectedPaymentMethod}
-                      />
-                    )}
+                    <PaymentContainer paymentProviderId={paymentMethod.id} selectedPaymentOptionId={selectedPaymentMethod} />
                   </div>
                 ))}
               </RadioGroup>
@@ -192,14 +175,12 @@ const Payment = ({
             onClick={handleSubmit}
             isLoading={isLoading}
             disabled={
-              (isStripeLike(selectedPaymentMethod) && !paymentComplete) ||
+              false ||
               (!selectedPaymentMethod && !paidByGiftcard)
             }
             data-testid="submit-payment-button"
           >
-            {!activeSession && isStripeLike(selectedPaymentMethod)
-              ? "Enter payment details"
-              : "Continue to review"}
+            Continue to review
           </Button>
         </div>
 

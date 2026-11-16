@@ -1,7 +1,8 @@
 import "server-only"
 import { headers } from "next/headers"
 
-export const STORE_NAME = "Medusa Store"
+import { getTheme } from "@themes"
+export const STORE_NAME = getTheme().storeName
 
 export const DEFAULT_COUNTRY_CODE = (
   process.env.NEXT_PUBLIC_DEFAULT_REGION || "us"

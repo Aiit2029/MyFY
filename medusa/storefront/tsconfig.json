@@ -28,6 +28,9 @@
       ],
       "@pages/*": [
         "pages/*"
+      ],
+      "@themes": [
+        "themes/index"
       ]
     },
     "plugins": [

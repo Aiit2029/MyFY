@@ -8,8 +8,11 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import CartButton from "@modules/layout/components/cart-button"
 import Search from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
+import Image from "next/image"
+import { getTheme } from "@themes"
 
 export default async function Nav() {
+  const theme = getTheme()
   const [regions, locales, currentLocale] = await Promise.all([
     listRegions().then((regions: StoreRegion[]) => regions),
     listLocales(),
@@ -32,7 +35,8 @@ export default async function Nav() {
               className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase"
               data-testid="nav-store-link"
             >
-              Medusa Store
+              <Image src={theme.logo.path} alt={theme.logo.alt} width={120} height={32} priority />
+              <span className="sr-only">{theme.storeName}</span>
             </LocalizedClientLink>
           </div>
 

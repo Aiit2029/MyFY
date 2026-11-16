@@ -110,3 +110,5 @@
     @apply text-[32px] leading-[44px] font-semibold;
   }
 }
+:root { --myfy-bg: #fff; --myfy-fg: #111; --myfy-primary: #1769aa; --myfy-primary-foreground: #fff; --myfy-accent: #8ecae6; --myfy-muted: #eee; --myfy-border: #ddd; }
+body { background: var(--myfy-bg); color: var(--myfy-fg); font-family: var(--myfy-font-body, system-ui, sans-serif); }
