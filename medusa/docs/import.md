@@ -48,3 +48,9 @@ Body（Html）、Meta Title/Description、Variant Cost Price、Variant Qty 映�
 - 无自动删除、发布、税/物流配置、价格币种推断、图片下载、真实库存写入；未实现 parse-only CLI（纯函数可直接在离线测试中调用）。
 
 Linux 可重复隔离集成测试：启动上述临时 PostgreSQL 并已有 TEST seed 后，在 `server/` 执行 `bash tools/verify-import.sh`。需要 Python3、jq、psql；生成新的 TEST handle/SKU 后缀，只增加合成数据，产物位于忽略的 `.import-reports/`。该脚本不是生产导入命令，不应指向业务库。HTTP 验证命令见 Task 02 记录。
+
+## SEO（Task 05）
+
+Shopify `SEO Title` / `SEO Description`、Fecify `Meta Title` / `Meta Description` 同时写入 `product.metadata.seo_title` / `seo_description`，原始单元格继续保留。空列写空字符串，清除旧导入覆盖值，店面使用 fallback；其他外部 metadata 保留。冲突续行仍阻断。
+
+Importer 版本从 1.0.1 升为 **1.1.0**：版本和规范字段参与 content_hash，因此既有草稿首次重导入会更新一次，随后相同输入/设置仍 unchanged；不会发布商品，已发布商品仍阻断。未批量重导入既有数据库草稿。

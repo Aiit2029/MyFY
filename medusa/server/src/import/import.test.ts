@@ -91,3 +91,16 @@ test('Fecify rejects every variant required-value gap and extra-cell near miss',
  const img:Record<string,string>={id:'1',Handle:'test-f','Image Src':'https://example.com/a','Image Position':'1','Image Alt Text':'TEST'}
  assert.ok(parseFecifyCsv(csv([[...FH],[...FE],FH.map(h=>base[h]??''),[...FH.map(h=>img[h]??''),'']])).errors.some(e=>e.code==='cell_count'))
 })
+
+test('SEO columns become public metadata while raw cells remain preserved',()=>{
+ const shopify=single({'SEO Title':'TEST SEO','SEO Description':'TEST description'})
+ const fecify=parseFecifyCsv(Buffer.from(fixture('fecify-valid').toString().replace('TEST Fecify,,,,,,,','TEST Fecify,,,,TEST SEO,,TEST description,')))
+ for(const r of [shopify,fecify]) {
+  assert.deepEqual(r.errors,[])
+  const plan=planImport(r,empty,settings), p=productPayload(plan.create[0],r,settings,'TEST')
+  assert.equal(p.metadata.seo_title,'TEST SEO');assert.equal(p.metadata.seo_description,'TEST description')
+  assert.ok(p.metadata.myfy_import.raw_rows.some(row=>Object.values(row.cells).includes('TEST SEO')))
+ }
+ const r=single(),p=productPayload(planImport(r,empty,settings).create[0],r,settings,'TEST')
+ assert.equal(p.metadata.seo_title,'');assert.equal(p.metadata.seo_description,'')
+})

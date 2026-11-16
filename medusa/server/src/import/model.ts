@@ -8,7 +8,7 @@ export interface Variant {
   sourceRow: number; raw: Record<string, string>; unmapped: Record<string, string>
 }
 export interface Product {
-  handle: string; title: string; description: string; vendor: string; productType: string; tags: string[]; sourceStatus: string
+  handle: string; title: string; description: string; seoTitle: string; seoDescription: string; vendor: string; productType: string; tags: string[]; sourceStatus: string
   options: { name: string; values: string[] }[]; variants: Variant[]
   images: { src: string; position: number; alt: string; variantPosition: number | null }[]
   unmapped: Record<string, string>; sourceRows: number[]

@@ -95,7 +95,7 @@ function parse(buf: Buffer, format: Format): Parsed {
       const names = [1,2,3].map(n => d[`Option${n} Name`] || '')
       if (new Set(names.filter(Boolean).map(fold)).size !== names.filter(Boolean).length || names.some((n,j) => j && n && !names[j-1])) issue(row,'options','invalid_options')
       if (!d.Title) issue(row,'Title','missing_title')
-      groups.set(handle, { handle,title:'',description:'',vendor:'',productType:'',tags:[],sourceStatus:'',options:names.filter(Boolean).map(name => ({name,values:[]})),variants:[],images:[],unmapped:{},sourceRows:[],rawRows:[] })
+      groups.set(handle, { handle,title:'',seoTitle:'',seoDescription:'',description:'',vendor:'',productType:'',tags:[],sourceStatus:'',options:names.filter(Boolean).map(name => ({name,values:[]})),variants:[],images:[],unmapped:{},sourceRows:[],rawRows:[] })
       canonical.set(handle,Object.create(null))
     }
     const p = groups.get(handle)!, canon = canonical.get(handle)!
@@ -105,6 +105,7 @@ function parse(buf: Buffer, format: Format): Parsed {
       if (canon[h] && canon[h] !== v) issue(row,h,'conflicting_product_value'); else canon[h] = v
     }
     p.title = canon.Title || ''; p.description = plainHtml(canon['Body (HTML)'] || ''); p.vendor = canon.Vendor || ''; p.productType = canon.Type || ''; p.sourceStatus = canon.Status || ''
+    p.seoTitle = canon['SEO Title'] || ''; p.seoDescription = canon['SEO Description'] || ''
     p.tags = fec ? [] : [...new Set((canon.Tags || '').split(',').map(v=>v.trim()).filter(Boolean))]
     if (!fec && p.sourceStatus && !['active','draft','archived'].includes(p.sourceStatus)) issue(row,'Status','invalid_enum')
     const limit = (v: string, n: number, h: string) => { if ([...v].length > n) issue(row,h,'text_limit') }
