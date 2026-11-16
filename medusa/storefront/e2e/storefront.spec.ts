@@ -71,6 +71,8 @@ test('published channel isolation, guest manual checkout, admin capture', async 
       await page.waitForURL(/\/order\/order_.*\/confirmed/)
       orderId = page.url().match(/\/order\/(order_[^/]+)\//)![1]
       await expect(page.getByText(/order number/i)).toBeVisible()
+      await expect(page.getByTestId('payment-amount')).toContainText('authorized')
+      await expect(page.getByText(/we have sent/i)).toHaveCount(0)
       await page.screenshot({ path: `${evidence}/shop-a-order-success.png`, fullPage: true })
       console.log(`Created synthetic order: ${orderId}; shipping $5.00; provider pp_system_default`)
     })
