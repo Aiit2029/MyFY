@@ -5,7 +5,7 @@ export const LIMITS = { bytes: 4 * 1024 * 1024, rows: 10000, products: 1000, var
 const options = [1, 2, 3].flatMap(i => [`Option${i} Name`, `Option${i} Value`])
 const variantFields = ['Variant SKU', 'Variant Price', 'Variant Compare At Price', 'Cost per item', 'Variant Inventory Qty', 'Variant Grams', 'Variant Weight Unit', 'Variant Barcode', ...options]
 const groupFields = ['Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags', 'SEO Title', 'SEO Description', 'Status']
-const known = new Set(['Handle', ...groupFields, ...variantFields, 'Image Src', 'Image Position', 'Image Alt Text', 'Variant Image'])
+const known = new Set(['Handle', ...groupFields, ...variantFields, 'Image Src', 'Image Position', 'Image Alt Text', 'Variant Image', 'Variant Inventory Tracker', 'Variant Inventory Policy'])
 const incompatible = new Set(['URL handle', 'Product title', 'Description', 'Price', 'Compare-at price', 'SKU', 'Barcode', 'Inventory quantity', 'Inventory tracker', 'Weight value (grams)', 'Weight unit for display', 'Product image URL', 'Image URL', 'Image position', 'Image alt text', 'Variant image URL', 'Variant Weight', 'Option1 Linked To', 'Option2 Linked To', 'Option3 Linked To'])
 const fold = (s: string) => s.toUpperCase().toLowerCase()
 export { fold }

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Parsed, Product } from './model'
 import { fold } from './parser'
-export const IMPORTER_VERSION = '1.2.0'
+export const IMPORTER_VERSION = '1.2.1'
 const targetOptions = (p:Product) => p.options.length ? p.options : [{name:'Title',values:['Default Title']}]
 export interface ExistingProduct { id: string; handle: string; status: string; metadata?: Record<string, any> | null; variants: {id:string;sku?:string|null;metadata?:Record<string,any>|null;options?:{value:string;option?:{title:string}}[];prices?:{currency_code:string;price_list_id?:string|null;rules_count?:number}[]}[]; options?: {id:string;title:string;values:{value:string}[]}[]; sales_channels: {id:string}[] }
 export interface Snapshot { products: ExistingProduct[]; skus: {sku:string;handle:string}[]; currencies: string[] }
@@ -56,6 +56,17 @@ export function planImport(parsed:Parsed, snapshot:Snapshot, settings:Settings):
   if (plan.blocked.length) { plan.create=[]; plan.update=[]; plan.unchanged=[] }
   return plan
 }
+// Missing columns preserve existing settings. Quantities remain metadata only.
+function inventoryFields(raw:Record<string,string>, format:Parsed['format']): {manage_inventory?:boolean;allow_backorder?:boolean} {
+  const tracker = format === 'shopify' ? raw['Variant Inventory Tracker'] : raw['Inventory Police']
+  if (tracker === undefined) return {}
+  if (format === 'fecify-v1' && !['1','2'].includes(tracker.trim())) return {}
+  const tracked = format === 'shopify' ? !!tracker.trim() : tracker.trim() === '1'
+  const policy = (format === 'shopify' ? raw['Variant Inventory Policy'] : raw['Inventory Police Type'])?.trim()
+  const backorder = format === 'shopify' ? policy === 'continue' : policy === '1'
+  const knownPolicy = format === 'shopify' ? ['continue','deny'].includes(policy ?? '') : ['1','2','3'].includes(policy ?? '')
+  return {manage_inventory:tracked, ...(tracked && knownPolicy ? {allow_backorder:backorder} : {})}
+}
 export function productPayload(entry:Entry, parsed:Parsed, settings:Settings, importedAt:string) {
   const p=entry.product, old=entry.existing
   const metadata = { ...old?.metadata, ...(p.seoTitle.trim() ? {seo_title:p.seoTitle} : {}), ...(p.seoDescription.trim() ? {seo_description:p.seoDescription} : {}), myfy_import: {
@@ -73,6 +84,7 @@ export function productPayload(entry:Entry, parsed:Parsed, settings:Settings, im
     variants:p.variants.map(v=>{
       const prior=old?.variants.find(s=>matches(p,v,s))
       return { ...(prior?{id:prior.id}:{}),sku:v.sku || null,title:v.title,barcode:v.barcode||null,options:p.options.length?v.optionValues:{Title:'Default Title'},
+        ...inventoryFields(v.raw, parsed.format),
         ...(v.grams!==null?{weight:v.grams}:{}),
         // Omitting prices on updates preserves prices owned by other workflows.
         ...(settings.currency?{prices:v.prices.map(price=>({amount:Number(price.amount),currency_code:settings.currency!}))}:{}),

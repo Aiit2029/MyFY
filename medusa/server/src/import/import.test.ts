@@ -15,7 +15,7 @@ test('Shopify grouping, metadata, prices and inventory kept inert',()=>{
  const r=parseShopifyCsv(fixture('shopify-valid'));assert.deepEqual(r.errors,[]);assert.equal(r.products.length,3);assert.equal(r.rowCount,7);assert.equal(r.products[0].variants.length,4)
  assert.equal(plainHtml(r.products[0].description),'TEST cotton & cloth');assert.equal(r.products[0].unmapped['TEST Custom'],'TEST raw')
  const plan=planImport(r,empty,{}),payload=productPayload(plan.create[0],r,{},'TEST time')
- assert.equal(payload.status,'draft');assert.equal(payload.variants[0].prices,undefined);assert.equal(payload.variants[0].metadata.myfy_import.raw_qty,'7');assert.equal(payload.variants[0].metadata.myfy_import.raw_prices[0].amount,'12.30');assert.equal('images' in payload,false);assert.ok(plan.needsReview[0].reasons.includes('currency_unconfirmed'));assert.equal('manage_inventory' in payload.variants[0],false)
+ assert.equal(payload.status,'draft');assert.equal(payload.variants[0].prices,undefined);assert.equal(payload.variants[0].metadata.myfy_import.raw_qty,'7');assert.equal(payload.variants[0].metadata.myfy_import.raw_prices[0].amount,'12.30');assert.equal('images' in payload,false);assert.ok(plan.needsReview[0].reasons.includes('currency_unconfirmed'));assert.equal(payload.variants[0].manage_inventory, undefined)
 })
 test('whole batch blocked for invalid synthetic fixtures',()=>{
  for(const [r,codes] of [[parseShopifyCsv(fixture('shopify-errors')),['duplicate_sku','text_limit','invalid_handle','invalid_integer']],[parseFecifyCsv(fixture('fecify-errors')),['invalid_integer','weight_conflict']]] as const){for(const code of codes)assert.ok(r.errors.some(e=>e.code===code),code);assert.equal(planImport(r,empty,settings).create.length,0)}
@@ -153,4 +153,32 @@ test('image reports contain only counts and safe failure coordinates',async()=>{
  await report(f,parsed,plan,[],{writeFile:async text=>{output=text},close:async()=>{}} as any,undefined,{would_download:1,downloaded:0,reused:0,failed:[{handle:'test-one',position:1,code:'image_bad_type'}]})
  assert.doesNotMatch(output,/https:|TEST-private-source/)
  const data=JSON.parse(output);assert.equal(data.summary.images_would_download,1);assert.deepEqual(data.image_failures,[{handle:'test-one',position:1,code:'image_bad_type'}])
+})
+
+test('explicit Shopify tracking and policies map without inventing stock',()=>{
+ for(const tracker of ['', 'shopify', 'TEST-provider']) for(const policy of ['continue','deny']) {
+  const r=single({'Variant Inventory Tracker':tracker,'Variant Inventory Policy':policy,'Variant Inventory Qty':'0'})
+  const plan=planImport(r,empty,settings), p=productPayload(plan.create[0],r,settings,'TEST')
+  assert.equal(p.variants[0].manage_inventory,!!tracker)
+  assert.equal(p.variants[0].allow_backorder,tracker ? policy==='continue' : undefined)
+  assert.ok(plan.create[0].reviewFlags.includes('inventory_unverified'))
+  assert.equal(p.variants[0].metadata.myfy_import.raw_qty,'0')
+  const existing={...p,id:'p',variants:[{...p.variants[0],id:'v',options:[{value:'Default Title',option:{title:'Title'}}]}],options:[{id:'o',title:'Title',values:[{value:'Default Title'}]}]}
+  const absent=single(), update=planImport(absent,{...empty,products:[existing]},settings)
+  const v=productPayload(update.update[0],absent,settings,'TEST').variants[0]
+  assert.equal(v.manage_inventory,undefined);assert.equal(v.allow_backorder,undefined)
+  existing.metadata.myfy_import.content_hash='TEST-old-1.2.0'
+  assert.equal(planImport(r,{...empty,products:[existing]},settings).update.length,1)
+ }
+ const r=single({'Variant Inventory Tracker':'shopify'})
+ assert.equal(productPayload(planImport(r,empty,settings).create[0],r,settings,'TEST').variants[0].allow_backorder,undefined)
+})
+test('fecify explicit inventory tracker and policies',()=>{
+ for(const tracker of ['1','2','']) for(const policy of ['1','2','3','']) {
+  const r=parseFecifyCsv(fixture('fecify-valid'))
+  for(const v of r.products[0].variants) Object.assign(v.raw,{'Inventory Police':tracker,'Inventory Police Type':policy})
+  const v=productPayload(planImport(r,empty,settings).create[0],r,settings,'TEST').variants[0]
+  assert.equal(v.manage_inventory,tracker ? tracker==='1' : undefined)
+  assert.equal(v.allow_backorder,tracker==='1' && policy ? policy==='1' : undefined)
+ }
 })
