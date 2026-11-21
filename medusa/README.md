@@ -218,3 +218,26 @@ npm run e2e
 10. 本地按 Postgres → API → Shop A → Shop B 顺序启动后，在 storefront 执行完整 `npm run e2e`。Playwright 配置沿用外部管理服务的约定（无 webServer），不会自动启动数据库/API。验证双店颜色、链接、SEO 和 TEST 手动支付；结束按 PID 停止全部进程与数据库，恢复旧验收截图。详细实测见 [Task 07](docs/verification/task-07.md)。
 
 Stripe/Adyen starter UI 与依赖已移除，保留 MIT LICENSE 和 storefront README 来源说明；当前只有 TEST 手动付款，真实支付集成待后续决定。
+
+### Task 08：隔离预览导入与中性主题
+
+导入器版本为 `1.2.0`。非空 SKU 仍是变体身份；空 SKU 不再阻断，写入 `null`，在同一 handle 内按折叠大小写后的选项值元组匹配，并添加商品级 `missing_sku` 审核标记。重复非空 SKU（文件内或其他数据库 handle）、重复无 SKU 选项、已发布商品仍阻断整批。无选项商品使用既有默认 Title 选项。所有写入仍为 draft、`needs_review`，没有 `--publish`；发布由 reviewer 在隔离预览库使用 Admin API 手动执行。
+
+仅合成示例（工作目录 `medusa/server`）：
+
+```sh
+npm run import:products -- --file /tmp/TEST-products.csv --format shopify --currency usd --download-images
+npm run import:products -- --file /tmp/TEST-products.csv --format shopify --currency usd --sales-channel-id sc_TEST --download-images --commit
+```
+
+`--download-images` 与 `--attach-image-urls` 互斥。dry-run 仅统计全文件唯一图片 URL 数，不发出图片网络请求；实际下载仅在显式 `--commit` 且计划无阻断时进行。包括 Image Src 与 Variant Image，按 Image Position 排序并在商品内去重。HTTPS、无 URL 凭据、每次尝试20秒、15 MiB上限、最多3次跳转，每跳重新校验地址并固定 DNS 结果，拒绝私有/回环目标；最多4个并发，网络/超时/5xx额外重试2次。仅接收 JPEG/PNG/WebP/GIF/AVIF，Content-Type 与 magic bytes 必须相符。HTTP/回环例外只可由测试注入，CLI 不提供绕过开关。
+
+通过 Medusa File module 上传，传入确定性文件名 `myfy-<源URL的SHA256前16位>.<扩展名>`；默认 local provider 会额外添加时间戳前缀并保存于 `medusa/server/static/`，不修改 provider。`metadata.myfy_import.image_sources` 以完整 URL 哈希为键保存 file ID/上传 URL；复用先 `retrieveFile` 再 `getAsBuffer` 验证文件存在，重复提交也检查文件，缺失则重新下载。工作流失败后已上传但未关联的文件可能残留，需 reviewer 检查；不自动删除未知文件。
+
+2.22.7 的实际工作流 `CreateProductWorkflowInputDTO` 使用 Product DTO，接受图片 `{url,metadata}`，保存 `alt/source_position/source_url_sha256`；另存 `image_alt` 映射兼容店面。变体工作流输入不接受图片关联，使用变体 `metadata.myfy_import.image_urls` 保存上传 URL，店面选择变体时读取该字段。第一张成功图片作为 thumbnail。单图失败不会阻断商品写入，仅省略失败图片，报告只记录 `{handle,position,code}` 及下载/复用/失败计数，不含源 URL；部分失败清除完成哈希，以便下次重试。下载模式替换 `external_images` 为 `images_downloaded`，失败另标 `image_download_failed`，仍需人工审核。
+
+描述保留原始 HTML（独立256 KiB上限，整体CSV仍受原有限制），不在导入时执行。店面服务端用精确锁定的 `sanitize-html@2.17.0` 消毒，移除主动内容和样式属性，HTTPS图片懒加载；正文位于图库/操作区下方全宽区域，表格局部横向滚动。无标签文本保留换行。SEO/JSON-LD/Markdown 使用折叠空白后的纯文本，meta上限160字符，JSON-LD/Markdown上限5000字符。
+
+预览构建选择 `NEXT_PUBLIC_SHOP_THEME=preview-neutral`，名称 Store Preview，使用本地 PREVIEW SVG、系统字体及中性配色；页脚注明非正式商店、USD。主题可选 `home.featuredTitle/featuredSubtitle` 控制首页文案，TEST主题保留TEST文案；首页按创建时间倒序展示最多8件商品。远程图片保留 localhost，并允许 cdn.shopify.com 以及 `MEDUSA_BACKEND_URL` 的非 localhost 主机。
+
+本任务不运行真实导入、不启动数据库/API/Next 服务。实测边界及构建警告见 [Task 08 验证记录](docs/verification/task-08.md)。`.import-reports/` 和 `medusa/server/static/` 均被 Git 忽略，禁止提交真实CSV、图片、报告、数据库和凭据。
