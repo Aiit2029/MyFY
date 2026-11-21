@@ -1,5 +1,5 @@
-import { HttpTypes } from "@medusajs/types"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import type { HttpTypes } from "@medusajs/types"
+import type { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
 interface MinPricedProduct extends HttpTypes.StoreProduct {
   _minPrice?: number
@@ -15,7 +15,7 @@ export function sortProducts(
   products: HttpTypes.StoreProduct[],
   sortBy: SortOptions
 ): HttpTypes.StoreProduct[] {
-  const sortedProducts = products as MinPricedProduct[]
+  const sortedProducts = [...products] as MinPricedProduct[]
 
   if (["price_asc", "price_desc"].includes(sortBy)) {
     // Precompute the minimum price for each product
@@ -45,6 +45,8 @@ export function sortProducts(
       )
     })
   }
+
+  if (sortBy === "title") sortedProducts.sort((a,b) => a.title.localeCompare(b.title))
 
   return sortedProducts
 }

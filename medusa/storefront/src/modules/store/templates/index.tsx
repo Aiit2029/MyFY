@@ -1,42 +1,17 @@
-"use client"
+import PaginatedProducts from "./paginated-products"
+import RefinementList from "@modules/store/components/refinement-list"
+import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import SearchForm from "@modules/search/components/search-form"
 
-import type { SearchClient } from "instantsearch.js"
-import { Configure, InstantSearch } from "react-instantsearch"
-
-import { PRODUCT_INDEX_NAME, searchClient } from "@lib/search-client"
-import StoreHits from "@modules/store/components/store-hits"
-import StoreRefinements from "@modules/store/components/store-refinements"
-import StoreSearchBox from "@modules/store/components/store-search-box"
-
-const PRODUCT_LIMIT = 12
-
-const StoreTemplate = ({ currencyCode }: { currencyCode: string }) => {
-  return (
-    <div className="py-6 content-container" data-testid="category-container">
-      <div className="mb-8 text-2xl-semi">
-        <h1 data-testid="store-page-title">All products</h1>
-      </div>
-
-      <div className="flex flex-col small:flex-row small:items-start">
-        <InstantSearch
-          indexName={PRODUCT_INDEX_NAME}
-          searchClient={searchClient as unknown as SearchClient}
-          routing
-          future={{ preserveSharedStateOnUnmount: true }}
-        >
-          <Configure hitsPerPage={PRODUCT_LIMIT} />
-          <StoreRefinements currencyCode={currencyCode} />
-          <div className="w-full min-w-0">
-            <StoreSearchBox />
-            <StoreHits
-              hitsPerPage={PRODUCT_LIMIT}
-              currencyCode={currencyCode}
-            />
-          </div>
-        </InstantSearch>
-      </div>
+export default async function StoreTemplate({ countryCode, sortBy, page }: {
+  countryCode: string; sortBy: SortOptions; page: number
+}) {
+  return <div className="py-6 content-container" data-testid="category-container">
+    <h1 className="mb-8 text-2xl-semi" data-testid="store-page-title">All products</h1>
+    <SearchForm countryCode={countryCode} className="mb-8 max-w-xl" />
+    <div className="flex flex-col small:flex-row small:items-start gap-6">
+      <RefinementList sortBy={sortBy} hideOptionsPicker />
+      <div className="w-full min-w-0"><PaginatedProducts countryCode={countryCode} sortBy={sortBy} page={page} /></div>
     </div>
-  )
+  </div>
 }
-
-export default StoreTemplate

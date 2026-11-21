@@ -70,7 +70,9 @@ export const listProducts = async ({
           offset,
           region_id: region?.id,
           fields:
-            "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*variants.options,+metadata,+tags,",
+            queryParams?.handle
+              ? "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*variants.options,+metadata,+tags"
+              : "id,title,handle,thumbnail,created_at,images.url,images.metadata,*variants.calculated_price",
           ...queryParams,
         },
         headers,
@@ -79,7 +81,7 @@ export const listProducts = async ({
       }
     )
     .then(({ products, count }) => {
-      const nextPage = count > offset + limit ? pageParam + 1 : null
+      const nextPage = count > offset + limit ? _pageParam + 1 : null
 
       return {
         response: {
@@ -93,11 +95,11 @@ export const listProducts = async ({
 }
 
 /**
- * This will fetch 100 products to the Next.js cache and sort them based on the sortBy parameter.
- * It will then return the paginated products based on the page and limit parameters.
+ * Native ordering uses API pagination; calculated-price ordering reads bounded
+ * pages of lightweight records before sorting the complete matching catalog.
  */
 export const listProductsWithSort = async ({
-  page = 0,
+  page = 1,
   queryParams,
   sortBy = "created_at",
   countryCode,
@@ -118,17 +120,24 @@ export const listProductsWithSort = async ({
     new Set((optionValueIds || []).filter(Boolean))
   )
 
-  const {
-    response: { products },
-  } = await listProducts({
-    pageParam: 0,
-    queryParams: {
-      ...queryParams,
-      ...(optionFilters.length ? { option_value_id: optionFilters } : {}),
-      limit: 100,
-    },
-    countryCode,
-  })
+  const filters = {
+    ...queryParams,
+    ...(optionFilters.length ? { option_value_id: optionFilters } : {}),
+  }
+  // Medusa supports native ordering except calculated prices. Fetch every page
+  // for price sorting, so products beyond the first 100 remain discoverable.
+  if (sortBy !== "price_asc" && sortBy !== "price_desc") {
+    return listProducts({countryCode, pageParam: page, queryParams: {
+      ...filters, order: sortBy === "title" ? "title" : "-created_at",
+    }})
+  }
+  const products: HttpTypes.StoreProduct[] = []
+  let nextPage: number | null = 1
+  while (nextPage !== null) {
+    const result = await listProducts({countryCode, pageParam: nextPage, queryParams: {...filters, limit: 100, order: "id"}})
+    products.push(...result.response.products)
+    nextPage = result.nextPage
+  }
 
   const sortedProducts = sortProducts(products, sortBy)
 
@@ -136,7 +145,7 @@ export const listProductsWithSort = async ({
 
   const filteredCount = products.length
 
-  const nextPage = filteredCount > pageParam + limit ? pageParam + limit : null
+  const followingPage = filteredCount > pageParam + limit ? page + 1 : null
 
   const paginatedProducts = sortedProducts.slice(pageParam, pageParam + limit)
 
@@ -145,7 +154,7 @@ export const listProductsWithSort = async ({
       products: paginatedProducts,
       count: filteredCount,
     },
-    nextPage,
+    nextPage: followingPage,
     queryParams,
   }
 }

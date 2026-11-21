@@ -49,7 +49,7 @@ export default async function PaginatedProducts({
   }
 
   if (sortBy === "created_at") {
-    queryParams["order"] = "created_at"
+    queryParams["order"] = "-created_at"
   }
 
   const region = await getRegion(countryCode)
@@ -78,7 +78,7 @@ export default async function PaginatedProducts({
       >
         {products.map((p) => {
           return (
-            <li key={p.id}>
+            <li key={p.id} className="min-w-0">
               <ProductPreview product={p} region={region} />
             </li>
           )
