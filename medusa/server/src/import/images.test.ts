@@ -1,0 +1,53 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { deflateSync } from 'node:zlib'
+import { importImages, ImageOptions } from './images'
+import type { Product } from './model'
+// Generate a one-pixel PNG, including chunk CRCs, entirely in the test.
+function png() {
+ const chunk=(type:string,data:Buffer)=>{const body=Buffer.concat([Buffer.from(type),data]);let crc=0xffffffff;for(const byte of body){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}const len=Buffer.alloc(4),sum=Buffer.alloc(4);len.writeUInt32BE(data.length);sum.writeUInt32BE((crc^0xffffffff)>>>0);return Buffer.concat([len,body,sum])}
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=6
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(Buffer.from([0,255,0,0,255]))),chunk('IEND',Buffer.alloc(0))])
+}
+test('local synthetic image server: validation, retries, ordering, reuse and failure isolation',async()=>{
+ const bytes=png(),hits:Record<string,number>={},uploads:any[]=[]
+ const server=createServer((req,res)=>{
+  const path=req.url!;hits[path]=(hits[path]??0)+1
+  if(path==='/empty'){res.writeHead(204);res.end();return}
+  if(path==='/timeout')return
+  if(path==='/loop'){res.writeHead(302,{location:'/loop'});res.end();return}
+  if(path==='/redirect-private'){res.writeHead(302,{location:'http://10.0.0.1/test'});res.end();return}
+  if(path==='/retry' && hits[path]===1){res.writeHead(500);res.end();return}
+  if(path==='/always500'){res.writeHead(500);res.end();return}
+  res.setHeader('Content-Type',path==='/type'?'text/html':'image/png')
+  if(path==='/large')res.setHeader('Content-Length',16*1024*1024)
+  res.end(path==='/magic'?Buffer.from('TEST not an image'):path==='/chunked-large'?Buffer.alloc(2048):bytes)
+ })
+ await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
+ const port=(server.address() as any).port,base=`http://127.0.0.1:${port}`
+ const make=(paths:string[])=>({handle:'test-images',images:paths.map((path,i)=>({src:base+path,position:i+1,alt:`TEST alt ${i}`,variantPosition:null}))} as Product)
+ const opts:ImageOptions={allowHttp:true,allowLoopback:true,upload:async input=>{uploads.push(input);return {id:input.filename,url:`https://example.com/${input.filename}`}},retrieve:async id=>({id,url:`https://example.com/${id}`})}
+ try {
+  const product=make(['/b','/a','/b']);product.images[0].position=2;product.images[1].position=1;product.images[2].variantPosition=1
+  const first=await importImages(product,{},opts)
+  assert.equal(first.downloaded,2);assert.equal(uploads.length,2);assert.equal(first.images[0].metadata.alt,'TEST alt 1');assert.equal(first.alt[first.images[0].url],'TEST alt 1');assert.equal(first.variants[1][0],first.images[1].url)
+  assert.match(uploads[0].filename,/^myfy-[a-f0-9]{16}\.png$/)
+  const repeat=await importImages(product,first.sources,opts);assert.equal(repeat.reused,2);assert.equal(uploads.length,2)
+  const missing=await importImages(product,first.sources,{...opts,retrieve:async()=>{throw Error('TEST removed')}});assert.equal(missing.downloaded,2)
+  for(const [path,code] of [['/empty','image_bad_type'],['/type','image_bad_type'],['/magic','image_bad_type'],['/large','image_too_large'],['/loop','image_redirect_limit'],['/timeout','image_timeout'],['/redirect-private','image_private_target'],['/always500','image_http_status']] as const){const result=await importImages(make([path]),{},{...opts,timeoutMs:100});assert.equal(result.failed[0]?.code,code,path);assert.equal(result.images.length,0);assert.ok(!JSON.stringify(result.failed).includes(base))}
+  assert.equal(hits['/loop'],4);assert.equal(hits['/always500'],3)
+  assert.equal((await importImages(make(['/chunked-large']),{},{...opts,maxBytes:1024})).failed[0].code,'image_too_large')
+  const retry=await importImages(make(['/retry','/magic']),{},opts);assert.equal(retry.downloaded,1);assert.equal(retry.failed.length,1);assert.equal(hits['/retry'],2)
+  assert.equal((await importImages(make(['/a']),{},{...opts,allowLoopback:false})).failed[0].code,'image_private_target')
+  assert.equal((await importImages(make(['/a']),{},{...opts,allowHttp:false})).failed[0].code,'image_invalid_url')
+  const credentials=make(['/a']);credentials.images[0].src=`http://user:pass@127.0.0.1:${port}/a`
+  assert.equal((await importImages(credentials,{},opts)).failed[0].code,'image_invalid_url')
+ } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}
+})
+test('injected transport caps concurrency at four and retries network failures',async()=>{
+ let active=0,peak=0,calls=0
+ const product={handle:'test-concurrency',images:Array.from({length:9},(_,i)=>({src:`https://127.0.0.1/test-${i}`,position:i,alt:'TEST',variantPosition:null}))} as Product
+ const result=await importImages(product,{}, {allowLoopback:true,fetch:async()=>{calls++;if(calls===1)throw Error('TEST network');active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,5));active--;return new Response(png(),{headers:{'content-type':'image/png'}})},upload:async input=>({id:input.filename,url:`https://example.com/${input.filename}`}),retrieve:async()=>{throw Error('TEST absent')}})
+ assert.equal(result.downloaded,9);assert.equal(peak,4);assert.equal(calls,10)
+})

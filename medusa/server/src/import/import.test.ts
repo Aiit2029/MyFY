@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { parseShopifyCsv, parseFecifyCsv, plainHtml, LIMITS } from './parser'
 import { FECIFY_HEADERS as FH, FECIFY_EXPLANATION as FE } from './fecify-schema'
 import { planImport, productPayload, Snapshot, Settings } from './plan'
-import { flags } from './cli'
+import { flags, report } from './cli'
 const csv=(rows:string[][])=>Buffer.from(rows.map(r=>r.map(c=>'"'+c.replace(/"/g,'""')+'"').join(',')).join('\r\n'))
 const single=(changes:Record<string,string>={})=>{const d={Handle:'test-one',Title:'TEST One','Variant Price':'1.20','Variant SKU':'TEST-ONE',...changes};return parseShopifyCsv(csv([Object.keys(d),Object.values(d)]))}
 const fixture=(name:string)=>readFileSync(join(__dirname,'__fixtures__',`synthetic-${name}.csv`))
@@ -134,9 +134,23 @@ test('SKU-less create, unchanged re-plan and option matched update',()=>{
  assert.ok(parsed.errors.some(e=>e.code==='duplicate_options'))
 })
 
+test('download CLI is explicit, dry-run safe and mutually exclusive',()=>{
+ const base=['--file','TEST.csv','--format','shopify']
+ const dry=flags([...base,'--download-images']);assert.equal(dry.downloadImages,true);assert.equal(dry.commit,false)
+ assert.throws(()=>flags([...base,'--download-images','--attach-image-urls']),/one image mode/)
+ assert.throws(()=>flags([...base,'--publish']))
+})
 test('rich HTML is preserved up to a bounded size',()=>{
  const html='<figure><img src="https://example.com/test.png"><figcaption>TEST</figcaption></figure>'+ '<!--'+ 'x'.repeat(125000)+'-->'
  const parsed=single({'Body (HTML)':html});assert.deepEqual(parsed.errors,[]);assert.equal(parsed.products[0].description,html)
  assert.ok(single({'Body (HTML)':'<!--'+'x'.repeat(256*1024)+'-->'}).errors.some(e=>e.code==='text_limit'))
 })
 
+test('image reports contain only counts and safe failure coordinates',async()=>{
+ const parsed=single({'Image Src':'https://example.com/TEST-private-source.png'})
+ const plan=planImport(parsed,empty,settings),f=flags(['--file','TEST.csv','--format','shopify','--download-images'])
+ let output=''
+ await report(f,parsed,plan,[],{writeFile:async text=>{output=text},close:async()=>{}} as any,undefined,{would_download:1,downloaded:0,reused:0,failed:[{handle:'test-one',position:1,code:'image_bad_type'}]})
+ assert.doesNotMatch(output,/https:|TEST-private-source/)
+ const data=JSON.parse(output);assert.equal(data.summary.images_would_download,1);assert.deepEqual(data.image_failures,[{handle:'test-one',position:1,code:'image_bad_type'}])
+})

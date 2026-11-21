@@ -57,3 +57,7 @@ medusa/server/.import-reports/
 
 # Next regenerates these declarations per active build directory
 medusa/storefront/next-env.d.ts
+
+# All importer reports and local Medusa file uploads
+.import-reports/
+medusa/server/static/

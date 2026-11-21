@@ -1,3 +1,4 @@
+import { importImages } from '../import/images'
 import { ExecArgs } from '@medusajs/framework/types'
 import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils'
 import { createProductsWorkflow, updateProductsWorkflow } from '@medusajs/medusa/core-flows'
@@ -24,24 +25,43 @@ export default async function importProducts({container,args}:ExecArgs) {
   }
   const regionModule=container.resolve(Modules.REGION)
   const regions=await regionModule.listRegions({}, {take:null})
-  const settings:Settings={currency:f.currency,salesChannelId:channelId,attachImageUrls:f.attachImageUrls}
+  const settings:Settings={currency:f.currency,salesChannelId:channelId,attachImageUrls:f.attachImageUrls,downloadImages:f.downloadImages}
   const plan=planImport(parsed,{products:existing,skus:existing.flatMap(p=>p.variants.filter(v=>v.sku).map(v=>({sku:v.sku!,handle:p.handle}))),currencies:regions.map(r=>r.currency_code)},settings)
   if(contextErrors.length) { plan.blocked.push(...contextErrors.map(code=>({handle:'*',code}))); plan.create=[];plan.update=[];plan.unchanged=[] }
   const output=await reserveReport(f) // Fail before writes if the report path exists or is unwritable.
   const written:string[]=[]
+  const imageStats={would_download:f.downloadImages?new Set(parsed.products.flatMap(p=>p.images.map(i=>i.src))).size:0,downloaded:0,reused:0,failed:[] as {handle:string;position:number;code:string}[]}
   if(!plan.blocked.length && f.commit) {
     try {
-      for(const entry of [...plan.create,...plan.update]) {
+      for(const entry of [...plan.create,...plan.update,...(f.downloadImages?plan.unchanged:[])]) {
         const payload=productPayload(entry,parsed,settings,new Date().toISOString())
+        if(f.downloadImages) {
+          const files=container.resolve(Modules.FILE)
+          const images=await importImages(entry.product,entry.existing?.metadata?.myfy_import?.image_sources??{}, {
+            upload:input=>files.createFiles({...input,access:'public'}),
+            retrieve:async id=>{const file=await files.retrieveFile(id);await files.getAsBuffer(id);return file},
+          })
+          imageStats.downloaded+=images.downloaded;imageStats.reused+=images.reused;imageStats.failed.push(...images.failed)
+          Object.assign(payload,{images:images.images,thumbnail:images.images[0]?.url??null})
+          const flags=entry.reviewFlags.filter(f=>f!=='external_images')
+          if(entry.product.images.length)flags.push('images_downloaded')
+          if(images.failed.length)flags.push('image_download_failed')
+          entry.reviewFlags=flags
+          const review=plan.needsReview.find(r=>r.handle===entry.handle);if(review)review.reasons=flags
+          Object.assign(payload.metadata.myfy_import,{image_sources:images.sources,image_alt:images.alt,review_flags:flags})
+          // Retry partial image results on the next commit.
+          if(images.failed.length)payload.metadata.myfy_import.content_hash=''
+          payload.variants.forEach((v,i)=>Object.assign(v.metadata.myfy_import,{image_urls:images.variants[i+1]??[]}))
+        }
         if(entry.existing) await updateProductsWorkflow(container).run({input:{products:[{...payload,id:entry.existing.id}]}})
         else await createProductsWorkflow(container).run({input:{products:[payload]}})
         written.push(entry.handle)
       }
     } catch {
-      await report(f,parsed,plan,written,output,'workflow_failed; earlier products may have committed; inspect database before retry')
+      await report(f,parsed,plan,written,output,'workflow_failed; earlier products may have committed; inspect database before retry',imageStats)
       throw Error('Import workflow failed; see report (source and internal error details suppressed)')
     }
   }
-  await report(f,parsed,plan,written,output)
+  await report(f,parsed,plan,written,output,undefined,imageStats)
   if(plan.blocked.length) throw Error('Import blocked; no products written')
 }
