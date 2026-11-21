@@ -46,5 +46,6 @@ export const theme: ShopTheme = {
     ctaLabel: "Explore TEST lights",
     ctaHref: "/store",
   },
+  home: { featuredTitle: "TEST catalog", featuredSubtitle: "Synthetic products · USD · Manual payment" },
   ...shared,
 }

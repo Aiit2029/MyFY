@@ -5,6 +5,9 @@ checkEnvVariables()
 /**
  * Medusa Cloud-related environment variables
  */
+const backendUrl = process.env.MEDUSA_BACKEND_URL ? new URL(process.env.MEDUSA_BACKEND_URL) : null
+const backendImages = backendUrl && backendUrl.hostname !== "localhost" && ["http:", "https:"].includes(backendUrl.protocol)
+  ? [{ protocol: backendUrl.protocol.slice(0, -1), hostname: backendUrl.hostname, port: backendUrl.port }] : []
 const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
 
@@ -56,6 +59,8 @@ const nextConfig = {
   images: {
     unoptimized: true,
     remotePatterns: [
+      { protocol: "https", hostname: "cdn.shopify.com" },
+      ...backendImages,
       {
         protocol: "http",
         hostname: "localhost",

@@ -70,6 +70,10 @@ export function validateTheme(value: unknown, registryKey?: string): ShopTheme {
   })
   str(t.footer?.contactText, "footer.contactText")
   str(t.footer?.copyright, "footer.copyright")
+  if (t.home !== undefined) {
+    str(t.home?.featuredTitle, 'home.featuredTitle')
+    str(t.home?.featuredSubtitle, 'home.featuredSubtitle')
+  }
   if (t.announcement !== undefined && typeof t.announcement !== "string")
     fail("announcement", "must be a string")
   return t

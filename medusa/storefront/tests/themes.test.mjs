@@ -55,3 +55,13 @@ test("startup rejects missing logo file", () => {
     rmSync(dir, { recursive: true })
   }
 })
+test('neutral preview theme and optional featured copy validation',()=>{
+ const theme=getTheme('preview-neutral')
+ assert.equal(theme.storeName,'Store Preview');assert.equal(theme.seoSiteName,'Store Preview')
+ assert.deepEqual(theme.nav.map(n=>n.label),['Shop','Search','Cart','Account'])
+ assert.equal(theme.footer.contactText,'Preview build — not a live store. Prices in USD.')
+ assert.equal(checkTheme('preview-neutral').id,'preview-neutral')
+ const clone=structuredClone(theme);delete clone.home;assert.doesNotThrow(()=>validateTheme(clone))
+ clone.home={featuredTitle:'',featuredSubtitle:'TEST'};assert.throws(()=>validateTheme(clone),/home.featuredTitle/)
+ clone.home={featuredTitle:'TEST',featuredSubtitle:42};assert.throws(()=>validateTheme(clone),/home.featuredSubtitle/)
+})

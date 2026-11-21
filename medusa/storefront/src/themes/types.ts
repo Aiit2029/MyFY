@@ -20,5 +20,6 @@ export type ShopTheme = {
     contactText: string
     copyright: string
   }
+  home?: { featuredTitle: string; featuredSubtitle: string }
   announcement?: string
 }

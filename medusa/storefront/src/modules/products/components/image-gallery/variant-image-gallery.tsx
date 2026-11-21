@@ -14,6 +14,8 @@ const getImagesForVariant = (
   }
 
   const variant = product.variants!.find((v) => v.id === selectedVariantId)
+  const imported=variant?.metadata?.myfy_import as {image_urls?:string[]}|undefined
+  if(imported?.image_urls?.length) return product.images?.filter(i=>imported.image_urls!.includes(i.url))
   if (!variant || !variant.images?.length) {
     return product.images
   }
@@ -42,7 +44,7 @@ const VariantImageGallery = ({
     [product, variantId]
   )
 
-  return <ImageGallery images={images} />
+  return <ImageGallery images={images} product={product} />
 }
 
 export default VariantImageGallery

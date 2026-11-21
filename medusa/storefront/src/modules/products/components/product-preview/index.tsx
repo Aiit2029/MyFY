@@ -1,3 +1,4 @@
+import { imageAlt } from '@lib/util/image-alt'
 import { Text } from "@modules/common/components/ui"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
@@ -33,12 +34,12 @@ export default async function ProductPreview({
         <Thumbnail
           thumbnail={product.thumbnail}
           images={product.images}
-          alt={product.title}
-          size="full"
+          alt={imageAlt(product,product.thumbnail || product.images?.[0]?.url)}
+          size="square"
           isFeatured={isFeatured}
         />
-        <div className="flex txt-compact-medium mt-4 justify-between">
-          <Text className="text-ui-fg-subtle" data-testid="product-title">
+        <div className="flex flex-col gap-2 txt-compact-medium mt-4 min-w-0">
+          <Text className="text-ui-fg-subtle line-clamp-2 break-words" data-testid="product-title">
             {product.title}
           </Text>
           <div className="flex items-center gap-x-2">
