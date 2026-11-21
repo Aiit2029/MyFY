@@ -19,7 +19,7 @@ export default async function importProducts({container,args}:ExecArgs) {
   const existing:ExistingProduct[]=[]
   // Full paginated identity snapshot catches case-insensitive collisions across all handles.
   for(let skip=0;;skip+=500) {
-    const {data}=await query.graph({entity:'product',fields:['id','handle','status','metadata','variants.id','variants.sku','variants.metadata','variants.prices.currency_code','variants.prices.price_list_id','variants.prices.rules_count','options.id','options.title','options.values.value','sales_channels.id'],pagination:{skip,take:500}})
+    const {data}=await query.graph({entity:'product',fields:['id','handle','status','metadata','variants.id','variants.sku','variants.metadata','variants.options.value','variants.options.option.title','variants.prices.currency_code','variants.prices.price_list_id','variants.prices.rules_count','options.id','options.title','options.values.value','sales_channels.id'],pagination:{skip,take:500}})
     existing.push(...data as ExistingProduct[]); if(data.length<500) break
   }
   const regionModule=container.resolve(Modules.REGION)

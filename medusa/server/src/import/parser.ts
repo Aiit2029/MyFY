@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { FECIFY_HEADERS, FECIFY_EXPLANATION } from './fecify-schema'
 import { Format, Parsed, Product } from './model'
-export const LIMITS = { bytes: 4 * 1024 * 1024, rows: 10000, products: 1000, variants: 100, columns: 256, text: 60000 }
+export const LIMITS = { bytes: 4 * 1024 * 1024, rows: 10000, products: 1000, variants: 100, columns: 256, text: 60000, description: 256 * 1024 }
 const options = [1, 2, 3].flatMap(i => [`Option${i} Name`, `Option${i} Value`])
 const variantFields = ['Variant SKU', 'Variant Price', 'Variant Compare At Price', 'Cost per item', 'Variant Inventory Qty', 'Variant Grams', 'Variant Weight Unit', 'Variant Barcode', ...options]
 const groupFields = ['Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags', 'SEO Title', 'SEO Description', 'Status']
@@ -104,13 +104,14 @@ function parse(buf: Buffer, format: Format): Parsed {
       const v = d[h]; if (!v) continue
       if (canon[h] && canon[h] !== v) issue(row,h,'conflicting_product_value'); else canon[h] = v
     }
-    p.title = canon.Title || ''; p.description = plainHtml(canon['Body (HTML)'] || ''); p.vendor = canon.Vendor || ''; p.productType = canon.Type || ''; p.sourceStatus = canon.Status || ''
+    p.title = canon.Title || ''; p.description = canon['Body (HTML)'] || ''; p.vendor = canon.Vendor || ''; p.productType = canon.Type || ''; p.sourceStatus = canon.Status || ''
     p.seoTitle = canon['SEO Title'] || ''; p.seoDescription = canon['SEO Description'] || ''
     p.tags = fec ? [] : [...new Set((canon.Tags || '').split(',').map(v=>v.trim()).filter(Boolean))]
     if (!fec && p.sourceStatus && !['active','draft','archived'].includes(p.sourceStatus)) issue(row,'Status','invalid_enum')
     const limit = (v: string, n: number, h: string) => { if ([...v].length > n) issue(row,h,'text_limit') }
     limit(p.title,255,'Title'); limit(p.vendor,64,'Vendor'); limit(p.sourceStatus,16,'Status'); limit(canon['SEO Title'] || '',255,'SEO Title')
-    for (const v of [p.description,canon['SEO Description'] || '',JSON.stringify(p.tags)]) if (Buffer.byteLength(v) > LIMITS.text) issue(row,'text','text_limit')
+    if (Buffer.byteLength(p.description)>LIMITS.description) issue(row,'Body (HTML)','text_limit')
+    for (const v of [canon['SEO Description'] || '',JSON.stringify(p.tags)]) if (Buffer.byteLength(v) > LIMITS.text) issue(row,'text','text_limit')
     const unmapped = Object.fromEntries(Object.entries(raw).filter(([h]) => !known.has(h)))
     for (const [h,v] of Object.entries(unmapped)) if (v) { Object.defineProperty(p.unmapped,h,{value:v,enumerable:true,writable:true,configurable:true}); warn(row,h,'unmapped_preserved') }
     const isVariant = first || variantFields.some(h => d[h]) || !!d['Variant Image'] || (fec && !!d['Variant Weight'])

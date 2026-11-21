@@ -13,7 +13,7 @@ const empty:Snapshot={products:[],skus:[],currencies:['usd']}
 const settings:Settings={currency:'usd',salesChannelId:'sc_test'}
 test('Shopify grouping, metadata, prices and inventory kept inert',()=>{
  const r=parseShopifyCsv(fixture('shopify-valid'));assert.deepEqual(r.errors,[]);assert.equal(r.products.length,3);assert.equal(r.rowCount,7);assert.equal(r.products[0].variants.length,4)
- assert.equal(r.products[0].description,'TEST cotton & cloth');assert.equal(r.products[0].unmapped['TEST Custom'],'TEST raw')
+ assert.equal(plainHtml(r.products[0].description),'TEST cotton & cloth');assert.equal(r.products[0].unmapped['TEST Custom'],'TEST raw')
  const plan=planImport(r,empty,{}),payload=productPayload(plan.create[0],r,{},'TEST time')
  assert.equal(payload.status,'draft');assert.equal(payload.variants[0].prices,undefined);assert.equal(payload.variants[0].metadata.myfy_import.raw_qty,'7');assert.equal(payload.variants[0].metadata.myfy_import.raw_prices[0].amount,'12.30');assert.equal('images' in payload,false);assert.ok(plan.needsReview[0].reasons.includes('currency_unconfirmed'));assert.equal('manage_inventory' in payload.variants[0],false)
 })
@@ -21,8 +21,8 @@ test('whole batch blocked for invalid synthetic fixtures',()=>{
  for(const [r,codes] of [[parseShopifyCsv(fixture('shopify-errors')),['duplicate_sku','text_limit','invalid_handle','invalid_integer']],[parseFecifyCsv(fixture('fecify-errors')),['invalid_integer','weight_conflict']]] as const){for(const code of codes)assert.ok(r.errors.some(e=>e.code===code),code);assert.equal(planImport(r,empty,settings).create.length,0)}
 })
 for(const [column,values] of Object.entries({'Variant Price':['-1','1.234','1e2','10000000000',''],'Variant Inventory Qty':['-1','1.2','2147483648'],'Variant Grams':['-1','1.2'],'Variant Weight Unit':['stone'],'Handle':['TEST BAD','-bad','a'.repeat(256)],'Variant SKU':['X'.repeat(65)],Title:['X'.repeat(256)]})) for(const value of values) test(`reject ${column} ${value.slice(0,20)}`,()=>assert.ok(single({[column]:value}).errors.length))
-test('missing SKU, foreign SKU, published product and invalid currency block',()=>{
- const r=single();assert.ok(planImport(single({'Variant SKU':''}),empty,settings).blocked.some(b=>b.code==='missing_sku'))
+test('foreign SKU, published product and invalid currency block',()=>{
+ const r=single();assert.ok(planImport(single({'Variant SKU':''}),empty,settings).needsReview[0].reasons.includes('missing_sku'))
  assert.ok(planImport(r,{...empty,skus:[{sku:'test-one',handle:'other'}]},settings).blocked.some(b=>b.code==='sku_other_handle'))
  assert.ok(planImport(r,empty,{currency:'eur'}).blocked.length)
  assert.ok(planImport(r,{...empty,products:[{id:'p',handle:'test-one',status:'published',variants:[],sales_channels:[]}]},settings).blocked.some(b=>b.code==='already_published'))
@@ -69,7 +69,7 @@ test('capacity boundaries for products, variants, rows, columns and normalized t
  const imageRows=[['test-one','TEST','1','TEST-1',''],...Array.from({length:10000},()=>['test-one','','','','https://example.com/a'])]
  assert.ok(parseShopifyCsv(csv([imageHeaders,...imageRows])).errors.some(e=>e.code==='row_limit'))
  assert.ok(parseShopifyCsv(csv([Array.from({length:257},(_,i)=>`TEST${i}`)])).errors.some(e=>e.code==='column_limit'))
- assert.ok(single({'Body (HTML)':'x'.repeat(60001)}).errors.some(e=>e.code==='text_limit'))
+ assert.ok(single({'Body (HTML)':'x'.repeat(LIMITS.description+1)}).errors.some(e=>e.code==='text_limit'))
  assert.deepEqual(single({'Body (HTML)':`<p data-unused="${'x'.repeat(70000)}">TEST</p>`}).errors,[])
 })
 test('update guards preserve omitted variants, options and unowned prices',()=>{
@@ -116,3 +116,27 @@ test('empty CSV SEO preserves manual metadata, populated CSV replaces it',()=>{
   assert.equal((p.metadata as Record<string,unknown>).custom,true)
  }
 })
+
+test('SKU-less create, unchanged re-plan and option matched update',()=>{
+ const r=single({'Variant SKU':'','Option1 Name':'Size','Option1 Value':'TEST Small'})
+ const first=planImport(r,empty,settings);assert.deepEqual(first.blocked,[])
+ const payload=productPayload(first.create[0],r,settings,'TEST')
+ assert.equal(payload.variants[0].sku,null)
+ const existing={...payload,id:'p',variants:payload.variants.map(v=>({...v,id:'v',options:[{value:'test small',option:{title:'Size'}}]})),options:[{id:'o',title:'Size',values:[{value:'TEST Small'}]}]}
+ const snapshot={...empty,products:[existing]}
+ assert.equal(planImport(r,snapshot,settings).unchanged.length,1)
+ const changed=single({'Variant SKU':'','Option1 Name':'Size','Option1 Value':'TEST Small','Variant Price':'2'})
+ const plan=planImport(changed,snapshot,settings);assert.deepEqual(plan.blocked,[])
+ assert.equal(productPayload(plan.update[0],changed,settings,'TEST').variants[0].id,'v')
+ const duplicate=structuredClone(r);duplicate.products[0].variants.push(duplicate.products[0].variants[0])
+ assert.ok(planImport(duplicate,empty,settings).blocked.some(b=>b.code==='duplicate_variant_options'))
+ const parsed=parseShopifyCsv(csv([['Handle','Title','Variant Price','Variant SKU','Option1 Name','Option1 Value'],['test-a','TEST','1','','Size','S'],['test-a','','2','','','s']]))
+ assert.ok(parsed.errors.some(e=>e.code==='duplicate_options'))
+})
+
+test('rich HTML is preserved up to a bounded size',()=>{
+ const html='<figure><img src="https://example.com/test.png"><figcaption>TEST</figcaption></figure>'+ '<!--'+ 'x'.repeat(125000)+'-->'
+ const parsed=single({'Body (HTML)':html});assert.deepEqual(parsed.errors,[]);assert.equal(parsed.products[0].description,html)
+ assert.ok(single({'Body (HTML)':'<!--'+'x'.repeat(256*1024)+'-->'}).errors.some(e=>e.code==='text_limit'))
+})
+
