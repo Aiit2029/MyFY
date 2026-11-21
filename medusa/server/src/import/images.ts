@@ -29,12 +29,17 @@ export function orderedImages(images:Product['images']) {
 class ImageError extends Error { constructor(public code:string, public retry=false){super(code)} }
 const denied=new BlockList()
 for(const [ip,prefix] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.168.0.0',16],['192.0.0.0',24],['192.0.2.0',24],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',4],['240.0.0.0',4]] as const) denied.addSubnet(ip,prefix,'ipv4')
-for(const [ip,prefix] of [['::',128],['::1',128],['::ffff:0:0',96],['fc00::',7],['fe80::',10],['fec0::',10],['ff00::',8],['2001:db8::',32]] as const) denied.addSubnet(ip,prefix,'ipv6')
+const deniedV6=new BlockList(),globalV6=new BlockList()
+globalV6.addSubnet('2000::',3,'ipv6')
+for(const [ip,prefix] of [['2002::',16],['2001::',32],['::',128],['::1',128],['::ffff:0:0',96],['fc00::',7],['fe80::',10],['fec0::',10],['ff00::',8],['2001:db8::',32]] as const) deniedV6.addSubnet(ip,prefix,'ipv6')
+export const isPrivateAddress=(address:string,family:number)=>family===6
+  ? !globalV6.check(address,'ipv6') || deniedV6.check(address,'ipv6')
+  : denied.check(address,'ipv4')
 const pinnedFetch:NonNullable<ImageOptions['fetch']> = (url,init,address)=>new Promise((resolve,reject)=>{
   const req=(url.startsWith('https:')?httpsRequest:httpRequest)(url,{
     signal:init.signal,
     // Pin the validated DNS answer to prevent DNS rebinding between validation and connection.
-    lookup:((_host:any,_opts:any,cb:any)=>cb(null,address.address,address.family)) as any,
+    lookup:((_host:any,opts:any,cb:any)=>opts?.all?cb(null,[address]):cb(null,address.address,address.family)) as any,
   },res=>{
     try {
       const empty=[204,205,304].includes(res.statusCode!)
@@ -50,7 +55,7 @@ async function target(src:string, opts:ImageOptions) {
   if(url.username || url.password || !(url.protocol==='https:' || opts.allowHttp && url.protocol==='http:')) throw new ImageError('image_invalid_url')
   const host=url.hostname.replace(/^\[|\]$/g,'')
   const addresses=isIP(host)?[{address:host,family:isIP(host)}]:await lookup(host,{all:true})
-  if(!addresses.length || addresses.some(a=>denied.check(a.address,a.family===6?'ipv6':'ipv4') && !(opts.allowLoopback && (a.address==='127.0.0.1'||a.address==='::1')))) throw new ImageError('image_private_target')
+  if(!addresses.length || addresses.some(a=>isPrivateAddress(a.address,a.family) && !(opts.allowLoopback && (a.address==='127.0.0.1'||a.address==='::1')))) throw new ImageError('image_private_target')
   return addresses[0]
 }
 function extension(bytes:Buffer,type:string) {

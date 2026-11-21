@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { deflateSync } from 'node:zlib'
-import { importImages, ImageOptions } from './images'
+import { importImages, ImageOptions, isPrivateAddress } from './images'
 import type { Product } from './model'
 // Generate a one-pixel PNG, including chunk CRCs, entirely in the test.
 function png() {
@@ -50,4 +50,21 @@ test('injected transport caps concurrency at four and retries network failures',
  const product={handle:'test-concurrency',images:Array.from({length:9},(_,i)=>({src:`https://127.0.0.1/test-${i}`,position:i,alt:'TEST',variantPosition:null}))} as Product
  const result=await importImages(product,{}, {allowLoopback:true,fetch:async()=>{calls++;if(calls===1)throw Error('TEST network');active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,5));active--;return new Response(png(),{headers:{'content-type':'image/png'}})},upload:async input=>({id:input.filename,url:`https://example.com/${input.filename}`}),retrieve:async()=>{throw Error('TEST absent')}})
  assert.equal(result.downloaded,9);assert.equal(peak,4);assert.equal(calls,10)
+})
+
+test('TEST address classification keeps public IPv4 separate from mapped IPv6 rules (no network)',()=>{
+ assert.equal(isPrivateAddress('93.184.216.34',4),false)
+ assert.equal(isPrivateAddress('2606:2800:220:1:248:1893:25c8:1946',6),false)
+ for(const address of ['127.0.0.1','10.0.0.1','172.16.0.1','192.168.0.1','169.254.1.1','0.0.0.0'])assert.equal(isPrivateAddress(address,4),true,address)
+ for(const address of ['::1','::','::ffff:127.0.0.1','fc00::1','fe80::1','fec0::1','64:ff9b::7f00:1','2002:7f00:1::'])assert.equal(isPrivateAddress(address,6),true,address)
+})
+
+test('TEST hostname transport pins DNS with Node all-address lookup callbacks',async()=>{
+ const server=createServer((_req,res)=>{res.setHeader('Content-Type','image/png');res.end(png())})
+ await new Promise<void>(resolve=>server.listen(0,'localhost',resolve))
+ try {
+  const product={handle:'test-hostname',images:[{src:`http://localhost:${(server.address() as any).port}/TEST.png`,position:1,alt:'TEST',variantPosition:null}]} as Product
+  const result=await importImages(product,{}, {allowHttp:true,allowLoopback:true,upload:async file=>({id:file.filename,url:`https://example.com/${file.filename}`}),retrieve:async()=>{throw Error('TEST absent')}})
+  assert.equal(result.downloaded,1);assert.deepEqual(result.failed,[])
+ } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}
 })

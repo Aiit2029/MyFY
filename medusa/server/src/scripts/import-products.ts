@@ -44,7 +44,7 @@ export default async function importProducts({container,args}:ExecArgs) {
           imageStats.downloaded+=images.downloaded;imageStats.reused+=images.reused;imageStats.failed.push(...images.failed)
           Object.assign(payload,{images:images.images,thumbnail:images.images[0]?.url??null})
           const flags=entry.reviewFlags.filter(f=>f!=='external_images')
-          if(entry.product.images.length)flags.push('images_downloaded')
+          if(entry.product.images.length)flags.push(images.images.length?'images_downloaded':'external_images')
           if(images.failed.length)flags.push('image_download_failed')
           entry.reviewFlags=flags
           const review=plan.needsReview.find(r=>r.handle===entry.handle);if(review)review.reasons=flags
@@ -52,6 +52,7 @@ export default async function importProducts({container,args}:ExecArgs) {
           // Retry partial image results on the next commit.
           if(images.failed.length)payload.metadata.myfy_import.content_hash=''
           payload.variants.forEach((v,i)=>Object.assign(v.metadata.myfy_import,{image_urls:images.variants[i+1]??[]}))
+          if(plan.unchanged.includes(entry) && !images.downloaded && !images.failed.length)continue
         }
         if(entry.existing) await updateProductsWorkflow(container).run({input:{products:[{...payload,id:entry.existing.id}]}})
         else await createProductsWorkflow(container).run({input:{products:[payload]}})
