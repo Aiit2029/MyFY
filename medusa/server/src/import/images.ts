@@ -13,6 +13,8 @@ export interface ImageOptions {
   retrieve: (id:string)=>Promise<StoredImage>
   allowHttp?:boolean
   allowLoopback?:boolean
+  /** Opt-in for hosts behind a fake-IP DNS proxy (TUN mode): permit 198.18.0.0/15 answers for DNS names only, never IP literals. */
+  allowFakeIpDns?:boolean
   timeoutMs?:number
   maxBytes?:number
 }
@@ -29,6 +31,8 @@ export function orderedImages(images:Product['images']) {
 class ImageError extends Error { constructor(public code:string, public retry=false){super(code)} }
 const denied=new BlockList()
 for(const [ip,prefix] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.168.0.0',16],['192.0.0.0',24],['192.0.2.0',24],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',4],['240.0.0.0',4]] as const) denied.addSubnet(ip,prefix,'ipv4')
+const fakeIpRange=new BlockList()
+fakeIpRange.addSubnet('198.18.0.0',15,'ipv4')
 const deniedV6=new BlockList(),globalV6=new BlockList()
 globalV6.addSubnet('2000::',3,'ipv6')
 for(const [ip,prefix] of [['2002::',16],['2001::',32],['::',128],['::1',128],['::ffff:0:0',96],['fc00::',7],['fe80::',10],['fec0::',10],['ff00::',8],['2001:db8::',32]] as const) deniedV6.addSubnet(ip,prefix,'ipv6')
@@ -49,13 +53,18 @@ const pinnedFetch:NonNullable<ImageOptions['fetch']> = (url,init,address)=>new P
   })
   req.on('error',reject);req.end()
 })
+export function addressesAllowed(host:string, addresses:{address:string;family:number}[], opts:Pick<ImageOptions,'allowLoopback'|'allowFakeIpDns'>) {
+  const fakeIp=(a:{address:string;family:number})=>!!opts.allowFakeIpDns && !isIP(host) && a.family===4 && fakeIpRange.check(a.address,'ipv4')
+  const loopback=(a:{address:string})=>!!opts.allowLoopback && (a.address==='127.0.0.1'||a.address==='::1')
+  return addresses.length>0 && addresses.every(a=>!isPrivateAddress(a.address,a.family) || fakeIp(a) || loopback(a))
+}
 async function target(src:string, opts:ImageOptions) {
   let url:URL
   try {url=new URL(src)} catch {throw new ImageError('image_invalid_url')}
   if(url.username || url.password || !(url.protocol==='https:' || opts.allowHttp && url.protocol==='http:')) throw new ImageError('image_invalid_url')
   const host=url.hostname.replace(/^\[|\]$/g,'')
   const addresses=isIP(host)?[{address:host,family:isIP(host)}]:await lookup(host,{all:true})
-  if(!addresses.length || addresses.some(a=>isPrivateAddress(a.address,a.family) && !(opts.allowLoopback && (a.address==='127.0.0.1'||a.address==='::1')))) throw new ImageError('image_private_target')
+  if(!addressesAllowed(host,addresses,opts)) throw new ImageError('image_private_target')
   return addresses[0]
 }
 function extension(bytes:Buffer,type:string) {

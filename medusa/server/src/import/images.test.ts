@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { deflateSync } from 'node:zlib'
-import { importImages, ImageOptions, isPrivateAddress } from './images'
+import { addressesAllowed, importImages, ImageOptions, isPrivateAddress } from './images'
 import type { Product } from './model'
 // Generate a one-pixel PNG, including chunk CRCs, entirely in the test.
 function png() {
@@ -67,4 +67,14 @@ test('TEST hostname transport pins DNS with Node all-address lookup callbacks',a
   const result=await importImages(product,{}, {allowHttp:true,allowLoopback:true,upload:async file=>({id:file.filename,url:`https://example.com/${file.filename}`}),retrieve:async()=>{throw Error('TEST absent')}})
   assert.equal(result.downloaded,1);assert.deepEqual(result.failed,[])
  } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}
+})
+
+test('fake-IP DNS opt-in permits only 198.18.0.0/15 answers for DNS names',()=>{
+ const fake=[{address:'198.18.0.1',family:4}]
+ assert.equal(addressesAllowed('cdn.example.com',fake,{}),false)
+ assert.equal(addressesAllowed('cdn.example.com',fake,{allowFakeIpDns:true}),true)
+ assert.equal(addressesAllowed('cdn.example.com',[{address:'198.19.255.254',family:4}],{allowFakeIpDns:true}),true)
+ assert.equal(addressesAllowed('198.18.0.1',fake,{allowFakeIpDns:true}),false)
+ for(const address of ['127.0.0.1','10.0.0.1','192.168.1.1','169.254.169.254','198.20.0.1'])assert.equal(addressesAllowed('cdn.example.com',[{address,family:4}],{allowFakeIpDns:true}),address==='198.20.0.1',address)
+ assert.equal(addressesAllowed('cdn.example.com',[...fake,{address:'10.0.0.1',family:4}],{allowFakeIpDns:true}),false)
 })

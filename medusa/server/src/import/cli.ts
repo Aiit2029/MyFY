@@ -3,9 +3,9 @@ import { dirname, resolve } from 'node:path'
 import { Format, Parsed } from './model'
 import { LIMITS, parseFecifyCsv, parseShopifyCsv } from './parser'
 import { Plan } from './plan'
-export interface Flags { file:string;format:Format;currency?:string;salesChannel?:string;salesChannelId?:string;commit:boolean;attachImageUrls:boolean;downloadImages:boolean;report:string }
+export interface Flags { file:string;format:Format;currency?:string;salesChannel?:string;salesChannelId?:string;commit:boolean;attachImageUrls:boolean;downloadImages:boolean;allowFakeIpDns:boolean;report:string }
 export function flags(args:string[]):Flags {
-  const result:Record<string,any>={commit:false,attachImageUrls:false,downloadImages:false}
+  const result:Record<string,any>={commit:false,attachImageUrls:false,downloadImages:false,allowFakeIpDns:false}
   const names = {'--file':'file','--format':'format','--currency':'currency','--sales-channel':'salesChannel','--sales-channel-id':'salesChannelId','--report':'report'}
   const seen = new Set<string>()
   for(let i=0;i<args.length;i++) {
@@ -13,12 +13,14 @@ export function flags(args:string[]):Flags {
     if(seen.has(arg)) throw Error('Duplicate CLI flag'); seen.add(arg)
     if(arg==='--commit') result.commit=true
     else if(arg==='--download-images') result.downloadImages=true
+    else if(arg==='--allow-fake-ip-dns') result.allowFakeIpDns=true
     else if(arg==='--attach-image-urls') result.attachImageUrls=true
     else if(names[arg] && args[i+1] && !args[i+1].startsWith('--')) result[names[arg]]=args[++i]
     else throw Error('Unknown flag or missing flag value')
   }
   if(!result.file || !['shopify','fecify-v1'].includes(result.format)) throw Error('--file and explicit --format shopify|fecify-v1 required')
   if(result.downloadImages && result.attachImageUrls) throw Error('Choose one image mode')
+  if(result.allowFakeIpDns && !result.downloadImages) throw Error('--allow-fake-ip-dns requires --download-images')
   if(result.salesChannel && result.salesChannelId) throw Error('Choose one sales channel selector')
   if(result.commit && !result.salesChannel && !result.salesChannelId) throw Error('Sales channel required for commit')
   if(result.currency && !/^[a-z]{3}$/.test(result.currency)) throw Error('--currency must be a lowercase ISO code')
