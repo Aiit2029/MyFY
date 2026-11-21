@@ -113,3 +113,19 @@
 body { background: var(--myfy-bg); color: var(--myfy-fg); font-family: var(--myfy-font-body, system-ui, sans-serif); }
 h1, h2, h3 { font-family: var(--myfy-font-heading); }
 .bg-white { color: #18181b; }
+
+/* Rich product copy is independent of the gallery/action columns. */
+.product-description { width:100%; min-width:0; max-width:100%; line-height:1.75; overflow-wrap:anywhere; }
+.product-description p, .product-description figure, .product-description blockquote, .product-description dl { margin:1rem 0; }
+.product-description h2, .product-description h3, .product-description h4 { font-weight:600; line-height:1.3; margin:1.5rem 0 .75rem; }
+.product-description h2 { font-size:1.5rem; }
+.product-description h3 { font-size:1.25rem; }
+.product-description ul, .product-description ol { padding-left:1.5rem; margin:1rem 0; }
+.product-description ul { list-style:disc; }
+.product-description ol { list-style:decimal; }
+.product-description img { max-width:100%; height:auto; display:block; }
+.product-description table { display:block; width:max-content; max-width:100%; overflow-x:auto; border-collapse:collapse; }
+.product-description th, .product-description td { padding:.5rem .75rem; border:1px solid #ddd; }
+.product-description blockquote { border-left:3px solid #ddd; padding-left:1rem; }
+.product-description a { text-decoration:underline; }
+.product-description figcaption, .product-description small { color:#555; font-size:.875rem; }

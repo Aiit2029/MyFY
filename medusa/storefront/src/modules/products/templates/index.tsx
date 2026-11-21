@@ -1,3 +1,4 @@
+import { sanitizeDescription, hasDescriptionHtml } from '@lib/util/sanitize-description'
 import React, { Suspense } from "react"
 
 import VariantImageGallery from "@modules/products/components/image-gallery/variant-image-gallery"
@@ -35,7 +36,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           <ProductInfo product={product} />
           <ProductTabs product={product} />
         </div>
-        <div className="block w-full relative">
+        <div className="block w-full min-w-0 relative">
           <VariantImageGallery product={product} />
         </div>
         <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
@@ -43,6 +44,11 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           <ProductActions product={product} region={region} />
         </div>
       </div>
+      <section className="content-container py-8 min-w-0" aria-label="Product description">
+        {hasDescriptionHtml(product.description ?? '') ?
+          <div className="product-description" data-testid="product-description" dangerouslySetInnerHTML={{__html:sanitizeDescription(product.description ?? '')}} /> :
+          <div className="product-description whitespace-pre-line" data-testid="product-description">{product.description}</div>}
+      </section>
       <div
         className="content-container my-16 small:my-32"
         data-testid="related-products-container"

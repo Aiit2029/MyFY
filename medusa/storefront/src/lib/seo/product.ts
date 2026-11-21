@@ -1,12 +1,11 @@
 import type { HttpTypes } from '@medusajs/types'
 
-export function plainText(value: unknown): string {
-  return typeof value === 'string' ? value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim() : ''
-}
+import { descriptionText } from '../util/sanitize-description.ts'
+export const plainText = descriptionText
 export function productCopy(product: Pick<HttpTypes.StoreProduct, 'title' | 'description' | 'metadata'>) {
   return {
     title: plainText(product.metadata?.seo_title) || product.title || 'MyFY Store',
-    description: plainText(product.metadata?.seo_description) || plainText(product.description).slice(0, 160) || 'Explore products from this MyFY shop.',
+    description: plainText(product.metadata?.seo_description,160) || plainText(product.description).slice(0, 160) || 'Explore products from this MyFY shop.',
   }
 }
 export function productImages(product: HttpTypes.StoreProduct) {

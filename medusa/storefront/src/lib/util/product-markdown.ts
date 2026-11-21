@@ -1,3 +1,4 @@
+import { descriptionText } from './sanitize-description.ts'
 import { HttpTypes } from "@medusajs/types"
 import { isVariantInStock } from "./inventory"
 import { convertToLocale } from "./money"
@@ -50,7 +51,7 @@ export const renderProductMarkdown = ({
 
   return `# ${product.title}
 
-${product.description ?? ""}
+${descriptionText(product.description)}
 
 - URL: ${productUrl}
 - Availability: ${variants.some(isVariantInStock) ? "In stock" : "Out of stock"}${policyLines}
