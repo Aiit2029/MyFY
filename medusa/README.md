@@ -221,7 +221,7 @@ Stripe/Adyen starter UI 与依赖已移除，保留 MIT LICENSE 和 storefront R
 
 ### Task 08：隔离预览导入与中性主题
 
-导入器版本为 `1.2.0`。非空 SKU 仍是变体身份；空 SKU 不再阻断，写入 `null`，在同一 handle 内按折叠大小写后的选项值元组匹配，并添加商品级 `missing_sku` 审核标记。重复非空 SKU（文件内或其他数据库 handle）、重复无 SKU 选项、已发布商品仍阻断整批。无选项商品使用既有默认 Title 选项。所有写入仍为 draft、`needs_review`，没有 `--publish`；发布由 reviewer 在隔离预览库使用 Admin API 手动执行。
+导入器版本为 `1.2.1`。非空 SKU 仍是变体身份；空 SKU 不再阻断，写入 `null`，在同一 handle 内按折叠大小写后的选项值元组匹配，并添加商品级 `missing_sku` 审核标记。重复非空 SKU（文件内或其他数据库 handle）、重复无 SKU 选项、已发布商品仍阻断整批。无选项商品使用既有默认 Title 选项。所有写入仍为 draft、`needs_review`，没有 `--publish`；发布由 reviewer 在隔离预览库使用 Admin API 手动执行。
 
 仅合成示例（工作目录 `medusa/server`）：
 
@@ -241,3 +241,10 @@ npm run import:products -- --file /tmp/TEST-products.csv --format shopify --curr
 预览构建选择 `NEXT_PUBLIC_SHOP_THEME=preview-neutral`，名称 Store Preview，使用本地 PREVIEW SVG、系统字体及中性配色；页脚注明非正式商店、USD。主题可选 `home.featuredTitle/featuredSubtitle` 控制首页文案，TEST主题保留TEST文案；首页按创建时间倒序展示最多8件商品。远程图片保留 localhost，并允许 cdn.shopify.com 以及 `MEDUSA_BACKEND_URL` 的非 localhost 主机。
 
 本任务不运行真实导入、不启动数据库/API/Next 服务。实测边界及构建警告见 [Task 08 验证记录](docs/verification/task-08.md)。`.import-reports/` 和 `medusa/server/static/` 均被 Git 忽略，禁止提交真实CSV、图片、报告、数据库和凭据。
+
+
+Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入 `manage_inventory:false`；非空时为 true。仅跟踪库存且 policy 列存在、有明确值时，`continue`/`deny` 分别设置 `allow_backorder:true/false`。缺少 tracker 列不更改库存设置，缺少 policy 列不更改 backorder；不创建库存数量，原数量仍只存 metadata，保留 `inventory_unverified`。fecify-v1 有等价的显式列 `Inventory Police`（1 跟踪、2 不跟踪），跟踪时 `Inventory Police Type` 的 1 允许缺货购买、2/3 不允许；3 不触发自动下架，发布仍须人工处理。fecify 空值/未知值保持原行为，不猜测跟踪状态。版本进入内容哈希，旧导入会重新计划为 update（已发布商品的保护仍然有效）。
+
+`/store` 改为服务端 Store API 列表，支持 `sortBy=relevance|created_at|price_asc|price_desc|title` 和 `page`；无查询的 Relevance 按最新排序。计算价格排序读取所有匹配分页后排序，其他排序由 API 分页。导航搜索链接到 `/search?q=...`，无需搜索索引或额外后端模块，InstantSearch 依赖及专用组件已移除。列表使用显式轻量字段（无 description/原始导入 metadata）；详情、SEO/JSON-LD/Markdown 仍读取完整描述；sitemap 延用已有轻量字段。
+
+图库只显示一张主图，支持可滚动缩略图、前后按钮和键盘左右键，保留变体图片过滤。移动端导航仅保留菜单、logo、购物车，主题链接进入菜单；移动操作区改为正常文档流，避免遮挡图库或正文。描述区标题为 Description，居中最大宽度 760px。首页八件精选下新增 View all products 链接。

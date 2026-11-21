@@ -48,3 +48,27 @@
 真实导出的兼容性、实际远程图片格式/跳转、第三方正文图片、媒体加载、并发下性能、DNS生产网络、File模块URL与本地文件存在性、重新导入后图片ID/排序、隔离库手动发布与店面可见性均未实测。图片上传成功后若商品工作流失败，可能留下未关联文件；报告提示检查先前已提交商品，不做自动破坏性清理。
 
 Reviewer可在此追加通过/失败、计数、错误代码及环境结论，不得追加真实CSV单元格、URL、商品文本、凭据或真实图片。本任务无真实CSV、下载图片、报告、static上传、数据库或.env新增提交；最终检查 `git diff dab1ae7 -- backend/` 为空，忽略路径验证通过。
+
+
+## Pass 2（合成验证，2026-11-21）
+
+### 已写代码
+
+- importer 1.2.1；Shopify 显式 tracker/policy 映射，缺列更新保留原值，不生成库存数量。fecify schema 的 Inventory Police/Inventory Police Type 有明确等价语义，分别处理 1/2 跟踪及 1/2/3 缺货策略；空值保持原行为。
+- Store API 服务端商店列表与搜索；移除 InstantSearch 依赖/客户端/专用组件，无后端搜索模块。最新、标题使用原生分页；价格排序遍历所有轻量分页，避免 100 件截断。
+- 列表显式请求 id/title/handle/thumbnail/created_at/images.url/images.metadata/variants.calculated_price，排除 description 和巨大原始导入 metadata；已核对安装的 Medusa 2.22.7 Store products query-config 允许字段/图片通配关系。详情继续完整字段，sitemap 保持原来的轻量字段。
+- 单主图、缩略图、前后与键盘控制、编号 alt 回退；变体图片过滤保留。移动导航简化，选项可换行，移动操作区置于正常文档流。正文居中 760px，Description 标题；首页 View all products。
+
+### 单元测试与静态检查
+
+- server `npm run test:unit`：49/49；`npm run typecheck`：通过。
+- storefront `npm run test:unit`：30/30；`npm run typecheck`：通过。
+- storefront 修改的 TS/TSX 文件及新增 e2e 的 ESLint：0 errors，2 个既有 product-actions hook warnings（effect 内 setState、依赖数组）。
+- 新增合成用例：Shopify blank/shopify/其他 tracker 与 continue/deny，缺列更新保留、旧哈希更新、fecify 显式策略；列表排序与图库编号 alt。
+- 新增 `e2e/mobile-layout.spec.ts`：TEST 商品的 home/store/product/cart 在 390px 检查 scrollWidth <= clientWidth，并检查商店及 TEST 查询结果。未运行，留给 reviewer 在 TEST DB 执行；不生成截图。
+
+### 集成 / 未验证
+
+未运行 importer、未访问数据库、未执行工作流或完整 e2e；未启动、停止或重启现有服务。此次不执行构建：当前 next.config.js 对 PORT=8002 仍选择 `.next/shop-a`，会与现有 dev 输出目录冲突；未为构建修改配置以免触发 dev 重启。上一轮构建结果不代表此次构建通过。
+
+此节只记录合成测试与实现事实，不保存真实商品文本、HTML、图片或截图；真实导入后的库存语义与 TEST DB 完整 e2e 仍需 reviewer 验收。
