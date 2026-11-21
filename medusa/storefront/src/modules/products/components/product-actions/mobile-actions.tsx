@@ -55,7 +55,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   return (
     <>
       <div
-        className={clx("small:hidden relative w-full min-w-0", {
+        className={clx("small:hidden fixed inset-x-0 bottom-0 z-50 w-full min-w-0", {
           "pointer-events-none": !show,
         })}
       >
