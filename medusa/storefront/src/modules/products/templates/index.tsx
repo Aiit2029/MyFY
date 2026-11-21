@@ -27,24 +27,23 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   }
 
   return (
-    <div className="bg-white text-grey-90">
+    <div className="bg-white text-grey-90 min-w-0">
       <div
-        className="content-container  flex flex-col small:flex-row small:items-start py-6 relative"
+        className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-8 py-6 relative"
         data-testid="product-container"
       >
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-6">
-          <ProductInfo product={product} />
-          <ProductTabs product={product} />
-        </div>
-        <div className="block w-full min-w-0 relative">
+        <div className="w-full min-w-0 relative">
           <VariantImageGallery product={product} />
         </div>
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
+        <div className="flex flex-col min-w-0 w-full gap-y-6">
+          <ProductInfo product={product} />
           <ProductOnboardingCta />
           <ProductActions product={product} region={region} />
+          <ProductTabs product={product} />
         </div>
       </div>
       <section className="content-container py-8 min-w-0" aria-label="Product description">
+        <h2 className="max-w-[760px] mx-auto mb-6 text-2xl">Description</h2>
         {hasDescriptionHtml(product.description ?? '') ?
           <div className="product-description" data-testid="product-description" dangerouslySetInnerHTML={{__html:sanitizeDescription(product.description ?? '')}} /> :
           <div className="product-description whitespace-pre-line" data-testid="product-description">{product.description}</div>}

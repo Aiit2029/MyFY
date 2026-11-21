@@ -24,7 +24,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
   const filteredOptions = (option.values ?? []).map((v) => v.value)
 
   return (
-    <fieldset className="flex flex-col gap-y-3" disabled={disabled}>
+    <fieldset className="min-w-0 flex flex-col gap-y-3" disabled={disabled}>
       <legend className="text-sm mb-3">Select {title}</legend>
       <div
         className="flex flex-wrap justify-between gap-2"
@@ -33,7 +33,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
         {filteredOptions.map((v) => {
           const id = `${name}-${v}`.replace(/[^A-Za-z0-9_-]/g, "-")
           return (
-            <div key={v} className="flex-1">
+            <div key={v} className="flex-1 min-w-0 basis-24">
               <input
                 type="radio"
                 id={id}
@@ -46,7 +46,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
               <label
                 htmlFor={id}
                 className={clx(
-                  "flex items-center justify-center cursor-pointer border-ui-border-base bg-ui-bg-subtle border text-small-regular h-10 rounded-rounded p-2 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-disabled:cursor-not-allowed",
+                  "flex items-center justify-center cursor-pointer border-ui-border-base bg-ui-bg-subtle border text-small-regular min-h-10 h-auto whitespace-normal break-words text-center rounded-rounded p-2 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-disabled:cursor-not-allowed",
                   {
                     "border-ui-border-interactive": v === current,
                     "hover:shadow-elevation-card-rest transition-shadow ease-in-out duration-150":

@@ -115,7 +115,7 @@ h1, h2, h3 { font-family: var(--myfy-font-heading); }
 .bg-white { color: #18181b; }
 
 /* Rich product copy is independent of the gallery/action columns. */
-.product-description { width:100%; min-width:0; max-width:100%; line-height:1.75; overflow-wrap:anywhere; }
+.product-description { width:100%; min-width:0; max-width:760px; margin-inline:auto; line-height:1.75; overflow-wrap:anywhere; }
 .product-description p, .product-description figure, .product-description blockquote, .product-description dl { margin:1rem 0; }
 .product-description h2, .product-description h3, .product-description h4 { font-weight:600; line-height:1.3; margin:1.5rem 0 .75rem; }
 .product-description h2 { font-size:1.5rem; }

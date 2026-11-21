@@ -55,7 +55,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   return (
     <>
       <div
-        className={clx("lg:hidden inset-x-0 bottom-0 fixed z-50", {
+        className={clx("small:hidden relative w-full min-w-0", {
           "pointer-events-none": !show,
         })}
       >
@@ -73,8 +73,8 @@ const MobileActions: React.FC<MobileActionsProps> = ({
             className="bg-white flex flex-col gap-y-3 justify-center items-center text-large-regular p-4 h-full w-full border-t border-gray-200"
             data-testid="mobile-actions"
           >
-            <div className="flex items-center gap-x-2">
-              <span data-testid="mobile-title">{product.title}</span>
+            <div className="flex flex-wrap min-w-0 items-center gap-x-2">
+              <span className="min-w-0 break-words" data-testid="mobile-title">{product.title}</span>
               <span>—</span>
               {selectedPrice ? (
                 <div className="flex items-end gap-x-2 text-ui-fg-base">
@@ -105,11 +105,11 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 type="button"
                 onClick={open}
                 variant="secondary"
-                className="w-full"
+                className="w-full min-w-0 h-auto min-h-10 whitespace-normal"
                 data-testid="mobile-actions-button"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span>
+                  <span className="min-w-0 break-words whitespace-normal">
                     {variant
                       ? Object.values(options).join(" / ")
                       : "Select Options"}
@@ -121,7 +121,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!inStock || !variant}
-                className="w-full"
+                className="w-full min-w-0 h-auto min-h-10 whitespace-normal"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
               >

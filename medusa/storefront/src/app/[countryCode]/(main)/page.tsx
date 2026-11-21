@@ -1,3 +1,4 @@
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { getTheme } from "@themes"
 import { getRegion } from "@lib/data/regions"
 import { listProducts } from "@lib/data/products"
@@ -18,5 +19,6 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
     <div className="grid grid-cols-2 small:grid-cols-3 gap-4 small:gap-8">
       {products.slice(0,8).map(product => <ProductPreview key={product.id} product={product} region={region} />)}
     </div>
+    <LocalizedClientLink href="/store" className="inline-block mt-8 underline">View all products</LocalizedClientLink>
   </section></>
 }

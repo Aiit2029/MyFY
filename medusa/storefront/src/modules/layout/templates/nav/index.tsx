@@ -34,6 +34,8 @@ export default async function Nav() {
                 regions={regions}
                 locales={locales}
                 currentLocale={currentLocale}
+                navLinks={theme.nav}
+                storeName={theme.storeName}
               />
             </div>
           </div>
@@ -51,17 +53,19 @@ export default async function Nav() {
                 height={32}
                 priority
               />
-              <span className="text-sm">{theme.storeName}</span>
+              <span className="hidden small:block text-sm">{theme.storeName}</span>
             </LocalizedClientLink>
           </div>
 
-          <div className="flex items-center gap-x-6 h-full flex-1 basis-0 justify-end">
+          <div className="flex items-center gap-x-3 small:gap-x-6 min-w-0 h-full flex-1 basis-0 justify-end">
+            <div className="hidden small:flex items-center gap-x-4">
             {theme.nav.map((link) => (
               <LocalizedClientLink key={link.href} href={link.href}>
                 {link.label}
               </LocalizedClientLink>
             ))}
-            <Search />
+            {!theme.nav.some(link => link.href === "/search") && <Search />}
+            </div>
             <Suspense
               fallback={
                 <LocalizedClientLink
