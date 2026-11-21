@@ -38,6 +38,7 @@ export default async function importProducts({container,args}:ExecArgs) {
         if(f.downloadImages) {
           const files=container.resolve(Modules.FILE)
           const images=await importImages(entry.product,entry.existing?.metadata?.myfy_import?.image_sources??{}, {
+            allowFakeIpDns:f.allowFakeIpDns,
             upload:input=>files.createFiles({...input,access:'public'}),
             retrieve:async id=>{const file=await files.retrieveFile(id);await files.getAsBuffer(id);return file},
           })
