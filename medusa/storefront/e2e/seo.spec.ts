@@ -13,7 +13,7 @@ test('per-shop sitemap, product SEO and checkout noindex', async ({ page, contex
     expect(xml.includes('test-shop-a-only')).toBe(shop === 'a')
     expect(xml).toContain(origin + '/collections/test-seo-shared')
     expect(xml.includes('test-seo-shop-a')).toBe(shop === 'a')
-    expect(xml).not.toMatch(/test-import-|test-fecify-/)
+    expect(xml).not.toMatch(/test-import-|test-catalog-/)
     await page.screenshot({ path: `${evidence}/sitemap-shop-${shop}.png`, fullPage: true })
   }
   const response = await page.goto(a + '/products/test-shop-a-only')

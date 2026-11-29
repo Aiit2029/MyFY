@@ -11,7 +11,7 @@
 - JSON-LD 为 Product，真实 calculated_price 的币种和主币单位金额字符串；每个有价变体一条 Offer，SKU 在单变体 Product / Offer 上。默认地区之外的 UI 页面仍为默认地区 canonical 获取价格。无价时省略 offers；始终不输出 availability，不推断库存、品牌、condition、配送或退货政策。JSON.stringify 后转义 `<`，防止 `</script>` 注入。
 - cart、checkout、account、order 的布局覆盖全部子页为 noindex,nofollow；robots 同时 disallow 前缀/无前缀路径，声明绝对 Sitemap。禁爬可能阻止爬虫读取 noindex，不将其视为访问控制。
 - 关闭流式 metadata（htmlLimitedBots 匹配全部 UA），使 metadata 的 notFound 在发出响应前解析，实际未知商品/集合路径404；避免普通 Chrome UA 获得软404。
-- Shopify/Fecify SEO 字段映射 + 原始保留，版本1.1.0导致既有草稿首次重导入更新一次，之后稳定 hash；未批量重导入已有草稿。详见 import.md。
+- Shopify/Catalog v1 SEO 字段映射 + 原始保留，版本1.1.0导致既有草稿首次重导入更新一次，之后稳定 hash；未批量重导入已有草稿。详见 import.md。
 
 ## 单元测试
 
@@ -24,7 +24,7 @@ npm --prefix medusa/storefront run test:unit
 npm --prefix medusa/storefront run typecheck
 ```
 
-实际结果：server **31 pass / 0 fail**（包含 Shopify/Fecify SEO 映射、空值和原文保留）；storefront **5 pass / 0 fail**（copy fallback/override、价格有/无/零/币种与无库存推断、script 闭合转义、跨店 redirect、237件分页和提前空页）。两侧 typecheck 退出0；加入集合 seed 后 server typecheck 再次通过，最终 e2e 前 storefront typecheck 再次通过。
+实际结果：server **31 pass / 0 fail**（包含 Shopify/Catalog v1 SEO 映射、空值和原文保留）；storefront **5 pass / 0 fail**（copy fallback/override、价格有/无/零/币种与无库存推断、script 闭合转义、跨店 redirect、237件分页和提前空页）。两侧 typecheck 退出0；加入集合 seed 后 server typecheck 再次通过，最终 e2e 前 storefront typecheck 再次通过。
 
 保留 Node `MODULE_TYPELESS_PACKAGE_JSON` 提示（Node 内置 TS type stripping 将纯工具文件重解析为 ESM），未为隐藏提示改变现有 CommonJS 配置。未运行 production build，也未并行重型构建。
 
@@ -76,7 +76,7 @@ Shop B: sitemap 3 absolute URLs; no drafts; robots/private noindex; 404s; canoni
 Shop A-only redirect and collection/product canonical redirect: 301 OK; Shop B hidden product: 404 OK
 ```
 
-脚本逐项与实时 Store API USD region 的每个变体 SKU/金额/币种比较，非硬编码价格猜测。A 包含 test-shop-a-only/test-shared，两店均不含任何 test-import-/test-fecify- 草稿。共享集合两店200且 canonical/OG 正确，A 集合在 B 为404。未知无前缀路径、未知前缀/无前缀商品/集合、`.well-known/test-missing` 为404。cart/account/account-orders/checkout/order-confirmed/order-transfer-accept 均有 noindex,nofollow；空购物车 checkout 返回404是 starter 原行为，有购物车 checkout 由 Chrome 正向验证。商品/集合无 noindex。
+脚本逐项与实时 Store API USD region 的每个变体 SKU/金额/币种比较，非硬编码价格猜测。A 包含 test-shop-a-only/test-shared，两店均不含任何 test-import-/test-catalog- 草稿。共享集合两店200且 canonical/OG 正确，A 集合在 B 为404。未知无前缀路径、未知前缀/无前缀商品/集合、`.well-known/test-missing` 为404。cart/account/account-orders/checkout/order-confirmed/order-transfer-accept 均有 noindex,nofollow；空购物车 checkout 返回404是 starter 原行为，有购物车 checkout 由 Chrome 正向验证。商品/集合无 noindex。
 
 初次 curl 实测摘录：
 

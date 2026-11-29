@@ -21,7 +21,7 @@ def no_network(monkeypatch):
     create_connection, getaddrinfo = socket.create_connection, socket.getaddrinfo
     mysql = engine.dialect.name == "mysql"
     if mysql:
-        assert engine.url.database.startswith("fecify_test_")
+        assert engine.url.database.startswith("myfy_test_")
     allowed = (engine.url.host, engine.url.port or 3306) if mysql else None
 
     def guarded_connect(address, *args, **kwargs):

@@ -267,7 +267,7 @@ def test_cli_snapshot_and_dry_run_are_isolated(ledger, monkeypatch, tmp_path, ca
         from app.models import Shop
 
         # Never migrate the shared financial fixture: earlier tests intentionally corrupt it.
-        name = "fecify_test_recon_cli_" + uuid4().hex
+        name = "myfy_test_recon_cli_" + uuid4().hex
         admin = create_engine(url.set(database=None))
         with admin.connect() as connection:
             connection.exec_driver_sql(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4")

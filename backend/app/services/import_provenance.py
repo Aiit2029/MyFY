@@ -18,7 +18,7 @@ def capture_source_snapshots(content: bytes, source_format: str) -> dict:
     """Retain source-only fields for later semantic mapping without activating them."""
     if not isinstance(content, bytes) or len(content) > MAX_BYTES:
         raise ValueError("Invalid provenance source size")
-    if source_format not in ("shopify", "fecify-v1"):
+    if source_format not in ("shopify", "catalog-v1"):
         raise ValueError("Unsupported provenance format")
     text = content.decode("utf-8-sig", errors="strict")
     if _quote_error(text) is not None:
@@ -29,13 +29,13 @@ def capture_source_snapshots(content: bytes, source_format: str) -> dict:
         raise ValueError("Invalid provenance headers")
     explanation = None
     first_row = 2
-    if source_format == "fecify-v1":
-        from app.services.catalog_csv import FECIFY_EXPLANATION, FECIFY_HEADERS
+    if source_format == "catalog-v1":
+        from app.services.catalog_csv import CATALOG_V1_EXPLANATION, CATALOG_V1_HEADERS
 
-        if tuple(headers) != FECIFY_HEADERS:
-            raise ValueError("Invalid provenance Fecify headers")
+        if tuple(headers) != CATALOG_V1_HEADERS:
+            raise ValueError("Invalid provenance MyFY headers")
         explanation = next(reader, [])
-        if tuple(explanation) != FECIFY_EXPLANATION:
+        if tuple(explanation) != CATALOG_V1_EXPLANATION:
             raise ValueError("Invalid provenance explanation row")
         first_row = 3
     handle_column = headers.index("Handle")
@@ -51,14 +51,14 @@ def capture_source_snapshots(content: bytes, source_format: str) -> dict:
                 raise ValueError("Too many provenance rows")
             row = first_row + count - 1
             check_cells = cells
-            if source_format == "fecify-v1" and len(cells) == 40 and cells[-1] == "":
+            if source_format == "catalog-v1" and len(cells) == 40 and cells[-1] == "":
                 populated = {headers[i] for i, v in enumerate(cells[:39]) if v.strip()}
                 if populated == {"id", "Handle", "Image Src", "Image Position"}:
                     check_cells = cells[:-1]
             if len(check_cells) != len(headers):
                 raise ValueError("Invalid provenance row width")
             handle = check_cells[handle_column].strip()
-            if source_format == "fecify-v1":
+            if source_format == "catalog-v1":
                 ident = check_cells[0].strip()
                 if not handle:
                     handle = known_ids.get(ident, "") if ident else ""

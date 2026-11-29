@@ -1,4 +1,4 @@
-"""Explicit catalog formats and offline Fecify batching; no database/network I/O."""
+"""Explicit catalog formats and offline MyFY batching; no database/network I/O."""
 
 import argparse
 import csv
@@ -18,7 +18,7 @@ from app.services.shopify_csv import (
     parse_shopify_csv,
 )
 
-FECIFY_HEADERS = (
+CATALOG_V1_HEADERS = (
     "id",
     "Handle",
     "Spu",
@@ -59,7 +59,7 @@ FECIFY_HEADERS = (
     "Variant Note",
     "Tags",
 )
-FECIFY_EXPLANATION = (
+CATALOG_V1_EXPLANATION = (
     "产品id",
     "产品Url Handle",
     "Spu",
@@ -132,7 +132,7 @@ def _result(content):
     return {"products": [], "errors": [], "warnings": [], "row_count": 0, "digest": hashlib.sha256(content).hexdigest()}
 
 
-def _read_fecify(content, result, max_bytes, max_rows):
+def _read_myfy(content, result, max_bytes, max_rows):
     if len(content) > max_bytes:
         result["errors"].append(_issue(0, "file", f"File exceeds {max_bytes} bytes."))
         return []
@@ -148,15 +148,15 @@ def _read_fecify(content, result, max_bytes, max_rows):
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     records = []
     try:
-        if tuple(next(reader, ())) != FECIFY_HEADERS:
-            result["errors"].append(_issue(1, "headers", "fecify-v1 requires the exact ordered 39-column signature."))
+        if tuple(next(reader, ())) != CATALOG_V1_HEADERS:
+            result["errors"].append(_issue(1, "headers", "catalog-v1 requires the exact ordered 39-column signature."))
             return []
-        if tuple(next(reader, ())) != FECIFY_EXPLANATION:
+        if tuple(next(reader, ())) != CATALOG_V1_EXPLANATION:
             result["errors"].append(
-                _issue(2, "headers", "fecify-v1 requires the exact explanatory row; no heuristic skipping.")
+                _issue(2, "headers", "catalog-v1 requires the exact explanatory row; no heuristic skipping.")
             )
             return []
-        result["warnings"].append(_issue(2, "headers", "Exact Fecify explanatory row skipped; not a product."))
+        result["warnings"].append(_issue(2, "headers", "Exact MyFY explanatory row skipped; not a product."))
         ids, handle_ids = {}, {}
         for cells in reader:
             if not cells:
@@ -168,18 +168,18 @@ def _read_fecify(content, result, max_bytes, max_rows):
                 break
             original = list(cells)
             if len(cells) == 40 and cells[-1] == "":
-                populated = {FECIFY_HEADERS[i] for i, value in enumerate(cells[:39]) if value.strip()}
+                populated = {CATALOG_V1_HEADERS[i] for i, value in enumerate(cells[:39]) if value.strip()}
                 if populated <= IMAGE_ONLY_FIELDS and {"id", "Handle", "Image Src", "Image Position"} <= populated:
                     cells = cells[:-1]
                     result["warnings"].append(
-                        _issue(row, "csv", "Known Fecify image-only extra trailing empty cell removed.")
+                        _issue(row, "csv", "Known MyFY image-only extra trailing empty cell removed.")
                     )
             if len(cells) != 39:
                 result["errors"].append(
                     _issue(row, "csv", "Unbalanced row; only the exact 40-cell image-row exception is accepted.")
                 )
                 continue
-            data = dict(zip(FECIFY_HEADERS, cells, strict=True))
+            data = dict(zip(CATALOG_V1_HEADERS, cells, strict=True))
             ident, handle = data["id"].strip(), data["Handle"].strip()
             if ident and not re.fullmatch(r"[0-9]{1,20}", ident):
                 result["errors"].append(
@@ -227,10 +227,10 @@ def parse_catalog_csv(content: bytes, source_format: str) -> dict:
     if source_format == "shopify":
         return parse_shopify_csv(content)
     result = _result(content)
-    if source_format != "fecify-v1":
-        result["errors"].append(_issue(0, "source_format", "Choose shopify or fecify-v1 explicitly."))
+    if source_format != "catalog-v1":
+        result["errors"].append(_issue(0, "source_format", "Choose shopify or catalog-v1 explicitly."))
         return result
-    records = _read_fecify(content, result, MAX_BYTES, MAX_ROWS)
+    records = _read_myfy(content, result, MAX_BYTES, MAX_ROWS)
     if result["errors"]:
         return result
     bridge, statuses, types, first_rows = [], {}, {}, {}
@@ -244,13 +244,13 @@ def parse_catalog_csv(content: bytes, source_format: str) -> dict:
                 converted[target] = value
             elif value.strip() and field not in {"Status", "Variant Type", "Variant Weight"}:
                 result["warnings"].append(
-                    _issue(row, field, "Fecify field is not represented in the common product model; not imported.")
+                    _issue(row, field, "MyFY field is not represented in the common product model; not imported.")
                 )
         status, variant_type = data["Status"].strip(), data["Variant Type"].strip()
         for value, field, registry in ((status, "Status", statuses), (variant_type, "Variant Type", types)):
             if value:
                 if value not in {"1", "2"}:
-                    result["errors"].append(_issue(row, field, "fecify-v1 expects source enum 1 or 2."))
+                    result["errors"].append(_issue(row, field, "catalog-v1 expects source enum 1 or 2."))
                 if handle in registry and registry[handle] != value:
                     result["errors"].append(_issue(row, field, "Conflicting product-level source enum."))
                 registry[handle] = value
@@ -322,16 +322,16 @@ def parse_catalog_csv(content: bytes, source_format: str) -> dict:
     return result
 
 
-def prepare_fecify_batches(content: bytes) -> dict:
+def prepare_catalog_batches(content: bytes) -> dict:
     """Pure offline splitter: bytes per batch plus original-row diagnostics.
 
     Structural ambiguity prevents splitting. Semantic errors do not alter data:
     review batches may be emitted, but can_import=False and errors remain global.
     """
     result = _result(content)
-    records = _read_fecify(content, result, SOURCE_MAX_BYTES, SOURCE_MAX_ROWS)
+    records = _read_myfy(content, result, SOURCE_MAX_BYTES, SOURCE_MAX_ROWS)
     report = {
-        "source_format": "fecify-v1",
+        "source_format": "catalog-v1",
         "digest": result["digest"],
         "row_count": result["row_count"],
         "product_count": 0,
@@ -362,7 +362,7 @@ def prepare_fecify_batches(content: bytes) -> dict:
     batches, current, count = [], [], 0
     for group in groups.values():
         trial = current + group
-        serialized = _csv_bytes(FECIFY_HEADERS, [FECIFY_EXPLANATION] + [r[2] for r in trial])
+        serialized = _csv_bytes(CATALOG_V1_HEADERS, [CATALOG_V1_EXPLANATION] + [r[2] for r in trial])
         if current and (count == MAX_PRODUCTS or len(trial) > MAX_ROWS or len(serialized) > MAX_BYTES):
             batches.append(current)
             current, count = [], 0
@@ -370,7 +370,7 @@ def prepare_fecify_batches(content: bytes) -> dict:
         count += 1
         if (
             len(current) > MAX_ROWS
-            or len(_csv_bytes(FECIFY_HEADERS, [FECIFY_EXPLANATION] + [r[2] for r in current])) > MAX_BYTES
+            or len(_csv_bytes(CATALOG_V1_HEADERS, [CATALOG_V1_EXPLANATION] + [r[2] for r in current])) > MAX_BYTES
         ):
             report["errors"].append(
                 _issue(group[0][0], "file", "One product cannot fit upload bounds; product group cannot be split.")
@@ -379,8 +379,8 @@ def prepare_fecify_batches(content: bytes) -> dict:
     if current:
         batches.append(current)
     for index, batch in enumerate(batches, 1):
-        payload = _csv_bytes(FECIFY_HEADERS, [FECIFY_EXPLANATION] + [r[2] for r in batch])
-        parsed = parse_catalog_csv(payload, "fecify-v1")
+        payload = _csv_bytes(CATALOG_V1_HEADERS, [CATALOG_V1_EXPLANATION] + [r[2] for r in batch])
+        parsed = parse_catalog_csv(payload, "catalog-v1")
         source_rows = [r[0] for r in batch]
         diagnostics = {}
         for key in ("errors", "warnings"):
@@ -413,7 +413,7 @@ def prepare_fecify_batches(content: bytes) -> dict:
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Offline Fecify CSV review batches; never imports into a database.")
+    parser = argparse.ArgumentParser(description="Offline MyFY CSV review batches; never imports into a database.")
     parser.add_argument("source", type=Path)
     parser.add_argument("--output", required=True, type=Path, help="New directory; must not exist")
     args = parser.parse_args(argv)
@@ -421,10 +421,10 @@ def main(argv=None):
         content = source.read(SOURCE_MAX_BYTES + 1)
     if len(content) > SOURCE_MAX_BYTES:
         parser.error("Source exceeds 4MiB; source was not fully read and no output was written")
-    report = prepare_fecify_batches(content)
+    report = prepare_catalog_batches(content)
     args.output.mkdir(parents=True, exist_ok=False)
     for batch in report["batches"]:
-        name = f"fecify-review-batch-{batch['index']:03d}.csv"
+        name = f"catalog-review-batch-{batch['index']:03d}.csv"
         with (args.output / name).open("xb") as target:
             target.write(batch.pop("content"))
         batch["file"] = name

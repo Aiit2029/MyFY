@@ -3,7 +3,7 @@
 import hashlib
 
 import pytest
-from test_catalog_csv import FECIFY_HEADERS, export, row
+from test_catalog_csv import CATALOG_V1_HEADERS, export, row
 from test_shopify_csv import BASE
 from test_shopify_csv import export as shopify_export
 
@@ -42,29 +42,29 @@ def test_noncontiguous_rows_keep_lineage_and_original_whitespace():
     assert result[BASE["Handle"]]["rows"][0]["cells"][1] == "  Original  "
 
 
-def test_fecify_exact_extra_cell_and_explanation_preserved():
+def test_catalog_v1_exact_extra_cell_and_explanation_preserved():
     first = row()
-    second = row(**{key: "" for key in FECIFY_HEADERS})
+    second = row(**{key: "" for key in CATALOG_V1_HEADERS})
     for key, value in {
         "id": "10",
         "Handle": "shirt",
         "Image Src": "https://cdn.shopify.com/a.png",
         "Image Position": "1",
     }.items():
-        second[FECIFY_HEADERS.index(key)] = value
+        second[CATALOG_V1_HEADERS.index(key)] = value
     second.append("")
     content = export(first, second)
-    result = capture_source_snapshots(content, "fecify-v1")["shirt"]
+    result = capture_source_snapshots(content, "catalog-v1")["shirt"]
     assert result["rows"] == [{"row": 3, "cells": first}, {"row": 4, "cells": second}]
     assert len(result["explanation_row"]) == 39 and len(result["rows"][1]["cells"]) == 40
 
 
-def test_fecify_known_id_continuation_keeps_blank_handle_in_source():
-    continuation = row(**{key: "" for key in FECIFY_HEADERS})
+def test_catalog_v1_known_id_continuation_keeps_blank_handle_in_source():
+    continuation = row(**{key: "" for key in CATALOG_V1_HEADERS})
     continuation[0] = "10"
-    continuation[FECIFY_HEADERS.index("Image Src")] = "https://cdn.shopify.com/a.png"
+    continuation[CATALOG_V1_HEADERS.index("Image Src")] = "https://cdn.shopify.com/a.png"
     content = export(row(), continuation)
-    result = capture_source_snapshots(content, "fecify-v1")["shirt"]
+    result = capture_source_snapshots(content, "catalog-v1")["shirt"]
     assert result["rows"][1]["cells"][1] == ""
 
 
@@ -78,7 +78,7 @@ def test_fecify_known_id_continuation_keeps_blank_handle_in_source():
         (b"Handle,Title\n,x\n", "shopify"),
         (b"Handle,Title\nA,x\n", "shopify"),
         (b'Handle,Title\na,"unclosed', "shopify"),
-        (b"Handle,Title\na,b\n", "fecify-v1"),
+        (b"Handle,Title\na,b\n", "catalog-v1"),
         (b"x" * (MAX_BYTES + 1), "shopify"),
     ],
 )

@@ -127,7 +127,7 @@ def test_fresh_mysql_creation_and_repeat(isolated_database):
 
     if base.dialect.name != "mysql":
         pytest.skip("Isolated MySQL mode required")
-    name = "fecify_test_publish_" + uuid4().hex
+    name = "myfy_test_publish_" + uuid4().hex
     admin = create_engine(base.url.set(database=None))
     with admin.connect() as conn:
         conn.exec_driver_sql(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4")

@@ -1,4 +1,4 @@
-# Fecify Backend
+# MyFY Backend
 
 单租户多站 SaaS 后端骨架（FastAPI + SQLAlchemy + MySQL 8.0）。
 
@@ -57,7 +57,7 @@ app/
 
 ```powershell
 # 1. 建库
-mysql -u root -proot -e "CREATE DATABASE IF NOT EXISTS fecify CHARACTER SET utf8mb4;"
+mysql -u root -proot -e "CREATE DATABASE IF NOT EXISTS myfy CHARACTER SET utf8mb4;"
 
 # 2. 装依赖（含 dev 测试依赖）
 uv sync --extra dev
@@ -86,18 +86,18 @@ uv run python -m pytest -q
 
 ## 安全测试
 
-`tests/conftest.py` 在导入应用之前覆盖 DATABASE_URL：默认每次使用唯一临时 SQLite 文件和临时上传目录，检查目标后建表/seed，结束只清理自己创建的临时目录，不访问原 fecify。旧测试原先直接共享 .env 库，现已隔离。不要绕过 conftest 单独执行测试文件。
+`tests/conftest.py` 在导入应用之前覆盖 DATABASE_URL：默认每次使用唯一临时 SQLite 文件和临时上传目录，检查目标后建表/seed，结束只清理自己创建的临时目录，不访问原 myfy。旧测试原先直接共享 .env 库，现已隔离。不要绕过 conftest 单独执行测试文件。
 
 ```powershell
 .venv/Scripts/python.exe -m pytest -q
-# MySQL真实行锁测试：仅 CREATE 唯一 fecify_test_<uuid>，绝不 DROP；测试库保留供人工检查。
-$env:FECIFY_TEST_MYSQL='1'
+# MySQL真实行锁测试：仅 CREATE 唯一 myfy_test_<uuid>，绝不 DROP；测试库保留供人工检查。
+$env:MYFY_TEST_MYSQL='1'
 .venv/Scripts/python.exe -m pytest -q -s
-Remove-Item Env:FECIFY_TEST_MYSQL
+Remove-Item Env:MYFY_TEST_MYSQL
 .venv/Scripts/python.exe -m ruff check app tests
 ```
 
-MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE 失败即停止，不回退到 fecify。使用仅限测试实例的账号；测试覆盖签名、额度占用/释放、终态重复冲突、跨店/未登录、40并发序列分配、MySQL同订单并发退款与重复成功。SQLite会明确skip真实行锁测试。
+MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE 失败即停止，不回退到 myfy。使用仅限测试实例的账号；测试覆盖签名、额度占用/释放、终态重复冲突、跨店/未登录、40并发序列分配、MySQL同订单并发退款与重复成功。SQLite会明确skip真实行锁测试。
 
 ### 主审补充保护
 
@@ -108,10 +108,10 @@ MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE �
 ### 本次验证记录
 
 - 主审补丁后 SQLite 全套：`43 passed, 1 skipped, 1 warning in 12.76s`；skip 是 MySQL 行锁测试。
-- 主审补丁后 MySQL 全套：`44 passed, 1 warning in 13.63s`；保留隔离测试库 `fecify_test_37890d1b424242e7bae302eda43353cc`。子agent此前测试库 `fecify_test_51217fc6796945be9ba0ff09e3e3ef5f` 及首次UUID库亦保留，未执行任何 DROP。
+- 主审补丁后 MySQL 全套：`44 passed, 1 warning in 13.63s`；保留隔离测试库 `myfy_test_37890d1b424242e7bae302eda43353cc`。子agent此前测试库 `myfy_test_51217fc6796945be9ba0ff09e3e3ef5f` 及首次UUID库亦保留，未执行任何 DROP。
 - `ruff check app tests/conftest.py tests/test_order.py tests/test_refund_safety.py tests/test_legacy_refund_guard.py`：All checks passed。
 - `ruff check app tests`：仍有既存 `tests/test_extended.py:26` F841（unused cid）1项，未扩大范围修改。
-- warning 为 Starlette TestClient 对 httpx 的弃用提示；未改依赖。未启动服务、未提交/推送、未对现有 fecify 执行迁移或数据操作。
+- warning 为 Starlette TestClient 对 httpx 的弃用提示；未改依赖。未启动服务、未提交/推送、未对现有 myfy 执行迁移或数据操作。
 
 ## 只读检查、版本迁移与旧退款对账（2026-11-15）
 
@@ -127,18 +127,18 @@ MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE �
 
 - SQLite 全套：`89 passed, 4 skipped, 1 warning in 18.40s`；MySQL 全套：`93 passed, 1 warning in 20.98s`（2026-11-15）。
 - 覆盖只读检查、受支持结构迁移/重复执行/中断续跑模拟、明确旧 processing 结果、冲突/同计划并发、损坏凭证拒绝、CLI真实提交、解冻后正常退款接口。
-- 最终MySQL测试主库：`fecify_test_8924201a90ec4b43807675c79e1acc2f`；另建迁移/CLI UUID测试库均保留，无DROP；未连接现有业务库。
+- 最终MySQL测试主库：`myfy_test_8924201a90ec4b43807675c79e1acc2f`；另建迁移/CLI UUID测试库均保留，无DROP；未连接现有业务库。
 - 应用及全部本次相关测试 Ruff 通过；全量 Ruff 仍仅既存 `tests/test_extended.py:26` F841。warning 仍是 Starlette/httpx 弃用。
 - 真实MySQL故障崩溃恢复与多个迁移进程抢锁未验证；早期DDL完整升级、实际业务对账/上线未执行。
 
 ## 商品批量导入与店铺权限（2026-11-15）
 
-- 已实现CSV预检/确认创建接口、Shopify传统英文格式及测试站fecify-v1显式适配，详见 [SHOPIFY_IMPORT.md](SHOPIFY_IMPORT.md) 和 [CATALOG_IMPORT.md](CATALOG_IMPORT.md)。后续已补充 `/admin/import` 同源工作台（见下节），但未部署/启动业务服务器，不代表线上站点已更新。
+- 已实现CSV预检/确认创建接口、Shopify传统英文格式及测试站catalog-v1显式适配，详见 [SHOPIFY_IMPORT.md](SHOPIFY_IMPORT.md) 和 [CATALOG_IMPORT.md](CATALOG_IMPORT.md)。后续已补充 `/admin/import` 同源工作台（见下节），但未部署/启动业务服务器，不代表线上站点已更新。
 - 只创建草稿，支持多规格/SKU/价格/汇总库存/安全描述；需声明来源币种与目标一致。整批失败回滚，同来源原文件重复不新增；来源handle和SKU冲突拒绝，不覆盖已有商品。图片仅来源URL元数据，无下载/媒体关联。
 - 现库须另审阅独立导入表迁移：`python -m app.db.product_import_migration --db-url-env MYFY_IMPORT_DB_URL`（只读检查）；提交额外需`--apply --ack-maintenance --expect-database <database>`。只增建2表并校验字段/FK/复合PK/LONGTEXT/InnoDB，不修改财务迁移版本、不迁移旧unsigned结构。API不自动建表。
 - 全后台现有shop入口统一严格授权；空/畸形scope拒绝。商品/菜单/评论等子对象限定shop，混合批删除预验证；图片上传分组白名单、固定MIME后缀、限长读取、独占文件创建。账号停用/删除和token-owner不匹配立即拒绝；7项全局目录仍仅鉴权。不是完整生产安全认证，图片内容嗅探/基础设施上传限额/实时角色撤销仍待补。
 - 用户Shopify样本：11商品/240变体/441数据行，0解析错误/1447警告；隔离SQLite和MySQL已创建草稿并验证重试。USD仅测试假设，真实导入币种仍待确认。测试站样本707商品分4批，但重复SKU、超长SKU、负库存、handle限制仍阻断，不自动修正。
-- 最终全套SQLite：`761 passed, 6 skipped, 1 warning in 32.37s`；MySQL（含真实Shopify文件opt-in）：`767 passed, 1 warning in 37.51s`。主库`fecify_test_192bbe087c3940fdabfd8f1ecf2816dc`保留未DROP；其他专用UUID测试库亦保留。现有业务库、原始CSV均未修改。
+- 最终全套SQLite：`761 passed, 6 skipped, 1 warning in 32.37s`；MySQL（含真实Shopify文件opt-in）：`767 passed, 1 warning in 37.51s`。主库`myfy_test_192bbe087c3940fdabfd8f1ecf2816dc`保留未DROP；其他专用UUID测试库亦保留。现有业务库、原始CSV均未修改。
 - 全量Ruff仅既存test_extended.py:26 F841；其余代码与测试通过。仍一条既存Starlette/httpx弃用警告。
 
 ## 导入工作台与受控图片迁移（2026-11-15 晚间）
@@ -149,7 +149,7 @@ MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE �
 - 图片迁移是独立的preview/commit：默认关闭，启用后仍需精确域名白名单、店铺权限和逐批确认。每批最多8个唯一URL，DNS全结果过滤与数值IP绑定、TLS验证、无代理/跳转、下载大小/期限限制，JPEG/PNG/WebP验证后重新编码；不会直接信任CSV中的URL。
 - 下载前后校验商品/规格/来源/图片关联；下载阶段不持有DB锁。成功事务建立媒体与商品/变体关联，记录回执以防重复；人工图片、数据/文件漂移拒绝覆盖。文件/DB不保证跨系统原子提交，COMMIT异常及崩溃后的遗留文件需人工对账。
 - 独立增建图片迁移记录表工具：`python -m app.db.image_migration_schema --db-url-env MYFY_IMAGE_DB_URL`；写入还需`--apply --ack-maintenance --expect-database <database>`。本轮没有对现有业务库执行。
-- 最终全套SQLite（含实际Shopify文件只读验证）：`1032 passed, 8 skipped, 1 warning in 39.29s`；MySQL：`1040 passed, 1 warning in 43.14s`，主隔离库 `fecify_test_ac327a67e7304f1e9c6f5a5d3e90a9dc` 保留未DROP。
+- 最终全套SQLite（含实际Shopify文件只读验证）：`1032 passed, 8 skipped, 1 warning in 39.29s`；MySQL：`1040 passed, 1 warning in 43.14s`，主隔离库 `myfy_test_ac327a67e7304f1e9c6f5a5d3e90a9dc` 保留未DROP。
 - 真实Chrome验证实际静态页面+拦截模拟API，覆盖确认/竞态/错误/XSS/凭证/五种宽度；后端另经隔离集成测试。所有图片网络测试为模拟，没有下载用户CSV远程图片。未启动/部署业务服务器；不是线上迁移成功声明。
 - 本轮应用/测试Ruff通过，完整Ruff仍只有既存 `tests/test_extended.py:26 F841`；diff检查通过，仍有CRLF提醒及Starlette/httpx弃用警告。新增Pillow12.3.0只安装于项目虚拟环境并记录锁文件。
 
@@ -161,7 +161,7 @@ MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE �
 - CSV币种仍无法证明；声明币种只核对目标设置，不自动换汇。库存保留汇总数值而非已核验可售库存，税/配送/履约等未实现语义不启用。
 - 后端通用save禁止导入来源商品设status=1（409），包括旧来源或伪造policy；接受警告不能解除发布隔离。当时未实现的发布就绪流程已在后续增量加入独立目录核验API（见下节），仍不表示商品已可结账销售。
 - 旧回执缺策略、损坏或策略/摘要不同，预检can_commit=false并给出replay_blocked_reason；提交拒绝，不自动重导或伪造历史验收。相同新策略的原文件重试保持幂等。
-- 当前SQLite全套含真实附件：`1157 passed, 8 skipped, 1 warning in 41.45s`；新UUID MySQL：`1165 passed, 1 warning in 42.99s`，主库`fecify_test_647c4e517a3e4938a8ad3b8cab7e1c4e`保留未DROP。
+- 当前SQLite全套含真实附件：`1157 passed, 8 skipped, 1 warning in 41.45s`；新UUID MySQL：`1165 passed, 1 warning in 42.99s`，主库`myfy_test_647c4e517a3e4938a8ad3b8cab7e1c4e`保留未DROP。
 - 实际附件断言已核对全部441条原始数据行/表头、逐变体SKU/价格/qty、策略落库及上架拒绝。真实Chrome→临时FastAPI→新SQLite亦通过：11草稿/240变体/11份策略来源记录，重试不增长；原件hash未变，图片关闭、媒体0，测试服务已停止。
 - 模拟API浏览器回归另覆盖缺policy/策略硬阻断/旧回执禁用确认。应用和相关测试Ruff通过；全量仍仅历史`tests/test_extended.py:26 F841`，Starlette/httpx警告保留。
 - 未访问或修改现有业务库、未下载真实图片、未部署、未commit/push。旧章节数字仅历史记录，本节对应当前代码验证。
@@ -175,7 +175,7 @@ MySQL模式从 DB_* 读取连接凭据，不选择现有库；CREATE DATABASE �
 - 已发布导入商品禁止普通save原地修改或直接下架；店内有已发布导入商品时阻止店铺/系统规则修改。先审计withdraw，再编辑，再创建新审核。图片迁移也不能改已发布商品。
 - 受支持的商品/导入/图片/配置写入递增店铺epoch，修改后恢复原值仍使旧审核失效；行锁与当前读取防止MySQL旧快照绕过。普通save新增规格时禁止店内重复SKU；既有追加语义未改为完整upsert。
 - 显式增建epoch/review/event三表的工具默认只读，apply要求准确目标和停写确认；审核/事件ORM修改删除拒绝，发布review_id数据库唯一。没有现库迁移或角色授权操作。
-- 最终完整SQLite含原Shopify附件导入回归：`1274 passed, 13 skipped, 1 warning in 54.34s`；全新隔离MySQL：`1287 passed, 1 warning in 66.79s`。主库`fecify_test_015ba5a126a94b91a7facc74a5d629b0`及专用UUID迁移库保留，无DROP现库。
+- 最终完整SQLite含原Shopify附件导入回归：`1274 passed, 13 skipped, 1 warning in 54.34s`；全新隔离MySQL：`1287 passed, 1 warning in 66.79s`。主库`myfy_test_015ba5a126a94b91a7facc74a5d629b0`及专用UUID迁移库保留，无DROP现库。
 - MySQL覆盖同审核并发只1事件、不同审核只1次发布、旧读不能改已发布商品、配置写入保留并发更新。迁移含缺表创建/重复保留/模拟中断恢复；真实MySQL进程崩溃和迁移锁竞争未验证。没有发布UI/浏览器验收，不沿用旧导入页面测试作发布证明。
 - 应用及发布相关测试Ruff通过，完整Ruff仅既存`tests/test_extended.py:26 F841`；diff检查通过（CRLF提醒），pytest仍一条Starlette/httpx弃用警告。未commit/push/deploy，未下载真实图片。
 

@@ -1,4 +1,4 @@
-export type Format = 'shopify' | 'fecify-v1'
+export type Format = 'shopify' | 'catalog-v1'
 export interface Issue { row: number; column: string; code: string; message: string }
 export interface Variant {
   sku: string; barcode: string; title: string; optionValues: Record<string, string>

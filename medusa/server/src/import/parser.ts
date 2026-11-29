@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { FECIFY_HEADERS, FECIFY_EXPLANATION } from './fecify-schema'
+import { CATALOG_V1_HEADERS, CATALOG_V1_EXPLANATION } from './catalog-schema'
 import { Format, Parsed, Product } from './model'
 export const LIMITS = { bytes: 4 * 1024 * 1024, rows: 10000, products: 1000, variants: 100, columns: 256, text: 60000, description: 256 * 1024 }
 const options = [1, 2, 3].flatMap(i => [`Option${i} Name`, `Option${i} Value`])
@@ -53,10 +53,10 @@ function parse(buf: Buffer, format: Format): Parsed {
   if (buf.length > LIMITS.bytes) { issue(0, 'file', 'byte_limit'); return r }
   let rows: string[][]
   try { rows = records(new TextDecoder('utf-8', { fatal: true }).decode(buf)) } catch (e) { issue(typeof e === 'number' ? e : 0, 'file', typeof e === 'number' ? 'csv_quoting' : 'encoding'); return r }
-  const headers = rows.shift() ?? []; const fec = format === 'fecify-v1'
+  const headers = rows.shift() ?? []; const fec = format === 'catalog-v1'
   if (fec) {
-    if (JSON.stringify(headers) !== JSON.stringify(FECIFY_HEADERS)) issue(1, 'headers', 'fecify_header')
-    if (JSON.stringify(rows.shift()) !== JSON.stringify(FECIFY_EXPLANATION)) issue(2, 'headers', 'fecify_explanation')
+    if (JSON.stringify(headers) !== JSON.stringify(CATALOG_V1_HEADERS)) issue(1, 'headers', 'catalog_v1_header')
+    if (JSON.stringify(rows.shift()) !== JSON.stringify(CATALOG_V1_EXPLANATION)) issue(2, 'headers', 'catalog_v1_explanation')
   } else {
     if (headers.length > LIMITS.columns) issue(1, 'headers', 'column_limit')
     const seen = new Set<string>()
@@ -72,7 +72,7 @@ function parse(buf: Buffer, format: Format): Parsed {
   for (let i = 0; i < rows.length; i++) {
     const row = i + (fec ? 3 : 2); let cells = rows[i]; r.rowCount++
     if (r.rowCount > LIMITS.rows) { issue(row, 'file', 'row_limit'); break }
-    if (fec && cells.length === 40 && cells[39] === '' && JSON.stringify(cells.slice(0,39).flatMap((v,j) => v.trim() ? [j] : [])) === '[0,1,18,19]') { cells = cells.slice(0,39); warn(row, 'csv', 'fecify_image_trailing_empty') }
+    if (fec && cells.length === 40 && cells[39] === '' && JSON.stringify(cells.slice(0,39).flatMap((v,j) => v.trim() ? [j] : [])) === '[0,1,18,19]') { cells = cells.slice(0,39); warn(row, 'csv', 'catalog_v1_image_trailing_empty') }
     if (cells.length !== headers.length) { issue(row, 'csv', 'cell_count'); continue }
     const raw = Object.fromEntries(headers.map((h,j) => [h,cells[j]]))
     const d: Record<string,string> = Object.fromEntries(headers.map((h,j) => [h,cells[j].trim()]))
@@ -179,4 +179,4 @@ function parse(buf: Buffer, format: Format): Parsed {
   return r
 }
 export const parseShopifyCsv = (buf: Buffer) => parse(buf,'shopify')
-export const parseFecifyCsv = (buf: Buffer) => parse(buf,'fecify-v1')
+export const parseCatalogV1Csv = (buf: Buffer) => parse(buf,'catalog-v1')

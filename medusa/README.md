@@ -67,11 +67,11 @@ pg_ctl -D /workspace/myfy/pgdata stop -m fast
 npm run import:products -- --file src/import/__fixtures__/synthetic-shopify-valid.csv --format shopify --sales-channel "TEST Shop A" --currency usd
 # 检查报告后显式提交；所有商品只写草稿
 npm run import:products -- --file src/import/__fixtures__/synthetic-shopify-valid.csv --format shopify --sales-channel "TEST Shop A" --currency usd --commit
-npm run import:products -- --file src/import/__fixtures__/synthetic-fecify-valid.csv --format fecify-v1 --sales-channel "TEST Shop A" --commit
+npm run import:products -- --file src/import/__fixtures__/synthetic-catalog-valid.csv --format catalog-v1 --sales-channel "TEST Shop A" --commit
 npm run test:unit
 ```
 
-默认 **dry-run**，读取数据库计算计划，不写商品。必须显式 `--format shopify|fecify-v1`，不自动检测。提交必须指定唯一 `--sales-channel "名称"` 或 `--sales-channel-id ID`。`--currency usd` 必须属于既有区域；不指定则不创建价格行，原价存 metadata 并标记 `currency_unconfirmed`。已有价格在无币种更新时保持不动，不表示已确认其币种。
+默认 **dry-run**，读取数据库计算计划，不写商品。必须显式 `--format shopify|catalog-v1`，不自动检测。提交必须指定唯一 `--sales-channel "名称"` 或 `--sales-channel-id ID`。`--currency usd` 必须属于既有区域；不指定则不创建价格行，原价存 metadata 并标记 `currency_unconfirmed`。已有价格在无币种更新时保持不动，不表示已确认其币种。
 
 报告默认写入已忽略的 `server/.import-reports/`；可用 `--report 路径` 指定**新文件**，拒绝覆盖。报告包含完整诊断代码和计划，不包含原始字段/URL/凭证。`--attach-image-urls` 可附加远程 URL 字符串，默认关闭；导入进程始终不下载图片、不查询 DNS。后续浏览器显示远程图可能访问对应站点。
 
@@ -171,7 +171,7 @@ canonical 统一为 `/products/{handle}`、`/collections/{handle}`，无国家�
 
 重定向表在 `storefront/src/lib/seo/redirects.json`：以完整 base URL 为店铺键，值为旧路径→本店新路径的映射；编辑并重新构建/重启即可，无后台 UI。仅精确匹配，目标只能为站内绝对路径；返回301。本机 `http://localhost:8000` 含 TEST old-handle 示例，8001 不匹配。配置时不要建立循环。
 
-商品 `metadata.seo_title` / `seo_description` 优先；否则标题用商品名，描述用约160字符纯文本，缺省用店铺说明。导入器的 Shopify SEO / Fecify Meta 列自动映射到这两个字段，详见[导入说明](docs/import.md)。OG 使用标准 website 类型，Twitter 使用 summary（有商品图片则 summary_large_image）；无商品图片不输出 OG/Twitter 图片，已移除 starter 全局示例分享图。JSON-LD Product 的 Offer 使用实际 `calculated_price.calculated_amount` + `currency_code`（主币单位，25→25.00），无价格则省略 offers；不输出 availability、品牌、退货或配送政策推断。通过 JSON.stringify 和 `<` 转义防止 script 闭合注入。
+商品 `metadata.seo_title` / `seo_description` 优先；否则标题用商品名，描述用约160字符纯文本，缺省用店铺说明。导入器的 Shopify SEO / Catalog v1 Meta 列自动映射到这两个字段，详见[导入说明](docs/import.md)。OG 使用标准 website 类型，Twitter 使用 summary（有商品图片则 summary_large_image）；无商品图片不输出 OG/Twitter 图片，已移除 starter 全局示例分享图。JSON-LD Product 的 Offer 使用实际 `calculated_price.calculated_amount` + `currency_code`（主币单位，25→25.00），无价格则省略 offers；不输出 availability、品牌、退货或配送政策推断。通过 JSON.stringify 和 `<` 转义防止 script 闭合注入。
 
 `robots.txt` 允许目录、阻止 cart/checkout/account/order（含地区路径）并声明绝对 sitemap URL；这些私有页面及子页同时设置 `noindex, nofollow`。robots 禁止抓取后搜索引擎可能无法读取 noindex；这不是访问控制，也不保证立即去索引。实际访问控制仍按 Task 04。
 
@@ -243,7 +243,7 @@ npm run import:products -- --file /tmp/TEST-products.csv --format shopify --curr
 本任务不运行真实导入、不启动数据库/API/Next 服务。实测边界及构建警告见 [Task 08 验证记录](docs/verification/task-08.md)。`.import-reports/` 和 `medusa/server/static/` 均被 Git 忽略，禁止提交真实CSV、图片、报告、数据库和凭据。
 
 
-Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入 `manage_inventory:false`；非空时为 true。仅跟踪库存且 policy 列存在、有明确值时，`continue`/`deny` 分别设置 `allow_backorder:true/false`。缺少 tracker 列不更改库存设置，缺少 policy 列不更改 backorder；不创建库存数量，原数量仍只存 metadata，保留 `inventory_unverified`。fecify-v1 有等价的显式列 `Inventory Police`（1 跟踪、2 不跟踪），跟踪时 `Inventory Police Type` 的 1 允许缺货购买、2/3 不允许；3 不触发自动下架，发布仍须人工处理。fecify 空值/未知值保持原行为，不猜测跟踪状态。版本进入内容哈希，旧导入会重新计划为 update（已发布商品的保护仍然有效）。
+Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入 `manage_inventory:false`；非空时为 true。仅跟踪库存且 policy 列存在、有明确值时，`continue`/`deny` 分别设置 `allow_backorder:true/false`。缺少 tracker 列不更改库存设置，缺少 policy 列不更改 backorder；不创建库存数量，原数量仍只存 metadata，保留 `inventory_unverified`。catalog-v1 有等价的显式列 `Inventory Police`（1 跟踪、2 不跟踪），跟踪时 `Inventory Police Type` 的 1 允许缺货购买、2/3 不允许；3 不触发自动下架，发布仍须人工处理。catalog_v1 空值/未知值保持原行为，不猜测跟踪状态。版本进入内容哈希，旧导入会重新计划为 update（已发布商品的保护仍然有效）。
 
 `/store` 改为服务端 Store API 列表，支持 `sortBy=relevance|created_at|price_asc|price_desc|title` 和 `page`；无查询的 Relevance 按最新排序。计算价格排序读取所有匹配分页后排序，其他排序由 API 分页。导航搜索链接到 `/search?q=...`，无需搜索索引或额外后端模块，InstantSearch 依赖及专用组件已移除。列表使用显式轻量字段（无 description/原始导入 metadata）；详情、SEO/JSON-LD/Markdown 仍读取完整描述；sitemap 延用已有轻量字段。
 

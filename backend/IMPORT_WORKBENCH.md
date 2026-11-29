@@ -8,14 +8,14 @@
 页面包括：
 
 1. 登录账号或手动粘贴 access-token。凭证只在页面内存保存，刷新即丢失，不写 localStorage、sessionStorage、Cookie 或 URL。退出会请求撤销 token 并清除页面凭证；网络失败时仅能保证本地清除，需管理员核对服务端令牌撤销。
-2. 选择目标 shop_id、实际来源币种、稳定来源标识、CSV 格式（Shopify / fecify-v1）与文件。
+2. 选择目标 shop_id、实际来源币种、稳定来源标识、CSV 格式（Shopify / catalog-v1）与文件。
 3. 预检：显示行数、商品/变体、错误/冲突/警告、商品清单；列表每页100项，可下载完整 JSON 或防公式注入的 CSV 诊断。
 4. 接受警告后，再经独立确认对话框提交。文件、参数或凭证变化都会使确认失效；延迟响应不能恢复旧确认；重复点击不会并发提交。
 5. 查看草稿商品 ID；选定某个商品后，**另行**预检和确认图片迁移。不会自动处理下一个商品/下一批。
 
 API 返回的标题、警告及 URL 均作为文本显示，不执行 HTML、不显示远程图片、不创建外链预览。页面限制脚本/样式/API 同源并启用 CSP；这是单用途导入工作台，不是完整商品编辑器或商城前台。
 
-CSV 规则见 [Shopify 说明](SHOPIFY_IMPORT.md) / [Fecify 说明](CATALOG_IMPORT.md)；自动处理决策见 [导入策略 v1](IMPORT_POLICY.md)。系统自动区分安全接收、草稿暂存与硬阻断，不把逐字段判断交给操作者。声明币种仅作目标一致性检查，不证明来源币种；测试站数据的 SKU/handle/负库存问题按保留并阻断处理，不自动改名、截断或归零。
+CSV 规则见 [Shopify 说明](SHOPIFY_IMPORT.md) / [MyFY 说明](CATALOG_IMPORT.md)；自动处理决策见 [导入策略 v1](IMPORT_POLICY.md)。系统自动区分安全接收、草稿暂存与硬阻断，不把逐字段判断交给操作者。声明币种仅作目标一致性检查，不证明来源币种；测试站数据的 SKU/handle/负库存问题按保留并阻断处理，不自动改名、截断或归零。
 
 预检及回执现在展示版本化策略表。确认仅授权本次草稿写入，不解除发布隔离；后端通用保存接口也禁止导入商品上架。旧回执缺少策略、策略/摘要不匹配或回执损坏会禁用提交并明确说明；未知字段的原始单元格只作为数据库惰性快照保留。独立的 [目录发布核验API](PUBLICATION.md) 已实现双人短期审核、审计发布/下架及修改失效机制，但此页面没有发布功能，目录状态也不等于可结账。已发布导入商品必须先审计下架，才能编辑或迁移图片；店铺规则变更也受保护。最新验证见README的目录发布增量记录。
 
@@ -87,7 +87,7 @@ CSV 的 preview/commit **始终不下载图片**。只有独立图片 commit 会
 ## 已执行验证（2026-11-15）
 
 - 全套SQLite含真实Shopify原件只读验证：**1032 passed, 8 skipped, 1 warning，39.29s**。
-- 全套MySQL：**1040 passed, 1 warning，43.14s**；主隔离库 `fecify_test_ac327a67e7304f1e9c6f5a5d3e90a9dc` 保留。另有专用迁移UUID库均保留，未DROP；未连接现有业务库。
+- 全套MySQL：**1040 passed, 1 warning，43.14s**；主隔离库 `myfy_test_ac327a67e7304f1e9c6f5a5d3e90a9dc` 保留。另有专用迁移UUID库均保留，未DROP；未连接现有业务库。
 - 下载器 **202项**模拟网络/内容测试；图片服务覆盖预检无网络、默认关闭、摘要失效、完整CSV→商品→图片关联、重复回执、下载/flush失败、下载期漂移、文件损坏、分批和MySQL同确认并发。
 - UI **34项**Python测试；真实headless Chrome使用实际静态资源与被拦截的模拟API，验证登录/退出、同源请求、分页/完整诊断、CSV公式转义、过期响应、双重确认、图片分批、XSS、内存凭证，以及1440/1024/768/390/320宽度。不是浏览器连真实后端/真实数据库的端到端验收。
 - 全量Ruff仅遗留 `tests/test_extended.py:26 F841`；本轮相关代码和测试无新增lint问题。warning为既有Starlette/httpx弃用；`git diff --check`通过（CRLF提醒）。
@@ -98,7 +98,7 @@ CSV 的 preview/commit **始终不下载图片**。只有独立图片 commit 会
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 # 只创建新的UUID测试库，不使用现有库；凭据仍来自独立测试配置
-$env:FECIFY_TEST_MYSQL='1'
+$env:MYFY_TEST_MYSQL='1'
 .\.venv\Scripts\python.exe -m pytest -q -s
 ```
 

@@ -1,5 +1,5 @@
-// Exact fecify-v1 export signature; ported from the read-only legacy contract.
-export const FECIFY_HEADERS = [
+// Exact catalog-v1 export signature; ported from the read-only legacy contract.
+export const CATALOG_V1_HEADERS = [
   "id",
   "Handle",
   "Spu",
@@ -40,7 +40,7 @@ export const FECIFY_HEADERS = [
   "Variant Note",
   "Tags"
 ] as const
-export const FECIFY_EXPLANATION = [
+export const CATALOG_V1_EXPLANATION = [
   "产品id",
   "产品Url Handle",
   "Spu",

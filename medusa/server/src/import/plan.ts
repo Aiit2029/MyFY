@@ -60,7 +60,7 @@ export function planImport(parsed:Parsed, snapshot:Snapshot, settings:Settings):
 function inventoryFields(raw:Record<string,string>, format:Parsed['format']): {manage_inventory?:boolean;allow_backorder?:boolean} {
   const tracker = format === 'shopify' ? raw['Variant Inventory Tracker'] : raw['Inventory Police']
   if (tracker === undefined) return {}
-  if (format === 'fecify-v1' && !['1','2'].includes(tracker.trim())) return {}
+  if (format === 'catalog-v1' && !['1','2'].includes(tracker.trim())) return {}
   const tracked = format === 'shopify' ? !!tracker.trim() : tracker.trim() === '1'
   const policy = (format === 'shopify' ? raw['Variant Inventory Policy'] : raw['Inventory Police Type'])?.trim()
   const backorder = format === 'shopify' ? policy === 'continue' : policy === '1'

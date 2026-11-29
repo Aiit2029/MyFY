@@ -1,5 +1,5 @@
 def main():
-    print("Hello from fecify-backend!")
+    print("Hello from myfy-backend!")
 
 
 if __name__ == "__main__":

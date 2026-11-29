@@ -1,6 +1,6 @@
-"""鉴权：access-token 签发、落库、校验（对齐 Fecify 的 access-token 头机制）。
+"""鉴权：access-token 签发、落库、校验（对齐 MyFY 的 access-token 头机制）。
 
-- Fecify 后台用自定义头 `access-token`（非标准 Bearer）。
+- MyFY 后台用自定义头 `access-token`（非标准 Bearer）。
 - 令牌用 JWT 签发（load 里带 account_id 与可访问 shop 列表）。
 - 签发时把令牌的 sha256 写入 `access_token` 表，校验时比对哈希与过期，
   从而支持撤销（登出删除 / 显式吊销）。
@@ -121,7 +121,7 @@ def get_current_account(
     """
     token: str | None = None
     if access_token:
-        # Fecify 原生方式：access-token 头给原始 token
+        # MyFY 原生方式：access-token 头给原始 token
         token = access_token
     elif authorization:
         scheme, _, param = authorization.partition(" ")

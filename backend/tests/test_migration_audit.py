@@ -227,15 +227,15 @@ def test_ledger_discrepancies_never_infer_outcomes(db_engine, legacy):
 
 
 def test_optional_mysql_fresh_fixture(isolated_database):
-    """Uses only conftest's UUID-created DB when FECIFY_TEST_MYSQL=1."""
+    """Uses only conftest's UUID-created DB when MYFY_TEST_MYSQL=1."""
     from app.db.session import engine
 
     if engine.dialect.name != "mysql":
         pytest.skip("opt-in isolated MySQL fixture not enabled")
-    assert engine.url.database.startswith("fecify_test_")
+    assert engine.url.database.startswith("myfy_test_")
     from uuid import uuid4
 
-    database = "fecify_test_migration_" + uuid4().hex
+    database = "myfy_test_migration_" + uuid4().hex
     admin = create_engine(engine.url.set(database=None))
     with admin.connect() as conn:
         conn.exec_driver_sql(f"CREATE DATABASE `{database}` CHARACTER SET utf8mb4")

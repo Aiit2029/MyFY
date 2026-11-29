@@ -119,7 +119,7 @@ def test_optional_mysql_fresh_schema(isolated_database):
 
     if base.dialect.name != "mysql":
         pytest.skip("optional MySQL fixture disabled")
-    name = "fecify_test_image_" + uuid4().hex
+    name = "myfy_test_image_" + uuid4().hex
     admin = create_engine(base.url.set(database=None))
     with admin.connect() as conn:
         conn.exec_driver_sql(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4")

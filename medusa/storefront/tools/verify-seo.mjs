@@ -24,7 +24,7 @@ for (const [i, origin] of origins.entries()) {
  assert.ok(tags(collection.body,'meta').some(t=>t.property==='og:title' && t.content==='TEST SEO Shared'))
  assert.ok(!tags(collection.body,'meta').some(t=>t.name==='robots' && /noindex/.test(t.content)))
  assert.equal((await get(origin+'/collections/test-seo-shop-a')).status,i===0?200:404)
- assert.ok(!sitemap.body.match(/test-import-|test-fecify-/))
+ assert.ok(!sitemap.body.match(/test-import-|test-catalog-/))
  const robots = await get(origin+'/robots.txt');assert.equal(robots.status,200)
  assert.ok(robots.body.includes('Sitemap: '+origin+'/sitemap.xml'))
  for (const p of ['cart','checkout','account','order/']) assert.ok(robots.body.includes('Disallow: /'+p))

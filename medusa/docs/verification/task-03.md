@@ -42,7 +42,7 @@ Admin capture confirmed in real UI for order_01M7K05HNJPMNXM4P677KGNB4Z
 
 实际断言和观察：
 
-1. Shop A 列表恰好 `TEST Shop A Only`、`TEST Shared Product`；Shop B 恰好 `TEST Shared Product`，没有 A-only title/handle。Shop B 打开 `/us/products/test-shop-a-only` 显示 Page not found（服务日志 HTTP 404）。列表精确集合断言排除了所有草稿；另断言 import/fecify handle 链接为零。未隐藏一个已发布商品来伪造验证。
+1. Shop A 列表恰好 `TEST Shop A Only`、`TEST Shared Product`；Shop B 恰好 `TEST Shared Product`，没有 A-only title/handle。Shop B 打开 `/us/products/test-shop-a-only` 显示 Page not found（服务日志 HTTP 404）。列表精确集合断言排除了所有草稿；另断言 import/catalog_v1 handle 链接为零。未隐藏一个已发布商品来伪造验证。
 2. Shop A 的 TEST Large 变体 $25.00 加入购物车；同一个浏览器上下文再访问 Shop B `/us/cart` 显示空购物车，无 A 专属商品。
 3. guest `test-buyer@example.com`，合成 TEST 地址。配送显示 **`TEST US flat rate $5.00`**，摘要 Shipping **`$5.00`**；支付 **`TEST / Manual Payment`**，无卡号。商品 $25.00 + 配送 $5.00 = **$30.00 USD**。Taxes $0.00 来自既有后端，未添加税率/税务服务。
 4. 成功 URL `/us/order/order_01M7K05HNJPMNXM4P677KGNB4Z/confirmed`，页面显示 **Order number: 3**。
@@ -179,4 +179,4 @@ port 8001 HTTP 000
 
 ## 未验证
 
-Windows/Docker、生产服务运行/部署、真实 Shopify/Fecify CSV、真实支付、税务服务、邮件、移动浏览器、并发结账、EU 结账，以及 starter 的其余账户/搜索/UCP/退货/政策能力。生产构建成功不等于生产部署验收。未定制主题、未实现自动发货；测试订单没有履约。测试需已有 TEST seed，重复执行会保留新订单及库存预留，未做自动删除。
+Windows/Docker、生产服务运行/部署、真实 Shopify/Catalog v1 CSV、真实支付、税务服务、邮件、移动浏览器、并发结账、EU 结账，以及 starter 的其余账户/搜索/UCP/退货/政策能力。生产构建成功不等于生产部署验收。未定制主题、未实现自动发货；测试订单没有履约。测试需已有 TEST seed，重复执行会保留新订单及库存预留，未做自动删除。

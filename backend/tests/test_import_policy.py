@@ -11,7 +11,7 @@ from copy import deepcopy
 import pytest
 
 from app.services import import_policy
-from app.services.catalog_csv import FECIFY_EXPLANATION, FECIFY_HEADERS, parse_catalog_csv
+from app.services.catalog_csv import CATALOG_V1_EXPLANATION, CATALOG_V1_HEADERS, parse_catalog_csv
 from app.services.import_policy import POLICY_VERSION, evaluate_import_policy
 from app.services.shopify_csv import parse_shopify_csv
 
@@ -129,8 +129,8 @@ def test_source_currency_unverified_does_not_block_draft_creation():
     assert result["publication_blocked"]
 
 
-def test_fecify_currency_is_also_unverifiable():
-    result = evaluate_import_policy(parsed_fixture(), source_format="fecify-v1")
+def test_catalog_v1_currency_is_also_unverifiable():
+    result = evaluate_import_policy(parsed_fixture(), source_format="catalog-v1")
     assert not result["hard_blocks"]
     assert result["review_fields"] == {"source_currency_unverifiable": 1}
 
@@ -371,9 +371,9 @@ def test_unknown_body_warning_requires_review():
     assert result["review_fields"]["unsupported_fields"] == 1
 
 
-def test_exact_fecify_structural_normalizations_do_not_add_review():
+def test_exact_catalog_v1_structural_normalizations_do_not_add_review():
     warnings = [diagnostic(field, message) for field, message in import_policy._SAFE_NORMALIZATIONS]
-    result = evaluate_import_policy(parsed_fixture(warnings=warnings), source_format="fecify-v1")
+    result = evaluate_import_policy(parsed_fixture(warnings=warnings), source_format="catalog-v1")
     assert result["review_fields"] == {"source_currency_unverifiable": 1}
 
 
@@ -489,7 +489,7 @@ def test_malformed_warning_entry_requires_review():
     assert "private" not in json.dumps(result)
 
 
-def test_real_fecify_parser_contract_is_accepted_as_draft_only():
+def test_real_catalog_v1_parser_contract_is_accepted_as_draft_only():
     row = {
         "id": "1",
         "Handle": "synthetic-shirt",
@@ -505,12 +505,12 @@ def test_real_fecify_parser_contract_is_accepted_as_draft_only():
     }
     output = io.StringIO(newline="")
     writer = csv.writer(output)
-    writer.writerow(FECIFY_HEADERS)
-    writer.writerow(FECIFY_EXPLANATION)
-    writer.writerow([row.get(header, "") for header in FECIFY_HEADERS])
-    parsed = parse_catalog_csv(output.getvalue().encode(), "fecify-v1")
+    writer.writerow(CATALOG_V1_HEADERS)
+    writer.writerow(CATALOG_V1_EXPLANATION)
+    writer.writerow([row.get(header, "") for header in CATALOG_V1_HEADERS])
+    parsed = parse_catalog_csv(output.getvalue().encode(), "catalog-v1")
     assert not parsed["errors"]
-    result = evaluate_import_policy(parsed, source_format="fecify-v1")
+    result = evaluate_import_policy(parsed, source_format="catalog-v1")
     assert not result["hard_blocks"]
     assert result["review_fields"]["source_currency_unverifiable"] == 1
     assert result["review_fields"]["source_publication"] == 1

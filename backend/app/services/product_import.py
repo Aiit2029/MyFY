@@ -76,8 +76,8 @@ def _prepare(
     conflicts=(),
     target_currency_mismatch=False,
 ):
-    if source_format not in ("shopify", "fecify-v1"):
-        raise HTTPException(400, "source_format仅支持shopify或fecify-v1，不自动猜测格式")
+    if source_format not in ("shopify", "catalog-v1"):
+        raise HTTPException(400, "source_format仅支持shopify或catalog-v1，不自动猜测格式")
     if source_format == "shopify":
         parsed = parse_shopify_csv(content)
     else:

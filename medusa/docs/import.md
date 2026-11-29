@@ -27,11 +27,11 @@ SKU 使用保守 Unicode 大写再小写折叠（扩展字符也检查冲突，�
 
 图片契约按新架构采用 http/https **语法**检查（允许合成 example.com/example.invalid），不同于旧服务的 HTTPS 公共域名限制。不允许凭证、空白、反斜杠、超2048字符。解析阶段不证明目标公网可访问，也不执行 DNS 或下载。显式 --download-images 提交时进一步限制 HTTPS/公网地址并校验图片，见 README Task 08。description 与 raw_rows 都是不可信来源，只有 description 经店面白名单消毒后可渲染，raw_rows 不得直接渲染。
 
-## Fecify v1
+## Catalog v1
 
-必须逐格匹配 `fecify-schema.ts` 的39列表头及中文说明行。仅允许40格、末格严格空、非空字段恰为 id/Handle/Image Src/Image Position 的续行例外。空 Handle 只有在已知来源 id 且无标题的续行才允许解析，id/handle 双向冲突阻断。来源 id 从不作为 Medusa id。
+必须逐格匹配 `catalog-schema.ts` 的39列表头及中文说明行。仅允许40格、末格严格空、非空字段恰为 id/Handle/Image Src/Image Position 的续行例外。空 Handle 只有在已知来源 id 且无标题的续行才允许解析，id/handle 双向冲突阻断。来源 id 从不作为 Medusa id。
 
-Body（Html）、Meta Title/Description、Variant Cost Price、Variant Qty 映射到公共字段；状态与规格类型只接受1/2，单规格类型必须恰为1变体。每个变体必须显式提供价格、库存、克数、重量和单位；重量必须与克数换算后的两位精度一致。Fecify Tags 是来源角标，不擅自转换标签；原值保留在 raw_rows。
+Body（Html）、Meta Title/Description、Variant Cost Price、Variant Qty 映射到公共字段；状态与规格类型只接受1/2，单规格类型必须恰为1变体。每个变体必须显式提供价格、库存、克数、重量和单位；重量必须与克数换算后的两位精度一致。Catalog v1 Tags 是来源角标，不擅自转换标签；原值保留在 raw_rows。
 
 ## 写入与边界
 
@@ -51,7 +51,7 @@ Linux 可重复隔离集成测试：启动上述临时 PostgreSQL 并已有 TEST
 
 ## SEO（Task 05）
 
-Shopify `SEO Title` / `SEO Description`、Fecify `Meta Title` / `Meta Description` 同时写入 `product.metadata.seo_title` / `seo_description`，原始单元格继续保留。空列写空字符串，清除旧导入覆盖值，店面使用 fallback；其他外部 metadata 保留。冲突续行仍阻断。
+Shopify `SEO Title` / `SEO Description`、Catalog v1 `Meta Title` / `Meta Description` 同时写入 `product.metadata.seo_title` / `seo_description`，原始单元格继续保留。空列写空字符串，清除旧导入覆盖值，店面使用 fallback；其他外部 metadata 保留。冲突续行仍阻断。
 
 Importer 版本从 1.0.1 升为 **1.1.0**：版本和规范字段参与 content_hash，因此既有草稿首次重导入会更新一次，随后相同输入/设置仍 unchanged；不会发布商品，已发布商品仍阻断。未批量重导入既有数据库草稿。
 

@@ -1,7 +1,7 @@
 import { mkdir, open, FileHandle } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { Format, Parsed } from './model'
-import { LIMITS, parseFecifyCsv, parseShopifyCsv } from './parser'
+import { LIMITS, parseCatalogV1Csv, parseShopifyCsv } from './parser'
 import { Plan } from './plan'
 export interface Flags { file:string;format:Format;currency?:string;salesChannel?:string;salesChannelId?:string;commit:boolean;attachImageUrls:boolean;downloadImages:boolean;allowFakeIpDns:boolean;report:string }
 export function flags(args:string[]):Flags {
@@ -18,7 +18,7 @@ export function flags(args:string[]):Flags {
     else if(names[arg] && args[i+1] && !args[i+1].startsWith('--')) result[names[arg]]=args[++i]
     else throw Error('Unknown flag or missing flag value')
   }
-  if(!result.file || !['shopify','fecify-v1'].includes(result.format)) throw Error('--file and explicit --format shopify|fecify-v1 required')
+  if(!result.file || !['shopify','catalog-v1'].includes(result.format)) throw Error('--file and explicit --format shopify|catalog-v1 required')
   if(result.downloadImages && result.attachImageUrls) throw Error('Choose one image mode')
   if(result.allowFakeIpDns && !result.downloadImages) throw Error('--allow-fake-ip-dns requires --download-images')
   if(result.salesChannel && result.salesChannelId) throw Error('Choose one sales channel selector')
@@ -30,7 +30,7 @@ export function flags(args:string[]):Flags {
 }
 export async function readInput(f:Flags):Promise<Parsed> {
   const file=await open(f.file,'r')
-  try { const buf=Buffer.alloc(LIMITS.bytes+1); const {bytesRead}=await file.read(buf,0,buf.length,0); return (f.format==='shopify'?parseShopifyCsv:parseFecifyCsv)(buf.subarray(0,bytesRead)) } finally { await file.close() }
+  try { const buf=Buffer.alloc(LIMITS.bytes+1); const {bytesRead}=await file.read(buf,0,buf.length,0); return (f.format==='shopify'?parseShopifyCsv:parseCatalogV1Csv)(buf.subarray(0,bytesRead)) } finally { await file.close() }
 }
 export async function reserveReport(f:Flags) {
   await mkdir(dirname(resolve(f.report)),{recursive:true})

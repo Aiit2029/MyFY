@@ -151,9 +151,9 @@ truth is still a human review responsibility. No network request verifies an evi
 ```
 
 Unit tests use fresh SQLite files in pytest temporary directories. The repository
-conftest overrides the application URL before app imports. Optional `FECIFY_TEST_MYSQL=1`
-uses that fixture's UUID-created `fecify_test_*` database only, retained rather than
-DROPped; never supply a business database for tests. The optional migration test creates a second UUID-only `fecify_test_migration_*`
+conftest overrides the application URL before app imports. Optional `MYFY_TEST_MYSQL=1`
+uses that fixture's UUID-created `myfy_test_*` database only, retained rather than
+DROPped; never supply a business database for tests. The optional migration test creates a second UUID-only `myfy_test_migration_*`
 schema, builds only the supported baseline, and exercises absent support-table creation
 and repeat verification without altering the suite-shared schema. Default execution does
 not connect to MySQL. Final integrated verification (2026-11-15): SQLite **89 passed,
@@ -161,7 +161,7 @@ not connect to MySQL. Final integrated verification (2026-11-15): SQLite **89 pa
 skips cover MySQL migration and financial row-lock concurrency. MySQL covers fresh
 supported baseline migration, same/conflicting concurrent reconciliation plans, explicit
 CLI apply, and normal refund endpoints after verified legacy repair. The final suite DB
-`fecify_test_8924201a90ec4b43807675c79e1acc2f` and separate migration/CLI UUID databases
+`myfy_test_8924201a90ec4b43807675c79e1acc2f` and separate migration/CLI UUID databases
 were retained (no DROP); their full set of names was not captured in this report.
 The remaining warning is the existing Starlette/httpx deprecation. Application code and
 all touched/new tests pass Ruff; full tests lint retains pre-existing F841 in

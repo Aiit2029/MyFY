@@ -1,7 +1,7 @@
 [project]
-name = "fecify-backend"
+name = "myfy-backend"
 version = "0.1.0"
-description = "Fecify 单租户多站 SaaS 后端骨架（FastAPI + SQLAlchemy + MySQL）"
+description = "MyFY 单租户多站 SaaS 后端骨架（FastAPI + SQLAlchemy + MySQL）"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [

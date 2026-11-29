@@ -21,7 +21,7 @@ tsc --noEmit: exit 0
  duration_ms 381.637456
 ```
 
-覆盖 BOM/UTF8、严格引号/表头、非连续分组与逻辑行号、规格、SKU/跨商品冲突/长度/缺失、非法 handle、金额/数量/重量精度、容量限制、HTML 活动内容去除、Fecify 精确签名/说明/续行特例/必填/重量一致性、原值保留、无 fetch/网络导入、幂等与安全更新阻断。不是对所有真实 CSV 的兼容认证。
+覆盖 BOM/UTF8、严格引号/表头、非连续分组与逻辑行号、规格、SKU/跨商品冲突/长度/缺失、非法 handle、金额/数量/重量精度、容量限制、HTML 活动内容去除、Catalog v1 精确签名/说明/续行特例/必填/重量一致性、原值保留、无 fetch/网络导入、幂等与安全更新阻断。不是对所有真实 CSV 的兼容认证。
 
 ## 隔离数据库：原始 fixtures 实测
 
@@ -69,7 +69,7 @@ npm run import:products -- --file src/import/__fixtures__/synthetic-shopify-vali
 npm run import:products -- --file src/import/__fixtures__/synthetic-shopify-valid.csv --format shopify --sales-channel 'TEST Shop A' --currency usd --commit --report .import-reports/02-repeat.json
 /usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -At -c "SELECT 'products',count(*) FROM product WHERE deleted_at IS NULL UNION ALL SELECT 'variants',count(*) FROM product_variant WHERE deleted_at IS NULL" > /tmp/task02-after-repeat
 diff -u /tmp/task02-before-repeat /tmp/task02-after-repeat
-npm run import:products -- --file src/import/__fixtures__/synthetic-fecify-valid.csv --format fecify-v1 --sales-channel 'TEST Shop A' --commit --report .import-reports/02-no-currency.json
+npm run import:products -- --file src/import/__fixtures__/synthetic-catalog-valid.csv --format catalog-v1 --sales-channel 'TEST Shop A' --commit --report .import-reports/02-no-currency.json
 ```
 
 ```text
@@ -88,15 +88,15 @@ diff: empty; products|5 variants|10
 实际只读 SQL：
 
 ```bash
-/usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -At -c "SELECT p.handle,p.status,p.metadata->'myfy_import'->>'source_format',p.metadata->'myfy_import'->>'state',s.name FROM product p JOIN product_sales_channel l ON l.product_id=p.id JOIN sales_channel s ON s.id=l.sales_channel_id WHERE p.metadata ? 'myfy_import' ORDER BY p.handle; SELECT v.sku,v.manage_inventory,v.metadata->'myfy_import'->>'raw_qty',v.metadata->'myfy_import'->'raw_prices',count(pr.id) FROM product_variant v LEFT JOIN product_variant_price_set vs ON vs.variant_id=v.id LEFT JOIN price pr ON pr.price_set_id=vs.price_set_id AND pr.deleted_at IS NULL WHERE v.sku='TEST-FECIFY-100' GROUP BY v.id; SELECT count(*) FROM inventory_level WHERE deleted_at IS NULL;"
+/usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -At -c "SELECT p.handle,p.status,p.metadata->'myfy_import'->>'source_format',p.metadata->'myfy_import'->>'state',s.name FROM product p JOIN product_sales_channel l ON l.product_id=p.id JOIN sales_channel s ON s.id=l.sales_channel_id WHERE p.metadata ? 'myfy_import' ORDER BY p.handle; SELECT v.sku,v.manage_inventory,v.metadata->'myfy_import'->>'raw_qty',v.metadata->'myfy_import'->'raw_prices',count(pr.id) FROM product_variant v LEFT JOIN product_variant_price_set vs ON vs.variant_id=v.id LEFT JOIN price pr ON pr.price_set_id=vs.price_set_id AND pr.deleted_at IS NULL WHERE v.sku='TEST-CATALOG-100' GROUP BY v.id; SELECT count(*) FROM inventory_level WHERE deleted_at IS NULL;"
 ```
 
 ```text
-test-fecify-import|draft|fecify-v1|needs_review|TEST Shop A
+test-catalog-import|draft|catalog-v1|needs_review|TEST Shop A
 test-import-shirt|draft|shopify|needs_review|TEST Shop A
 test-import-single-0|draft|shopify|needs_review|TEST Shop A
 test-import-single-1|draft|shopify|needs_review|TEST Shop A
-TEST-FECIFY-100|t|3|[{"amount": "15.50", "currencyRaw": null}]|0
+TEST-CATALOG-100|t|3|[{"amount": "15.50", "currencyRaw": null}]|0
 4
 ```
 
@@ -129,7 +129,7 @@ stock|4
 Local artifacts: .import-reports/verify-2Zwfi9
 ```
 
-脚本退出0；有效/错误 dry-run 和重复提交计数 diff 全为空；SQL 的5项断言均 true（draft+metadata、渠道、Fecify零价格、原价/数量、六个变体均改为19.95）。prices 总计含 TEST seed 和配送价格；库存层未增加。
+脚本退出0；有效/错误 dry-run 和重复提交计数 diff 全为空；SQL 的5项断言均 true（draft+metadata、渠道、Catalog v1零价格、原价/数量、六个变体均改为19.95）。prices 总计含 TEST seed 和配送价格；库存层未增加。
 
 ## HTTP 实测
 
@@ -148,7 +148,7 @@ curl --fail-with-body -sS 'http://localhost:9000/admin/products?fields=id,handle
 TASK02_A=$(/usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -At -c "SELECT token FROM api_key WHERE title='TEST Shop A' AND revoked_at IS NULL")
 TASK02_B=$(/usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -At -c "SELECT token FROM api_key WHERE title='TEST Shop B' AND revoked_at IS NULL")
 for task02_key in "$TASK02_A" "$TASK02_B"; do
-curl --fail-with-body -sS 'http://localhost:9000/store/products?limit=100' -H "x-publishable-api-key: $task02_key" | jq '{count,handles:[.products[].handle],imported_count:([.products[]|select(.handle|startswith("test-import-") or startswith("test-fecify-"))]|length)}'
+curl --fail-with-body -sS 'http://localhost:9000/store/products?limit=100' -H "x-publishable-api-key: $task02_key" | jq '{count,handles:[.products[].handle],imported_count:([.products[]|select(.handle|startswith("test-import-") or startswith("test-catalog-"))]|length)}'
 done
 ```
 
@@ -161,7 +161,7 @@ Admin login: token received
  {"handle":"test-import-shirt","status":"draft","sales_channels":[{"name":"TEST Shop A","id":"sc_01M7JT68QYZVC8A5KZK22KFVAA"}]},
  {"handle":"test-import-single-0","status":"draft","sales_channels":[{"name":"TEST Shop A","id":"sc_01M7JT68QYZVC8A5KZK22KFVAA"}]},
  {"handle":"test-import-single-1","status":"draft","sales_channels":[{"name":"TEST Shop A","id":"sc_01M7JT68QYZVC8A5KZK22KFVAA"}]},
- {"handle":"test-fecify-import","status":"draft","sales_channels":[{"name":"TEST Shop A","id":"sc_01M7JT68QYZVC8A5KZK22KFVAA"}]}
+ {"handle":"test-catalog-import","status":"draft","sales_channels":[{"name":"TEST Shop A","id":"sc_01M7JT68QYZVC8A5KZK22KFVAA"}]}
 ]}
 {"count":2,"handles":["test-shop-a-only","test-shared"],"imported_count":0}
 {"count":1,"handles":["test-shared"],"imported_count":0}
@@ -172,7 +172,7 @@ Admin login: token received
 - `medusa exec script --file ...` 最初报 Unknown arguments；简单增加 `--` 又导致 ExecArgs.args 缺失。已用 argv 位置参数封装，并实际执行成功。
 - 初次类型检查暴露 seed 的 nullable graph 关系诊断，加入 null 保护，未改变 seed 数据规则。
 - 初次 git commit 缺作者配置；后续只在命令上使用既有历史同名 `Codex <codex@localhost>`，未改全局配置。
-- 未测试真实 Shopify/Fecify CSV、Windows/Docker、浏览器后台 UI、生产构建/部署、并发/崩溃恢复、完整结账、图片附加后的浏览器请求。未实现库存位置写入或 parse-only CLI。
+- 未测试真实 Shopify/Catalog v1 CSV、Windows/Docker、浏览器后台 UI、生产构建/部署、并发/崩溃恢复、完整结账、图片附加后的浏览器请求。未实现库存位置写入或 parse-only CLI。
 - 单元验证了跨 handle SKU/已发布阻断与外部 metadata/渠道保留；未逐项在 DB 故意构造这些冲突。更新只支持现有选项结构和值内的组合，不支持选项迁移/删除变体/覆盖外部复杂价格。source status 与 needs_review 不是全平台发布权限防护。
 - 无新运行时/dev依赖。报告与真实数据不提交；真实导出文件未读取、未作为 fixture。
 
@@ -198,8 +198,8 @@ backend/app/services/shopify_csv.py
 backend/tests/test_catalog_csv.py
 backend/tests/test_shopify_csv.py
 medusa/server/.env.template
-medusa/server/src/import/__fixtures__/synthetic-fecify-errors.csv
-medusa/server/src/import/__fixtures__/synthetic-fecify-valid.csv
+medusa/server/src/import/__fixtures__/synthetic-catalog-errors.csv
+medusa/server/src/import/__fixtures__/synthetic-catalog-valid.csv
 medusa/server/src/import/__fixtures__/synthetic-shopify-errors.csv
 medusa/server/src/import/__fixtures__/synthetic-shopify-valid.csv
 # backend diff：空

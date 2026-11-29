@@ -202,7 +202,7 @@ wheels = [
 ]
 
 [[package]]
-name = "fecify-backend"
+name = "myfy-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

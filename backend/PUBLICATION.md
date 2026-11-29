@@ -153,7 +153,7 @@ SQLite审计连接退出会恢复query_only；只读不存在文件不建库。�
 
 ## 验证及尚未完成
 
-2026-11-17当前代码完整回归：SQLite **1274 passed, 13 skipped, 1 warning（54.34秒）**；新UUID MySQL **1287 passed, 1 warning（66.79秒）**。主测试库 `fecify_test_015ba5a126a94b91a7facc74a5d629b0` 与专用迁移UUID库保留，没有DROP现库；13个SQLite跳过项为MySQL能力测试。应用和本轮测试Ruff通过；全量Ruff只有既存 `tests/test_extended.py:26 F841`，警告为既有Starlette/httpx弃用。
+2026-11-17当前代码完整回归：SQLite **1274 passed, 13 skipped, 1 warning（54.34秒）**；新UUID MySQL **1287 passed, 1 warning（66.79秒）**。主测试库 `myfy_test_015ba5a126a94b91a7facc74a5d629b0` 与专用迁移UUID库保留，没有DROP现库；13个SQLite跳过项为MySQL能力测试。应用和本轮测试Ruff通过；全量Ruff只有既存 `tests/test_extended.py:26 F841`，警告为既有Starlette/httpx弃用。
 
 隔离测试覆盖合成真实导入→预检→审核→不同账号发布→审计下架→重新审核，错误证据、scope/时间/数量/配置/权限/摘要/跨店/幂等/审计不可变；MySQL验证相同review并发只有1事件、不同review并发只1次成功、先前RR快照不能改写已发布商品、配置更新保留并发提交的新字段。迁移验证独立新库缺表创建、重复保留、模拟中断恢复、错误结构和只读CLI拒绝。真实MySQL进程崩溃/迁移锁竞争未验证。
 

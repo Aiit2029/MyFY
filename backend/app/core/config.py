@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # 基础
-    app_name: str = "Fecify Backend"
+    app_name: str = "MyFY Backend"
     api_v1_prefix: str = "/apimanager/api"
     debug: bool = True
 
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     db_port: int = 3306
     db_user: str = "root"
     db_password: str = ""
-    db_name: str = "fecify"
+    db_name: str = "myfy"
     db_charset: str = "utf8mb4"
     database_url: str | None = None  # Explicit override, including isolated test databases.
 

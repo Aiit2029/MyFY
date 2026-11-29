@@ -80,7 +80,7 @@ def test_optional_mysql_fixture(isolated_database):
     from app.db.session import engine as base
     if base.dialect.name != "mysql":
         pytest.skip()
-    database = "fecify_test_import_" + uuid4().hex
+    database = "myfy_test_import_" + uuid4().hex
     admin = create_engine(base.url.set(database=None))
     with admin.connect() as conn:
         conn.exec_driver_sql(f"CREATE DATABASE `{database}` CHARACTER SET utf8mb4")

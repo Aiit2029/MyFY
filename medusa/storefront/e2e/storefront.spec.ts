@@ -27,7 +27,7 @@ test('published channel isolation, guest manual checkout, admin capture', async 
       await expect(other.getByTestId('product-title')).toHaveText(['TEST Shared Product'])
       await expect(other.locator('a[href*="test-shop-a-only"]')).toHaveCount(0)
       for (const p of [page, other]) {
-        await expect(p.locator('a[href*="test-import-"],a[href*="test-fecify-"]')).toHaveCount(0)
+        await expect(p.locator('a[href*="test-import-"],a[href*="test-catalog-"]')).toHaveCount(0)
       }
       await other.screenshot({ path: `${evidence}/shop-b-catalog.png`, fullPage: true })
       await other.goto(`${shopB}/us/products/test-shop-a-only`)

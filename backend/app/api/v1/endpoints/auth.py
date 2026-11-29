@@ -1,4 +1,4 @@
-"""认证接口：登录派发 access-token、登出撤销（对齐 Fecify 的 access-token 机制）。"""
+"""认证接口：登录派发 access-token、登出撤销（对齐 MyFY 的 access-token 机制）。"""
 import json
 
 import bcrypt

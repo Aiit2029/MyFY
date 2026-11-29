@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseShopifyCsv, parseFecifyCsv, plainHtml, LIMITS } from './parser'
-import { FECIFY_HEADERS as FH, FECIFY_EXPLANATION as FE } from './fecify-schema'
+import { parseShopifyCsv, parseCatalogV1Csv, plainHtml, LIMITS } from './parser'
+import { CATALOG_V1_HEADERS as FH, CATALOG_V1_EXPLANATION as FE } from './catalog-schema'
 import { planImport, productPayload, Snapshot, Settings } from './plan'
 import { flags, report } from './cli'
 const csv=(rows:string[][])=>Buffer.from(rows.map(r=>r.map(c=>'"'+c.replace(/"/g,'""')+'"').join(',')).join('\r\n'))
@@ -18,7 +18,7 @@ test('Shopify grouping, metadata, prices and inventory kept inert',()=>{
  assert.equal(payload.status,'draft');assert.equal(payload.variants[0].prices,undefined);assert.equal(payload.variants[0].metadata.myfy_import.raw_qty,'7');assert.equal(payload.variants[0].metadata.myfy_import.raw_prices[0].amount,'12.30');assert.equal('images' in payload,false);assert.ok(plan.needsReview[0].reasons.includes('currency_unconfirmed'));assert.equal(payload.variants[0].manage_inventory, undefined)
 })
 test('whole batch blocked for invalid synthetic fixtures',()=>{
- for(const [r,codes] of [[parseShopifyCsv(fixture('shopify-errors')),['duplicate_sku','text_limit','invalid_handle','invalid_integer']],[parseFecifyCsv(fixture('fecify-errors')),['invalid_integer','weight_conflict']]] as const){for(const code of codes)assert.ok(r.errors.some(e=>e.code===code),code);assert.equal(planImport(r,empty,settings).create.length,0)}
+ for(const [r,codes] of [[parseShopifyCsv(fixture('shopify-errors')),['duplicate_sku','text_limit','invalid_handle','invalid_integer']],[parseCatalogV1Csv(fixture('catalog-errors')),['invalid_integer','weight_conflict']]] as const){for(const code of codes)assert.ok(r.errors.some(e=>e.code===code),code);assert.equal(planImport(r,empty,settings).create.length,0)}
 })
 for(const [column,values] of Object.entries({'Variant Price':['-1','1.234','1e2','10000000000',''],'Variant Inventory Qty':['-1','1.2','2147483648'],'Variant Grams':['-1','1.2'],'Variant Weight Unit':['stone'],'Handle':['TEST BAD','-bad','a'.repeat(256)],'Variant SKU':['X'.repeat(65)],Title:['X'.repeat(256)]})) for(const value of values) test(`reject ${column} ${value.slice(0,20)}`,()=>assert.ok(single({[column]:value}).errors.length))
 test('foreign SKU, published product and invalid currency block',()=>{
@@ -34,13 +34,13 @@ test('stable hash idempotency and preserve unrelated metadata/channels',()=>{
  const updated=productPayload(repeat.unchanged[0],r,settings,'second');assert.equal(updated.variants[0].id,'v');assert.equal(updated.metadata['external'],'keep');assert.equal(updated.variants[0].metadata['external'],'keep');assert.equal(updated.sales_channels.length,2)
  assert.equal(planImport(single({'Variant Price':'2'}),{...empty,products:[existing]},settings).update.length,1)
 })
-test('Fecify exact signatures, known quirk, source IDs and precision',()=>{
- const r=parseFecifyCsv(fixture('fecify-valid'));assert.deepEqual(r.errors,[]);assert.equal(r.rowCount,2);assert.equal(r.products[0].sourceStatus,'1');assert.equal(r.products[0].variants[0].weight,'1.00');assert.ok(r.warnings.some(w=>w.code==='fecify_image_trailing_empty'))
+test('Catalog v1 exact signatures, known quirk, source IDs and precision',()=>{
+ const r=parseCatalogV1Csv(fixture('catalog-valid'));assert.deepEqual(r.errors,[]);assert.equal(r.rowCount,2);assert.equal(r.products[0].sourceStatus,'1');assert.equal(r.products[0].variants[0].weight,'1.00');assert.ok(r.warnings.some(w=>w.code==='catalog_v1_image_trailing_empty'))
  const cells:Record<string,string>=Object.fromEntries(FH.map(h=>[h,'']));Object.assign(cells,{id:'1',Handle:'test-fec',Title:'TEST Fec','Variant SKU':'TEST-FEC','Variant Price':'1','Variant Qty':'0','Variant Grams':'1','Variant Weight':'0.04','Variant Weight Unit':'oz'})
- const row=FH.map(h=>cells[h]);assert.deepEqual(parseFecifyCsv(csv([[...FH],[...FE],row])).errors,[])
- for(const rows of [[[...FH].reverse(),[...FE],row],[[...FH],['not explanation'],row],[[...FH],[...FE],[...row,'']]])assert.ok(parseFecifyCsv(csv(rows)).errors.length)
- const image=FH.map(h=>({id:'1','Image Src':'https://example.com/test.png','Image Position':'1'}[h]||''));assert.deepEqual(parseFecifyCsv(csv([[...FH],[...FE],row,image])).errors,[])
- image[0]='2';assert.ok(parseFecifyCsv(csv([[...FH],[...FE],row,image])).errors.length)
+ const row=FH.map(h=>cells[h]);assert.deepEqual(parseCatalogV1Csv(csv([[...FH],[...FE],row])).errors,[])
+ for(const rows of [[[...FH].reverse(),[...FE],row],[[...FH],['not explanation'],row],[[...FH],[...FE],[...row,'']]])assert.ok(parseCatalogV1Csv(csv(rows)).errors.length)
+ const image=FH.map(h=>({id:'1','Image Src':'https://example.com/test.png','Image Position':'1'}[h]||''));assert.deepEqual(parseCatalogV1Csv(csv([[...FH],[...FE],row,image])).errors,[])
+ image[0]='2';assert.ok(parseCatalogV1Csv(csv([[...FH],[...FE],row,image])).errors.length)
 })
 test('UTF8 BOM, strict quotes, headers, counts and limits',()=>{
  assert.deepEqual(parseShopifyCsv(Buffer.concat([Buffer.from([239,187,191]),csv([['Handle','Title','Variant Price','Variant SKU'],['test-one','TEST\nOne','1','TEST-ONE']])])).errors,[])
@@ -55,7 +55,7 @@ test('options, grouping, image conflicts and strict HTTP URL syntax',()=>{
 test('plain paragraphs suppress active content',()=>{assert.equal(plainHtml('<p>A &amp; B</p><svg><text>hidden</text></svg><div>C<br>D</div>'),'A & B\n\nC\n\nD');assert.equal(plainHtml('<script>hidden'),'')})
 test('pure parser/plan never fetch, import network, fs or framework',()=>{
  const original=globalThis.fetch;globalThis.fetch=(()=>{throw Error('network forbidden')}) as typeof fetch
- try {const r=parseShopifyCsv(fixture('shopify-valid'));planImport(r,empty,settings);for(const name of ['parser.ts','plan.ts','model.ts','fecify-schema.ts']) assert.doesNotMatch(readFileSync(join(__dirname,name),'utf8'),/from ['"](?:node:)?(?:fs|http|https|dns|net|@medusajs)/)} finally {globalThis.fetch=original}
+ try {const r=parseShopifyCsv(fixture('shopify-valid'));planImport(r,empty,settings);for(const name of ['parser.ts','plan.ts','model.ts','catalog-schema.ts']) assert.doesNotMatch(readFileSync(join(__dirname,name),'utf8'),/from ['"](?:node:)?(?:fs|http|https|dns|net|@medusajs)/)} finally {globalThis.fetch=original}
 })
 test('CLI explicit format, dry run, currency, channel and unknown flag validation',()=>{
  assert.equal(flags(['--file','fake.csv','--format','shopify']).commit,false)
@@ -83,19 +83,19 @@ test('non-contiguous grouping and original logical row numbers',()=>{
  const r=parseShopifyCsv(csv([['Handle','Title','Variant Price','Variant SKU','Option1 Name','Option1 Value'],['test-a','TEST\nA','1','TEST-A','Size','S'],['test-b','TEST B','2','TEST-B','',''],['test-a','','3','TEST-C','','M']]))
  assert.deepEqual(r.errors,[]);assert.deepEqual(r.products[0].sourceRows,[2,4]);assert.equal(r.products[0].variants[1].sourceRow,4)
 })
-test('Fecify rejects every variant required-value gap and extra-cell near miss',()=>{
+test('Catalog v1 rejects every variant required-value gap and extra-cell near miss',()=>{
  const base:Record<string,string>={id:'1',Handle:'test-f',Title:'TEST F','Variant SKU':'TEST-F','Variant Price':'1','Variant Qty':'0','Variant Grams':'100','Variant Weight':'100','Variant Weight Unit':'g'}
  for(const key of ['Variant Price','Variant Qty','Variant Grams','Variant Weight','Variant Weight Unit']) {
-  const d={...base,[key]:''};assert.ok(parseFecifyCsv(csv([[...FH],[...FE],FH.map(h=>d[h]??'')])).errors.length)
+  const d={...base,[key]:''};assert.ok(parseCatalogV1Csv(csv([[...FH],[...FE],FH.map(h=>d[h]??'')])).errors.length)
  }
  const img:Record<string,string>={id:'1',Handle:'test-f','Image Src':'https://example.com/a','Image Position':'1','Image Alt Text':'TEST'}
- assert.ok(parseFecifyCsv(csv([[...FH],[...FE],FH.map(h=>base[h]??''),[...FH.map(h=>img[h]??''),'']])).errors.some(e=>e.code==='cell_count'))
+ assert.ok(parseCatalogV1Csv(csv([[...FH],[...FE],FH.map(h=>base[h]??''),[...FH.map(h=>img[h]??''),'']])).errors.some(e=>e.code==='cell_count'))
 })
 
 test('SEO columns become public metadata while raw cells remain preserved',()=>{
  const shopify=single({'SEO Title':'TEST SEO','SEO Description':'TEST description'})
- const fecify=parseFecifyCsv(Buffer.from(fixture('fecify-valid').toString().replace('TEST Fecify,,,,,,,','TEST Fecify,,,,TEST SEO,,TEST description,')))
- for(const r of [shopify,fecify]) {
+ const catalog_v1=parseCatalogV1Csv(Buffer.from(fixture('catalog-valid').toString().replace('TEST Catalog,,,,,,,','TEST Catalog,,,,TEST SEO,,TEST description,')))
+ for(const r of [shopify,catalog_v1]) {
   assert.deepEqual(r.errors,[])
   const plan=planImport(r,empty,settings), p=productPayload(plan.create[0],r,settings,'TEST')
   assert.equal(p.metadata.seo_title,'TEST SEO');assert.equal(p.metadata.seo_description,'TEST description')
@@ -173,9 +173,9 @@ test('explicit Shopify tracking and policies map without inventing stock',()=>{
  const r=single({'Variant Inventory Tracker':'shopify'})
  assert.equal(productPayload(planImport(r,empty,settings).create[0],r,settings,'TEST').variants[0].allow_backorder,undefined)
 })
-test('fecify explicit inventory tracker and policies',()=>{
+test('catalog_v1 explicit inventory tracker and policies',()=>{
  for(const tracker of ['1','2','']) for(const policy of ['1','2','3','']) {
-  const r=parseFecifyCsv(fixture('fecify-valid'))
+  const r=parseCatalogV1Csv(fixture('catalog-valid'))
   for(const v of r.products[0].variants) Object.assign(v.raw,{'Inventory Police':tracker,'Inventory Police Type':policy})
   const v=productPayload(planImport(r,empty,settings).create[0],r,settings,'TEST').variants[0]
   assert.equal(v.manage_inventory,tracker ? tracker==='1' : undefined)

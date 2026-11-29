@@ -10,7 +10,7 @@
 - 描述转换为只含转义纯文本的 `<p>` 段落。富文本格式、链接、图片、所有属性、脚本和样式被去除，并产生警告。
 - 现已提供同源 `/admin/import` 上传工作台，也可调用后端 API。必须有目标店铺的访问权限；页面操作、独立图片迁移及默认关闭策略见 [工作台说明](IMPORT_WORKBENCH.md)。本轮未部署/启动业务服务器。
 - 已使用用户提供的 Shopify 导出文件在隔离 SQLite/MySQL 完成预检、11商品/240变体创建草稿及重复提交测试（未导入业务库）。官方 Shopify 页面在当前环境不可访问，本说明依据已实现的字段契约、合成测试与该样本，不声称兼容所有最新导出格式。
-- 另一份测试站导出使用 `source_format=fecify-v1`，规则与分批工具见 [CATALOG_IMPORT.md](CATALOG_IMPORT.md)；绝不自动猜测两种文件格式。
+- 另一份测试站导出使用 `source_format=catalog-v1`，规则与分批工具见 [CATALOG_IMPORT.md](CATALOG_IMPORT.md)；绝不自动猜测两种文件格式。
 
 ## 安全操作流程
 
@@ -137,7 +137,7 @@ parse_shopify_csv(content: bytes) -> dict
 [单元测试](tests/test_shopify_csv.py)全部生成合成 CSV，并覆盖编码/引号/列数/分组/选项/SKU/价格与模型边界/危险 HTML/URL/容量；模块覆写集成测试数据库 fixture，不初始化数据库：
 
 ```powershell
-# 在 backend 目录执行；不要设置 FECIFY_TEST_MYSQL=1。
+# 在 backend 目录执行；不要设置 MYFY_TEST_MYSQL=1。
 .\.venv\Scripts\python.exe -m pytest tests/test_shopify_csv.py -q
 .\.venv\Scripts\python.exe -m ruff check app/services/shopify_csv.py tests/test_shopify_csv.py
 ```

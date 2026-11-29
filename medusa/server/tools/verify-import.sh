@@ -12,10 +12,10 @@ export TASK02_RUN_DIR="$run_dir"
 python3 - <<'PY'
 import csv,os,pathlib
 out=pathlib.Path(os.environ['TASK02_RUN_DIR']); suffix=out.name.lower()
-for fmt in ['shopify','fecify']:
+for fmt in ['shopify','catalog']:
     source=pathlib.Path('src/import/__fixtures__')/f'synthetic-{fmt}-valid.csv'
     rows=list(csv.reader(source.open())); header=rows[0]
-    for row in rows[2 if fmt=='fecify' else 1:]:
+    for row in rows[2 if fmt=='catalog' else 1:]:
         for field in ['Handle','Variant SKU']:
             n=header.index(field)
             if row[n]: row[n]+='-'+suffix
@@ -38,7 +38,7 @@ run_import "${base[@]}" --commit --report "$run_dir/repeat.json"
 counts > "$run_dir/after-repeat"
 diff -u "$run_dir/before-repeat" "$run_dir/after-repeat"
 jq -e '.summary.unchanged==3 and .summary.committed==0' "$run_dir/repeat.json" >/dev/null
-run_import --file "$run_dir/synthetic-fecify.csv" --format fecify-v1 --sales-channel 'TEST Shop A' --commit --report "$run_dir/no-currency.json"
+run_import --file "$run_dir/synthetic-catalog.csv" --format catalog-v1 --sales-channel 'TEST Shop A' --commit --report "$run_dir/no-currency.json"
 # Explicit content update checks SKU identity matching and actual workflow update path.
 python3 - <<'PY'
 import csv,os,pathlib
@@ -55,8 +55,8 @@ TASK02_SUFFIX=$(basename "$run_dir" | tr '[:upper:]' '[:lower:]')
 psql "$DATABASE_URL" -v suffix="$TASK02_SUFFIX" -At <<'SQL' > "$run_dir/assertions"
 SELECT count(*)=4 AND bool_and(p.status='draft') AND bool_and(p.metadata->'myfy_import'->>'state'='needs_review') FROM product p WHERE p.handle LIKE '%-' || :'suffix' AND p.deleted_at IS NULL;
 SELECT count(*)=4 FROM product p JOIN product_sales_channel l ON l.product_id=p.id JOIN sales_channel sc ON sc.id=l.sales_channel_id WHERE p.handle LIKE '%-' || :'suffix' AND sc.name='TEST Shop A' AND l.deleted_at IS NULL;
-SELECT count(*)=0 FROM product p JOIN product_variant v ON v.product_id=p.id JOIN product_variant_price_set vs ON vs.variant_id=v.id JOIN price pr ON pr.price_set_id=vs.price_set_id WHERE p.handle='test-fecify-import-' || :'suffix' AND pr.deleted_at IS NULL;
-SELECT v.metadata->'myfy_import'->>'raw_qty'='3' AND v.metadata->'myfy_import'->'raw_prices'->0->>'amount'='15.50' FROM product_variant v JOIN product p ON p.id=v.product_id WHERE p.handle='test-fecify-import-' || :'suffix';
+SELECT count(*)=0 FROM product p JOIN product_variant v ON v.product_id=p.id JOIN product_variant_price_set vs ON vs.variant_id=v.id JOIN price pr ON pr.price_set_id=vs.price_set_id WHERE p.handle='test-catalog-import-' || :'suffix' AND pr.deleted_at IS NULL;
+SELECT v.metadata->'myfy_import'->>'raw_qty'='3' AND v.metadata->'myfy_import'->'raw_prices'->0->>'amount'='15.50' FROM product_variant v JOIN product p ON p.id=v.product_id WHERE p.handle='test-catalog-import-' || :'suffix';
 SELECT count(*)=6 AND bool_and(pr.amount=19.95) FROM product p JOIN product_variant v ON v.product_id=p.id JOIN product_variant_price_set vs ON vs.variant_id=v.id JOIN price pr ON pr.price_set_id=vs.price_set_id WHERE p.handle LIKE 'test-import-%-' || :'suffix' AND pr.deleted_at IS NULL;
 SQL
 [ "$(tr -d '\n' < "$run_dir/assertions")" = 'ttttt' ]

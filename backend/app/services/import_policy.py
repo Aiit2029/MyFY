@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Mapping
 
 POLICY_VERSION = 1
-_SUPPORTED_FORMATS = frozenset({"shopify", "fecify-v1"})
+_SUPPORTED_FORMATS = frozenset({"shopify", "catalog-v1"})
 _HANDLE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z", re.ASCII)
 _PRODUCT_FIELDS = frozenset(
     {
@@ -60,8 +60,8 @@ _SAFE_NORMALIZATIONS = frozenset(
         ),
         ("Body (HTML)", "Large source HTML sanitized before storage; nothing truncated; normalized limit enforced."),
         ("Body（Html）", "Large source HTML sanitized before storage; nothing truncated; normalized limit enforced."),
-        ("headers", "Exact Fecify explanatory row skipped; not a product."),
-        ("csv", "Known Fecify image-only extra trailing empty cell removed."),
+        ("headers", "Exact MyFY explanatory row skipped; not a product."),
+        ("csv", "Known MyFY image-only extra trailing empty cell removed."),
         ("Handle", "Blank continuation handle resolved from an explicit known source id."),
         (
             "Image Position",
