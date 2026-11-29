@@ -65,7 +65,7 @@ test('neutral preview theme and optional featured copy validation',()=>{
  clone.home={featuredTitle:'',featuredSubtitle:'TEST'};assert.throws(()=>validateTheme(clone),/home.featuredTitle/)
  clone.home={featuredTitle:'TEST',featuredSubtitle:42};assert.throws(()=>validateTheme(clone),/home.featuredSubtitle/)
 })
-test('flagship demo brand themes (nordic-lumina & atelier-verde) pass full validation and logo check',()=>{
-  assert.equal(checkTheme('nordic-lumina').storeName,'Nordic Lumina')
-  assert.equal(checkTheme('atelier-verde').storeName,'Atelier Verde')
+test('flagship demo brand themes (forlz-north & forlz-craft) pass full validation and logo check',()=>{
+  assert.equal(checkTheme('forlz-north').storeName,'Forlz North')
+  assert.equal(checkTheme('forlz-craft').storeName,'Forlz Craft')
 })

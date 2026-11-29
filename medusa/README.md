@@ -268,4 +268,4 @@ Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入
   2. **后台 Text-to-Analytics 经营助手与异常巡检**：`POST /admin/myfy/ai/analytics-copilot`、`POST /admin/myfy/ai/anomaly-digest` 与每日定时任务 `src/jobs/daily-anomaly-digest.ts`，通过受控工具调用 20 位 BigInt 精确聚合引擎（绝不拼任意 SQL、绝不跨币种相加），支持多店对比、异常检测、Markdown 周报导出与 Mailpit/Webhook 推送。
   3. **后台 Catalog SEO & 多模态上架审核工作台（HITL）**：`/app/ai-catalog` + `GET/POST /admin/myfy/ai/catalog-enrichment` + `POST .../apply`，自动诊断缺失 SKU/价格/库存/SEO 风险，结合视觉模型（Gemini/OpenAI）生成 Before/After 提案，必须人工批准才写入或发布。
   4. **AI Trace 可观测面板与自动化评测（Eval）**：`/app/ai-traces` 持久化记录并可视化每次调用的 RAG 命中分数、Tool Calling 轨迹、Guardrail 拦截事件、延迟与 Token 消耗；`npm run eval:ai` 运行 16 项黄金评测集并接入 GitHub Actions CI。
-- **双品牌旗舰主题与新加坡公网部署**：新增 `nordic-lumina` / `atelier-verde` 双品牌主题及全套生产 `Dockerfile`、`docker-compose.prod.yml`、`deploy/Caddyfile` 与 [`deploy/DEPLOY_SINGAPORE.md`](deploy/DEPLOY_SINGAPORE.md)。
+- **双品牌旗舰主题与新加坡公网部署**：新增 `forlz-north` / `forlz-craft` 双品牌主题及全套生产 `Dockerfile`、`docker-compose.prod.yml`、`deploy/Caddyfile` 与 [`deploy/DEPLOY_SINGAPORE.md`](deploy/DEPLOY_SINGAPORE.md)。

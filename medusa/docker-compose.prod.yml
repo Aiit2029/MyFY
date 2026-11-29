@@ -98,7 +98,7 @@ services:
       context: ./storefront
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_SHOP_THEME: nordic-lumina
+        NEXT_PUBLIC_SHOP_THEME: forlz-north
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: https://${API_DOMAIN}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${SHOP_A_PUBLISHABLE_KEY:?Set SHOP_A_PUBLISHABLE_KEY}
         NEXT_PUBLIC_BASE_URL: https://${SHOP_A_DOMAIN}
@@ -112,7 +112,7 @@ services:
       MEDUSA_BACKEND_URL: http://medusa-server:9000
       NEXT_PUBLIC_MEDUSA_BACKEND_URL: https://${API_DOMAIN}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${SHOP_A_PUBLISHABLE_KEY}
-      NEXT_PUBLIC_SHOP_THEME: nordic-lumina
+      NEXT_PUBLIC_SHOP_THEME: forlz-north
       NEXT_PUBLIC_BASE_URL: https://${SHOP_A_DOMAIN}
       NEXT_PUBLIC_DEFAULT_REGION: us
       PORT: "8000"
@@ -122,7 +122,7 @@ services:
       context: ./storefront
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_SHOP_THEME: atelier-verde
+        NEXT_PUBLIC_SHOP_THEME: forlz-craft
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: https://${API_DOMAIN}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${SHOP_B_PUBLISHABLE_KEY:?Set SHOP_B_PUBLISHABLE_KEY}
         NEXT_PUBLIC_BASE_URL: https://${SHOP_B_DOMAIN}
@@ -136,7 +136,7 @@ services:
       MEDUSA_BACKEND_URL: http://medusa-server:9000
       NEXT_PUBLIC_MEDUSA_BACKEND_URL: https://${API_DOMAIN}
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${SHOP_B_PUBLISHABLE_KEY}
-      NEXT_PUBLIC_SHOP_THEME: atelier-verde
+      NEXT_PUBLIC_SHOP_THEME: forlz-craft
       NEXT_PUBLIC_BASE_URL: https://${SHOP_B_DOMAIN}
       NEXT_PUBLIC_DEFAULT_REGION: us
       PORT: "8001"

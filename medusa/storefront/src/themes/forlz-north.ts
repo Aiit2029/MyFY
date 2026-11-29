@@ -1,14 +1,14 @@
 import type { ShopTheme } from "./types.ts"
 
 export const theme: ShopTheme = {
-  id: "nordic-lumina",
-  storeName: "Nordic Lumina",
-  seoSiteName: "Nordic Lumina · Architectural Lighting",
+  id: "forlz-north",
+  storeName: "Forlz North",
+  seoSiteName: "Forlz North · Architectural Lighting",
   announcement:
-    "MyFY Multi-Shop Flagship Demo · Hybrid RAG AI Assistant & Alipay Sandbox Ready",
+    "Forlz Multi-Shop Flagship Demo · Hybrid RAG AI Assistant & Alipay Sandbox Ready",
   logo: {
-    path: "/themes/nordic-lumina/logo.svg",
-    alt: "Nordic Lumina logo",
+    path: "/themes/forlz-north/logo.svg",
+    alt: "Forlz North logo",
   },
   colors: {
     background: "#f8fafc",
@@ -57,7 +57,7 @@ export const theme: ShopTheme = {
         ],
       },
     ],
-    contactText: "Nordic Lumina Flagship Demo Store · Powered by MyFY Medusa v2 Platform",
-    copyright: "© 2026 Nordic Lumina (MyFY Portfolio Demo · Non-commercial)",
+    contactText: "Forlz North Flagship Demo Store · Powered by MyFY Medusa v2 Platform",
+    copyright: "© 2026 Forlz North (Portfolio Demo · Non-commercial)",
   },
 }

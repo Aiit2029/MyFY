@@ -285,8 +285,8 @@ test("Analytics Copilot keeps currencies strictly separate, detects anomalies, a
     {
       config: resolveAiConfig({}),
       listSalesChannels: async () => [
-        { id: "sc_a", name: "Nordic Lumina" },
-        { id: "sc_b", name: "Atelier Verde" },
+        { id: "sc_a", name: "Forlz North" },
+        { id: "sc_b", name: "Forlz Craft" },
       ],
       runAnalytics: async (params) =>
         aggregate(

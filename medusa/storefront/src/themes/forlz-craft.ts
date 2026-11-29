@@ -1,14 +1,14 @@
 import type { ShopTheme } from "./types.ts"
 
 export const theme: ShopTheme = {
-  id: "atelier-verde",
-  storeName: "Atelier Verde",
-  seoSiteName: "Atelier Verde · Sculptural Home & Lamps",
+  id: "forlz-craft",
+  storeName: "Forlz Craft",
+  seoSiteName: "Forlz Craft · Sculptural Home & Lamps",
   announcement:
     "Second Brand Storefront on Shared Medusa v2 Core · Independent Channel & AI Context",
   logo: {
-    path: "/themes/atelier-verde/logo.svg",
-    alt: "Atelier Verde logo",
+    path: "/themes/forlz-craft/logo.svg",
+    alt: "Forlz Craft logo",
   },
   colors: {
     background: "#faf6f0",
@@ -27,11 +27,11 @@ export const theme: ShopTheme = {
     title: "Tactile ceramics & warm evening glow",
     subtitle:
       "Hand-finished terracotta, olive glaze, and woven linen shades crafted for intimate rooms.",
-    ctaLabel: "Browse Atelier Verde",
+    ctaLabel: "Browse Forlz Craft",
     ctaHref: "/store",
   },
   home: {
-    featuredTitle: "Gallery Editions",
+    featuredTitle: "Studio Editions",
     featuredSubtitle: "Small-batch ceramics & warm accents · Dedicated Sales Channel",
   },
   nav: [
@@ -41,7 +41,7 @@ export const theme: ShopTheme = {
   footer: {
     columns: [
       {
-        title: "Atelier",
+        title: "Studio",
         links: [
           { label: "Collection", href: "/store" },
           { label: "Search", href: "/search" },
@@ -57,7 +57,7 @@ export const theme: ShopTheme = {
         ],
       },
     ],
-    contactText: "Atelier Verde Demo Storefront · Multi-Brand Headless Commerce by MyFY",
-    copyright: "© 2026 Atelier Verde (MyFY Portfolio Demo · Non-commercial)",
+    contactText: "Forlz Craft Demo Storefront · Multi-Brand Headless Commerce by MyFY",
+    copyright: "© 2026 Forlz Craft (Portfolio Demo · Non-commercial)",
   },
 }

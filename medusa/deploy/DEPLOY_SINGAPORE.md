@@ -4,8 +4,8 @@
 
 - **Medusa v2 API & Admin (`/app`)**：含 AI 导购后端、Analytics Copilot、Catalog SEO HITL 工作台、AI Trace 可观测面板、支付宝沙箱支付模块、Mailpit 邮件模块、Redis 生产四件套
 - **两套独立视觉品牌店面**：
-  - Shop A：`nordic-lumina`（冷色北欧建筑灯具）
-  - Shop B：`atelier-verde`（暖色陶艺与柔和灯饰）
+  - Shop A：`forlz-north`（冷色北欧建筑灯具，如 `north.forlz.com`）
+  - Shop B：`forlz-craft`（暖色陶艺与柔和灯饰，如 `craft.forlz.com`）
 - **PostgreSQL 17 + pgvector**：业务库 + Hybrid RAG 向量/trigram 索引 + `myfy_ai_traces`
 - **Redis 7**：Medusa Event Bus / Cache / Locking / Workflow Engine
 - **Cloudflare R2**：零出站流量费对象存储 + 全球边缘 CDN
@@ -17,10 +17,10 @@
 ## 1. 前置准备（5 分钟）
 
 1. **域名 DNS 解析**（4 条 A 记录指向新加坡服务器公网 IP）：
-   - `api.demo.your-domain.com`（后端 API + `/app` 管理后台）
-   - `lumina.demo.your-domain.com`（品牌店 A：`Nordic Lumina`）
-   - `verde.demo.your-domain.com`（品牌店 B：`Atelier Verde`）
-   - `mail.demo.your-domain.com`（Mailpit 交易邮件实时查看页）
+   - `api.your-domain.com`（后端 API + `/app` 管理后台）
+   - `north.your-domain.com`（品牌店 A：`Forlz North`）
+   - `craft.your-domain.com`（品牌店 B：`Forlz Craft`）
+   - `mail.your-domain.com`（Mailpit 交易邮件实时查看页）
 2. **Cloudflare R2**：
    - 新建 Bucket（如 `myfy-media`），开启 Public Development URL 或绑定自定义域名 `media.your-domain.com`
    - 生成 R2 API Token（Object Read & Write），填入 `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`
@@ -63,7 +63,7 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build sto
 
 ## 3. 面试 / 简历 2 分钟高光演示路线
 
-1. **多品牌独立站 + 渠道隔离**：同时打开 `lumina.demo.*` 与 `verde.demo.*`，展示同一套 Medusa v2 后端驱动完全不同视觉主题与商品集合。
+1. **多品牌独立站 + 渠道隔离**：同时打开 `north.*` 与 `craft.*`，展示同一套 Medusa v2 后端驱动完全不同视觉主题与商品集合。
 2. **前台 Hybrid RAG + MCP AI 导购 + 安全护栏**：
    - 点击右下角 **AI 导购助手**，依次点击内置快捷提问：
      - `预算 300 美元内推荐一款北欧吊灯` → 实时查价 + 渲染带 `/buy/` 一键结账链接的商品卡片
