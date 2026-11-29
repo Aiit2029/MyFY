@@ -37,7 +37,7 @@
 
 ```bash
 # 1. 拉取仓库并准备生产环境变量
-git clone https://github.com/dax12312/MyFY.git
+git clone -b feat/medusa-platform https://github.com/Aiit2029/MyFY.git
 cd MyFY/medusa
 cp deploy/env.prod.example .env.prod
 chmod 600 .env.prod
