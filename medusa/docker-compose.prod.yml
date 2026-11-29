@@ -48,7 +48,7 @@ services:
         condition: service_started
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://myfy:${POSTGRES_PASSWORD}@postgres:5432/myfy
+      DATABASE_URL: postgres://myfy:${POSTGRES_PASSWORD}@postgres:5432/myfy?sslmode=disable
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET}
