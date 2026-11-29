@@ -5,11 +5,20 @@ checkEnvVariables()
 /**
  * Medusa Cloud-related environment variables
  */
-const backendUrl = process.env.MEDUSA_BACKEND_URL ? new URL(process.env.MEDUSA_BACKEND_URL) : null
+const rawBackendUrl =
+  process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+const backendUrl = rawBackendUrl ? new URL(rawBackendUrl) : null
 const backendImages = backendUrl && backendUrl.hostname !== "localhost" && ["http:", "https:"].includes(backendUrl.protocol)
   ? [{ protocol: backendUrl.protocol.slice(0, -1), hostname: backendUrl.hostname, port: backendUrl.port }] : []
 const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
+const distDir =
+  process.env.NEXT_DIST_DIR ||
+  (process.env.PORT === "8001"
+    ? ".next/shop-b"
+    : process.env.PORT && process.env.PORT !== "8000"
+      ? `.next/port-${process.env.PORT}`
+      : ".next/shop-a")
 
 /**
  * @type {import('next').NextConfig}
@@ -20,7 +29,7 @@ const nextConfig = {
   htmlLimitedBots: /.*/,
   agentRules: false,
   devIndicators: false,
-  distDir: process.env.PORT === "8001" ? ".next/shop-b" : ".next/shop-a",
+  distDir,
   async headers() {
     return [
       {

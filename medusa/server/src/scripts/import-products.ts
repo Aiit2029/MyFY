@@ -1,4 +1,4 @@
-import { importImages } from '../import/images'
+import { extractDescriptionImageUrls, importImages } from '../import/images'
 import { ExecArgs } from '@medusajs/framework/types'
 import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils'
 import { createProductsWorkflow, updateProductsWorkflow } from '@medusajs/medusa/core-flows'
@@ -30,7 +30,7 @@ export default async function importProducts({container,args}:ExecArgs) {
   if(contextErrors.length) { plan.blocked.push(...contextErrors.map(code=>({handle:'*',code}))); plan.create=[];plan.update=[];plan.unchanged=[] }
   const output=await reserveReport(f) // Fail before writes if the report path exists or is unwritable.
   const written:string[]=[]
-  const imageStats={would_download:f.downloadImages?new Set(parsed.products.flatMap(p=>p.images.map(i=>i.src))).size:0,downloaded:0,reused:0,failed:[] as {handle:string;position:number;code:string}[]}
+  const imageStats={would_download:f.downloadImages?new Set(parsed.products.flatMap(p=>[...p.images.map(i=>i.src),...extractDescriptionImageUrls(p.description??'')])).size:0,downloaded:0,reused:0,failed:[] as {handle:string;position:number;code:string}[]}
   if(!plan.blocked.length && f.commit) {
     try {
       for(const entry of [...plan.create,...plan.update,...(f.downloadImages?plan.unchanged:[])]) {
@@ -43,9 +43,11 @@ export default async function importProducts({container,args}:ExecArgs) {
             retrieve:async id=>{const file=await files.retrieveFile(id);await files.getAsBuffer(id);return file},
           })
           imageStats.downloaded+=images.downloaded;imageStats.reused+=images.reused;imageStats.failed.push(...images.failed)
-          Object.assign(payload,{images:images.images,thumbnail:images.images[0]?.url??null})
+          Object.assign(payload,{images:images.images,thumbnail:images.images[0]?.url??null,...(images.description!==undefined?{description:images.description}:{})})
           const flags=entry.reviewFlags.filter(f=>f!=='external_images')
-          if(entry.product.images.length)flags.push(images.images.length?'images_downloaded':'external_images')
+          const totalSourceImages=entry.product.images.length+images.bodyImagesCount
+          const anyHosted=images.images.length>0 || images.bodyImagesCount>images.failed.filter(x=>x.position===0).length
+          if(totalSourceImages)flags.push(anyHosted?'images_downloaded':'external_images')
           if(images.failed.length)flags.push('image_download_failed')
           entry.reviewFlags=flags
           const review=plan.needsReview.find(r=>r.handle===entry.handle);if(review)review.reasons=flags

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { deflateSync } from 'node:zlib'
-import { addressesAllowed, importImages, ImageOptions, isPrivateAddress } from './images'
+import { addressesAllowed, extractDescriptionImageUrls, importImages, ImageOptions, isPrivateAddress, rewriteDescriptionImages } from './images'
 import type { Product } from './model'
 // Generate a one-pixel PNG, including chunk CRCs, entirely in the test.
 function png() {
@@ -77,4 +77,43 @@ test('fake-IP DNS opt-in permits only 198.18.0.0/15 answers for DNS names',()=>{
  assert.equal(addressesAllowed('198.18.0.1',fake,{allowFakeIpDns:true}),false)
  for(const address of ['127.0.0.1','10.0.0.1','192.168.1.1','169.254.169.254','198.20.0.1'])assert.equal(addressesAllowed('cdn.example.com',[{address,family:4}],{allowFakeIpDns:true}),address==='198.20.0.1',address)
  assert.equal(addressesAllowed('cdn.example.com',[...fake,{address:'10.0.0.1',family:4}],{allowFakeIpDns:true}),false)
+})
+
+test('description HTML images are extracted, deduped with gallery, rewritten and reused safely',async()=>{
+ const html='<style>.x{background:url(https://example.com/css.png)}</style><script>var s="<img src=\\"https://example.com/js.png\\">";</script><figure><img data-src="https://example.com/lazy.png" src="https://example.com/a.png?w=1&amp;h=2"><img src=\'https://example.com/b.png\'><img src="data:image/png;base64,abc"><img src="/relative.png"></figure>'
+ assert.deepEqual(extractDescriptionImageUrls(html),['https://example.com/a.png?w=1&h=2','https://example.com/b.png'])
+
+ const bytes=png(),uploads:any[]=[]
+ const server=createServer((req,res)=>{
+  if(req.url==='/bad'){res.writeHead(404);res.end();return}
+  res.setHeader('Content-Type','image/png');res.end(bytes)
+ })
+ await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
+ const port=(server.address() as any).port,base=`http://127.0.0.1:${port}`
+ const opts:ImageOptions={allowHttp:true,allowLoopback:true,upload:async input=>{uploads.push(input);return {id:input.filename,url:`https://cdn.example.com/${input.filename}`}},retrieve:async id=>({id,url:`https://cdn.example.com/${id}`})}
+ try {
+  const product={
+   handle:'test-body-images',
+   description:`<p><img src="${base}/shared.png?a=1&amp;b=2" alt="shared"><img src="${base}/body-only.png"><img src="${base}/bad"></p>`,
+   images:[{src:`${base}/shared.png?a=1&b=2`,position:1,alt:'TEST shared',variantPosition:null}],
+  } as Product
+  const first=await importImages(product,{},opts)
+  assert.equal(first.bodyImagesCount,3)
+  assert.equal(first.downloaded,2)
+  assert.equal(uploads.length,2)
+  assert.equal(first.failed.length,1)
+  assert.equal(first.failed[0].position,0)
+  assert.equal(first.failed[0].code,'image_http_status')
+  assert.ok(!JSON.stringify(first.failed).includes(base))
+  assert.ok(first.description?.includes(`src="${first.images[0].url}"`))
+  assert.ok(first.description?.includes('https://cdn.example.com/myfy-'))
+  assert.ok(first.description?.includes(`src="${base}/bad"`))
+  assert.ok(!first.description?.includes(`${base}/body-only.png`))
+
+  const repeat=await importImages({...product,description:`<p><img src="${base}/shared.png?a=1&amp;b=2"><img src="${base}/body-only.png"></p>`},first.sources,opts)
+  assert.equal(repeat.reused,2)
+  assert.equal(repeat.downloaded,0)
+  assert.equal(uploads.length,2)
+  assert.equal(rewriteDescriptionImages('<p><img src="https://example.com/a.png"></p>',new Map()),'<p><img src="https://example.com/a.png"></p>')
+ } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}
 })

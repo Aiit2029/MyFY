@@ -1,6 +1,6 @@
 # MyFY · Medusa 平台
 
-`server/` 是当前平台：Medusa 2.22.7（TypeScript API + 内置 `/app` 管理后台）。一个所有者管理多个店铺，不是多租户系统。根目录 `backend/` 仅保留为旧 Python 参考。
+`server/` 是当前平台：Medusa 2.23.1（TypeScript API + 内置 `/app` 管理后台）。一个所有者管理多个店铺，不是多租户系统。根目录 `backend/` 仅保留为旧 Python 参考。
 
 店铺 = Sales Channel + 独立 Publishable API key；区域负责币种和国家。API key 用于店铺商品范围，不是管理员凭证，也不是安全租户隔离。数据库为 PostgreSQL；本地使用默认内存事件总线、缓存和锁，不需要 Redis。Compose 提供 Redis 7，但当前服务没有连接它。生产前必须配置持久化工作流、Redis 事件总线/缓存/锁等对应模块，仅设置 REDIS_URL 不等于完成生产配置。
 
@@ -248,3 +248,9 @@ Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入
 `/store` 改为服务端 Store API 列表，支持 `sortBy=relevance|created_at|price_asc|price_desc|title` 和 `page`；无查询的 Relevance 按最新排序。计算价格排序读取所有匹配分页后排序，其他排序由 API 分页。导航搜索链接到 `/search?q=...`，无需搜索索引或额外后端模块，InstantSearch 依赖及专用组件已移除。列表使用显式轻量字段（无 description/原始导入 metadata）；详情、SEO/JSON-LD/Markdown 仍读取完整描述；sitemap 延用已有轻量字段。
 
 图库只显示一张主图，支持可滚动缩略图、前后按钮和键盘左右键，保留变体图片过滤。移动端导航仅保留菜单、logo、购物车，主题链接进入菜单；移动操作区改为正常文档流，避免遮挡图库或正文。描述区标题为 Description，居中最大宽度 760px。首页八件精选下新增 View all products 链接。
+
+## 后续加固与 2.23.1 升级记录
+
+- **依赖升级与安全修复**：后端升级至 Medusa `2.23.1` + `vite@8.4.0`（消除高危与 `i18next`/`uuid`/`esbuild` 漏洞），新增 `server/.npmrc`（`legacy-peer-deps=true`）兼容 npm 10/11 `npm ci`；前端升级至 `next@16.4.6`、`sanitize-html@2.18.2` 与 `@medusajs/*@2.23.1`，移除未使用的 `pg`/`@radix-ui/react-slider`/`qs`，前端 `npm audit` 0 漏洞。
+- **正文内嵌图本地化与排版**：导入器（`1.2.2`）在 `--download-images` 模式下会使用同一套 SSRF/魔数/复用管线一并下载并重写 `Body (HTML)` 中的 `<img src>`，与主图去重；前端消毒器仅对显式配置的本机 `localhost/127.0.0.1` `/static/` 放行 `http:`，同时补齐 `dl/dt/dd` 规格表与移动端固定底栏留白。
+- **多店构建、容错与本地预览**：`next.config.js` 支持 `NEXT_DIST_DIR` 及任意 `PORT` 独立构建目录，并兼容 `NEXT_PUBLIC_MEDUSA_BACKEND_URL` 远程图片白名单；`middleware.ts` 刷新区域缓存改为原子替换并增加 5 秒超时与旧缓存降级；`docker-compose.yml` 升级至 `postgres:17`，新增 `medusa/tools/restore-preview.ps1` 与 GitHub Actions `.github/workflows/ci.yml`。

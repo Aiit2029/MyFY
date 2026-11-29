@@ -21,12 +21,41 @@ export interface ImageOptions {
 export type ImageResult = {
   images:{url:string;metadata:{alt:string;source_position:number;source_url_sha256:string}}[]
   sources:Record<string,StoredImage>; alt:Record<string,string>; variants:Record<number,string[]>
+  description?:string; bodyImagesCount:number
   downloaded:number; reused:number; failed:{handle:string;position:number;code:string}[]
 }
 export const sourceHash = (src:string)=>createHash('sha256').update(src).digest('hex')
 export function orderedImages(images:Product['images']) {
   const seen=new Set<string>()
   return [...images].sort((a,b)=>a.position-b.position).filter(i=>{if(seen.has(i.src))return false;seen.add(i.src);return true})
+}
+const IMG_OR_SKIP = /<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<img\b[^>]*>/gi
+const IMG_SRC_ATTR = /(?<=[\s/])src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i
+const decodeAttrUrl = (raw:string)=>raw.trim().replace(/&(?:amp|#38|#x26);/gi,'&')
+const encodeAttrUrl = (url:string)=>url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+export function extractDescriptionImageUrls(html:string):string[] {
+  if(!html)return []
+  const urls:string[]=[],seen=new Set<string>()
+  for(const match of html.matchAll(IMG_OR_SKIP)) {
+    if(match[1])continue
+    const srcMatch=IMG_SRC_ATTR.exec(match[0])
+    if(!srcMatch)continue
+    const url=decodeAttrUrl(srcMatch[1]??srcMatch[2]??srcMatch[3]??'')
+    if(!/^https?:\/\//i.test(url) || seen.has(url))continue
+    seen.add(url);urls.push(url)
+  }
+  return urls
+}
+export function rewriteDescriptionImages(html:string, replacements:Map<string,StoredImage>):string {
+  if(!html || !replacements.size)return html
+  return html.replace(IMG_OR_SKIP,(tag,skipped)=>{
+    if(skipped)return tag
+    return tag.replace(IMG_SRC_ATTR,(attr,dq,sq,uq)=>{
+      const raw=dq??sq??uq??''
+      const file=replacements.get(decodeAttrUrl(raw))
+      return file ? `src="${encodeAttrUrl(file.url)}"` : attr
+    })
+  })
 }
 class ImageError extends Error { constructor(public code:string, public retry=false){super(code)} }
 const denied=new BlockList()
@@ -113,11 +142,17 @@ async function download(src:string,opts:ImageOptions) {
   throw new ImageError('image_network')
 }
 export async function importImages(product:Product, previous:Record<string,StoredImage>, opts:ImageOptions):Promise<ImageResult> {
-  const result:ImageResult={images:[],sources:{},alt:{},variants:{},downloaded:0,reused:0,failed:[]}
+  const bodyUrls=extractDescriptionImageUrls(product.description??'')
+  const result:ImageResult={images:[],sources:{},alt:{},variants:{},bodyImagesCount:bodyUrls.length,downloaded:0,reused:0,failed:[]}
   const images=orderedImages(product.images),completed=new Map<string,StoredImage>()
+  const seenSrc=new Set(images.map(i=>i.src))
+  const queue:{src:string;position:number}[]=[
+    ...images.map(i=>({src:i.src,position:i.position})),
+    ...bodyUrls.filter(src=>!seenSrc.has(src)).map(src=>({src,position:0})),
+  ]
   let next=0
-  await Promise.all(Array.from({length:Math.min(4,images.length)},async()=>{
-    while(next<images.length){const item=images[next++],hash=sourceHash(item.src)
+  await Promise.all(Array.from({length:Math.min(4,queue.length)},async()=>{
+    while(next<queue.length){const item=queue[next++],hash=sourceHash(item.src)
       try {
         let file:StoredImage|undefined
         if(previous[hash]) {try {const prior=await opts.retrieve(previous[hash].id);if(prior.id===previous[hash].id && prior.url===previous[hash].url)file=prior}catch{}}
@@ -129,6 +164,7 @@ export async function importImages(product:Product, previous:Record<string,Store
   }))
   for(const item of images){const file=completed.get(item.src);if(!file)continue;result.images.push({url:file.url,metadata:{alt:item.alt,source_position:item.position,source_url_sha256:sourceHash(item.src)}});result.alt[file.url]=item.alt}
   for(const item of product.images){const file=completed.get(item.src);if(file && item.variantPosition!==null)(result.variants[item.variantPosition]??=[]).push(file.url)}
+  if(typeof product.description==='string')result.description=rewriteDescriptionImages(product.description,completed)
   result.failed.sort((a,b)=>a.position-b.position)
   return result
 }

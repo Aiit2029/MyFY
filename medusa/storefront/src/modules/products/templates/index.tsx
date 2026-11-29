@@ -1,4 +1,4 @@
-import { sanitizeDescription, hasDescriptionHtml } from '@lib/util/sanitize-description'
+import { sanitizeDescription, hasDescriptionHtml, localMediaOrigins } from '@lib/util/sanitize-description'
 import React, { Suspense } from "react"
 
 import VariantImageGallery from "@modules/products/components/image-gallery/variant-image-gallery"
@@ -26,8 +26,12 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
     return notFound()
   }
 
+  const allowedHttpOrigins = localMediaOrigins(
+    process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+  )
+
   return (
-    <div className="bg-white text-grey-90 min-w-0">
+    <div className="bg-white text-grey-90 min-w-0 pb-28 small:pb-0">
       <div
         className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-8 py-6 relative"
         data-testid="product-container"
@@ -45,7 +49,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
       <section className="content-container py-8 min-w-0" aria-label="Product description">
         <h2 className="max-w-[760px] mx-auto mb-6 text-2xl">Description</h2>
         {hasDescriptionHtml(product.description ?? '') ?
-          <div className="product-description" data-testid="product-description" dangerouslySetInnerHTML={{__html:sanitizeDescription(product.description ?? '')}} /> :
+          <div className="product-description" data-testid="product-description" dangerouslySetInnerHTML={{__html:sanitizeDescription(product.description ?? '', { allowedHttpOrigins })}} /> :
           <div className="product-description whitespace-pre-line" data-testid="product-description">{product.description}</div>}
       </section>
       <div

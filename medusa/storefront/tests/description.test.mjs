@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {sanitizeDescription,descriptionText,hasDescriptionHtml} from '../src/lib/util/sanitize-description.ts'
+import {sanitizeDescription,descriptionText,hasDescriptionHtml,localMediaOrigins} from '../src/lib/util/sanitize-description.ts'
 import {imageAlt} from '../src/lib/util/image-alt.ts'
 import {productCopy,buildProductStructuredData} from '../src/lib/seo/product.ts'
 test('description allowlist suppresses active content and unsafe URLs',()=>{
@@ -25,4 +25,18 @@ test('image alt prefers image metadata then importer map then product title',()=
  const p={title:'TEST title',images:[{url:'https://example.com/test.png',metadata:{alt:'TEST metadata'}}],metadata:{myfy_import:{image_alt:{'https://example.com/test.png':'TEST map'}}}}
  assert.equal(imageAlt(p,p.images[0].url),'TEST metadata');delete p.images[0].metadata
  assert.equal(imageAlt(p,p.images[0].url),'TEST map');assert.equal(imageAlt(p,'https://example.com/other'),'TEST title')
+})
+test('local media origin allowlist permits only configured localhost /static/ images and blocks bypasses',()=>{
+ assert.deepEqual(localMediaOrigins('http://localhost:9000'),['http://localhost:9000'])
+ assert.deepEqual(localMediaOrigins('http://127.0.0.1:9000/api'),['http://127.0.0.1:9000'])
+ assert.deepEqual(localMediaOrigins('http://example.com:9000'),[])
+ assert.deepEqual(localMediaOrigins('https://api.example.com'),[])
+ const html='<img src="http://localhost:9000/static/myfy-1.jpg" alt="local"><img src="http://localhost:9000/admin/x.jpg"><img src="http://example.com/static/x.jpg">'
+ assert.doesNotMatch(sanitizeDescription(html),/<img/)
+ const allowed=sanitizeDescription(html,{allowedHttpOrigins:localMediaOrigins('http://localhost:9000')})
+ assert.ok(allowed.includes('src="http://localhost:9000/static/myfy-1.jpg"'))
+ assert.doesNotMatch(allowed,/admin\/x\.jpg|example\.com/)
+ const mxss=sanitizeDescription('<p><noscript><img src="https://example.com/x.png" onerror="bad()"></noscript></textarea/><script>bad()</script>safe</p>')
+ assert.doesNotMatch(mxss,/onerror|script|bad\(\)/)
+ assert.ok(mxss.includes('safe'))
 })

@@ -6,15 +6,33 @@ function validUrl(value:string|undefined, schemes:string[]) {
   if(!value || /[\u0000-\u0020\u007f]/.test(value))return false
   try {const url=new URL(value);return schemes.includes(url.protocol) && !url.username && !url.password} catch{return false}
 }
-export function sanitizeDescription(value:string):string {
+export function localMediaOrigins(backendUrl?:string):string[] {
+  if(!backendUrl)return []
+  try {
+    const url=new URL(backendUrl)
+    if(url.protocol==='http:' && (url.hostname==='localhost' || url.hostname==='127.0.0.1'))return [url.origin]
+  } catch {}
+  return []
+}
+function validImageUrl(value:string|undefined, allowedHttpOrigins:string[]) {
+  if(!value || /[\u0000-\u0020\u007f]/.test(value))return false
+  try {
+    const url=new URL(value)
+    if(url.username || url.password)return false
+    if(url.protocol==='https:')return true
+    return url.protocol==='http:' && allowedHttpOrigins.includes(url.origin) && url.pathname.startsWith('/static/')
+  } catch{return false}
+}
+export function sanitizeDescription(value:string, opts?:{allowedHttpOrigins?:string[]}):string {
+  const allowedHttpOrigins=opts?.allowedHttpOrigins??[]
   return sanitizeHtml(value, {
     allowedTags,
     allowedAttributes:{img:['src','alt','width','height','loading','decoding'],a:['href','rel','target']},
-    allowedSchemes:['https','http','mailto'],allowedSchemesByTag:{img:['https']},allowProtocolRelative:false,
+    allowedSchemes:['https','http','mailto'],allowedSchemesByTag:{img:allowedHttpOrigins.length?['https','http']:['https']},allowProtocolRelative:false,
     nonTextTags:suppressed,
     transformTags:{
       img:(_tag,attrs)=>({tagName:'img',attribs:{
-        ...(validUrl(attrs.src,['https:'])?{src:attrs.src}:{}),
+        ...(validImageUrl(attrs.src,allowedHttpOrigins)?{src:attrs.src}:{}),
         ...(attrs.alt?{alt:attrs.alt}:{}),
         ...(/^\d{1,5}$/.test(attrs.width??'')?{width:attrs.width}:{}),
         ...(/^\d{1,5}$/.test(attrs.height??'')?{height:attrs.height}:{}),loading:'lazy',decoding:'async',

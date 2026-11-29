@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Parsed, Product } from './model'
 import { fold } from './parser'
-export const IMPORTER_VERSION = '1.2.1'
+export const IMPORTER_VERSION = '1.2.2'
 const targetOptions = (p:Product) => p.options.length ? p.options : [{name:'Title',values:['Default Title']}]
 export interface ExistingProduct { id: string; handle: string; status: string; metadata?: Record<string, any> | null; variants: {id:string;sku?:string|null;metadata?:Record<string,any>|null;options?:{value:string;option?:{title:string}}[];prices?:{currency_code:string;price_list_id?:string|null;rules_count?:number}[]}[]; options?: {id:string;title:string;values:{value:string}[]}[]; sales_channels: {id:string}[] }
 export interface Snapshot { products: ExistingProduct[]; skus: {sku:string;handle:string}[]; currencies: string[] }
