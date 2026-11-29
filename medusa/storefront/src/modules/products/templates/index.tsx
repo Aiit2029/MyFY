@@ -38,6 +38,15 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
     process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
   )
   const isFlagship = product.handle === FLAGSHIP_HANDLE
+  const rawDescription = product.description ?? ""
+  const isIntegratedLedFixture =
+    /integrated\s+led|built-in\s+led|led\s+strip/i.test(rawDescription)
+  const cleanedDescription = isIntegratedLedFixture
+    ? rawDescription.replace(
+        /Bulbs?\s+are\s+not\s+included[^<.]*\.?/gi,
+        "Integrated LED light source is built in and included (covered by our 6-month LED warranty)."
+      )
+    : rawDescription
 
   return (
     <div className="bg-white text-grey-90 min-w-0 max-w-full overflow-x-clip pb-32 small:pb-0">
@@ -92,12 +101,12 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
                 Design, Dimensions &amp; Materials
               </h2>
             </div>
-            {hasDescriptionHtml(product.description ?? "") ? (
+            {hasDescriptionHtml(cleanedDescription) ? (
               <div
                 className="product-description"
                 data-testid="product-description"
                 dangerouslySetInnerHTML={{
-                  __html: sanitizeDescription(product.description ?? "", {
+                  __html: sanitizeDescription(cleanedDescription, {
                     allowedHttpOrigins,
                   }),
                 }}
@@ -107,7 +116,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
                 className="product-description whitespace-pre-line"
                 data-testid="product-description"
               >
-                {product.description}
+                {cleanedDescription}
               </div>
             )}
           </div>

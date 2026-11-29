@@ -33,16 +33,17 @@ interface Message {
 }
 
 const QUICK_PROMPTS = [
-  "预算 200 美元内推荐一款北欧餐厅吊灯",
-  "运费、24小时取消和两年质保怎么算？",
-  "支持支付宝付款吗？电压支持国内/美国吗？",
-  "查看我的订单状态",
+  "Pendant lights under $150?",
+  "Shipping, 30-day returns & 2-year warranty?",
+  "Do you accept Alipay & 110V–240V?",
+  "预算 200 美元内推荐一款餐厅吊灯",
 ]
 
-/** Safe pure-React inline markdown renderer (bold + safe internal links, zero innerHTML) */
+/** Safe pure-React inline markdown renderer (bold, markdown links, and bare /buy/ or /us/ paths; zero innerHTML) */
 function renderInline(text: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
-  const pattern = /(\*\*[^*]+\*\*|\[[^\]]+\]\((\/[^)\s]*)\))/g
+  const pattern =
+    /(\*\*[^*]+\*\*|\[[^\]]+\]\((\/[^)\s]*)\)|`([^`]+)`|(?<![A-Za-z0-9_/-])(\/(?:buy|us|eu)\/[A-Za-z0-9_.:/-]+))/g
   let last = 0
   let match: RegExpExecArray | null
   let key = 0
@@ -57,6 +58,43 @@ function renderInline(text: string): React.ReactNode[] {
           {token.slice(2, -2)}
         </strong>
       )
+    } else if (match[3]) {
+      const code = match[3]
+      if (code.startsWith("/buy/")) {
+        nodes.push(
+          <a
+            key={`cb-${key++}`}
+            href={code}
+            className="inline-flex items-center rounded bg-[#1677ff]/10 px-1.5 py-0.5 text-[11px] font-medium text-[#1677ff] hover:underline"
+          >
+            Quick Checkout →
+          </a>
+        )
+      } else {
+        nodes.push(
+          <code key={`c-${key++}`} className="rounded bg-zinc-200/70 px-1 py-0.5 text-[11px]">
+            {code}
+          </code>
+        )
+      }
+    } else if (match[4]) {
+      const path = match[4].replace(/[.,;!?]+$/, "")
+      const trailing = match[4].slice(path.length)
+      const isBuy = path.startsWith("/buy/")
+      nodes.push(
+        <a
+          key={`p-${key++}`}
+          href={path}
+          className={
+            isBuy
+              ? "inline-flex items-center rounded bg-[#1677ff]/10 px-1.5 py-0.5 text-[11px] font-medium text-[#1677ff] hover:underline"
+              : "underline text-[#1677ff] hover:text-[#0958d9] font-medium"
+          }
+        >
+          {isBuy ? "Quick Checkout →" : path}
+        </a>
+      )
+      if (trailing) nodes.push(trailing)
     } else {
       const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(token)
       if (m) {
@@ -79,39 +117,94 @@ function renderInline(text: string): React.ReactNode[] {
   return nodes
 }
 
+function isTableSeparator(line: string): boolean {
+  return /^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(line.trim())
+}
+
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim())
+}
+
 function renderFormattedReply(content: string): React.ReactNode {
   const lines = content.split(/\r?\n/)
-  return (
-    <div className="space-y-1.5 leading-relaxed">
-      {lines.map((raw, idx) => {
-        const line = raw.trim()
-        if (!line) return <div key={idx} className="h-1" />
-        if (line.startsWith("### ")) {
-          return (
-            <p key={idx} className="font-semibold text-zinc-900 text-xs pt-1">
-              {renderInline(line.slice(4))}
-            </p>
-          )
-        }
-        if (line.startsWith("## ")) {
-          return (
-            <p key={idx} className="font-semibold text-zinc-900 text-[13px] pt-1">
-              {renderInline(line.slice(3))}
-            </p>
-          )
-        }
-        if (line.startsWith("- ") || line.startsWith("• ")) {
-          return (
-            <div key={idx} className="flex gap-1.5 pl-1">
-              <span className="text-zinc-400">•</span>
-              <span className="flex-1">{renderInline(line.slice(2))}</span>
-            </div>
-          )
-        }
-        return <p key={idx}>{renderInline(line)}</p>
-      })}
-    </div>
-  )
+  const blocks: React.ReactNode[] = []
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim()
+    if (!line) {
+      blocks.push(<div key={`sp-${i}`} className="h-1" />)
+      continue
+    }
+
+    // Markdown table block -> clean styled HTML table (never leaks raw |---|---|)
+    if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      const headers = parseTableRow(line)
+      const rows: string[][] = []
+      let j = i + 2
+      while (j < lines.length && lines[j].trim().includes("|")) {
+        rows.push(parseTableRow(lines[j]))
+        j++
+      }
+      blocks.push(
+        <div key={`tbl-${i}`} className="my-1.5 overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+          <table className="w-full text-left text-[11px]">
+            <thead className="bg-zinc-50 text-zinc-600">
+              <tr>
+                {headers.map((h, hi) => (
+                  <th key={hi} className="px-2 py-1.5 font-semibold border-b border-zinc-200">
+                    {renderInline(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {rows.map((row, ri) => (
+                <tr key={ri}>
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="px-2 py-1.5 text-zinc-800 align-top">
+                      {renderInline(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+      i = j - 1
+      continue
+    }
+
+    if (line.startsWith("### ")) {
+      blocks.push(
+        <p key={i} className="font-semibold text-zinc-900 text-xs pt-1">
+          {renderInline(line.slice(4))}
+        </p>
+      )
+    } else if (line.startsWith("## ")) {
+      blocks.push(
+        <p key={i} className="font-semibold text-zinc-900 text-[13px] pt-1">
+          {renderInline(line.slice(3))}
+        </p>
+      )
+    } else if (line.startsWith("- ") || line.startsWith("• ")) {
+      blocks.push(
+        <div key={i} className="flex gap-1.5 pl-1">
+          <span className="text-zinc-400">•</span>
+          <span className="flex-1">{renderInline(line.slice(2))}</span>
+        </div>
+      )
+    } else {
+      blocks.push(<p key={i}>{renderInline(line)}</p>)
+    }
+  }
+
+  return <div className="space-y-1.5 leading-relaxed">{blocks}</div>
 }
 
 export default function AiShoppingAssistant() {
@@ -128,7 +221,7 @@ export default function AiShoppingAssistant() {
     {
       role: "assistant",
       content:
-        "你好！我是 **Forlz North 照明导购顾问**。可以为你按预算与空间推荐灯具、说明配送/退换与两年质保政策，或查询你的订单状态。",
+        "Welcome to **Forlz North Lighting Concierge**. Ask me to recommend fixtures by budget or room, explain shipping, 30-day returns & 2-year warranty, or check your order status (English / 中文).",
     },
   ])
 
@@ -201,7 +294,7 @@ export default function AiShoppingAssistant() {
           className="flex items-center gap-2 rounded-full bg-shop-primary px-4 py-2.5 small:py-3 text-xs small:text-sm font-medium text-white shadow-lg transition hover:opacity-95"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
-          AI 导购顾问
+          Lighting Concierge
         </button>
       ) : (
         <div
@@ -210,8 +303,8 @@ export default function AiShoppingAssistant() {
         >
           <div className="flex items-center justify-between border-b border-zinc-200 bg-shop-primary px-4 py-3 text-white">
             <div>
-              <div className="text-sm font-semibold">Forlz North 照明导购顾问</div>
-              <div className="text-[11px] text-white/75">24/7 选灯建议 · 政策解答 · 订单查询</div>
+              <div className="text-sm font-semibold">Forlz North Lighting Concierge</div>
+              <div className="text-[11px] text-white/75">24/7 Fixture Advice · Policies · Orders (EN/中文)</div>
             </div>
             <button
               type="button"
@@ -276,13 +369,13 @@ export default function AiShoppingAssistant() {
                             onClick={() => setOpen(false)}
                             className="rounded border border-zinc-300 px-2 py-1 text-[11px] text-zinc-700 hover:bg-zinc-50"
                           >
-                            详情
+                            View
                           </Link>
                           <a
                             href={card.buy_url}
                             className="rounded bg-[#1677ff] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#0958d9]"
                           >
-                            去结账
+                            Buy Now
                           </a>
                         </div>
                       </div>
@@ -303,14 +396,14 @@ export default function AiShoppingAssistant() {
                         onClick={() => setOpen(false)}
                         className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] text-blue-700 hover:underline"
                       >
-                        参考: {c.title.split(" / ")[0]}
+                        Source: {c.title.split(" / ")[0]}
                       </Link>
                     ))}
                   </div>
                 )}
               </div>
             ))}
-            {loading && <div className="text-xs text-zinc-400">正在为您匹配灯具与政策信息…</div>}
+            {loading && <div className="text-xs text-zinc-400">Checking catalog &amp; store policies…</div>}
           </div>
 
           <form
@@ -324,7 +417,7 @@ export default function AiShoppingAssistant() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="输入预算、房间场景、尺寸或售后问题..."
+              placeholder="Ask by budget, room, voltage, shipping, or order..."
               className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-xs focus:border-shop-primary focus:outline-none"
               disabled={loading}
             />
@@ -333,7 +426,7 @@ export default function AiShoppingAssistant() {
               disabled={loading || !input.trim()}
               className="rounded-lg bg-shop-primary px-3 py-2 text-xs font-medium text-white disabled:opacity-50"
             >
-              发送
+              Send
             </button>
           </form>
         </div>

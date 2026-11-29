@@ -3,10 +3,7 @@ import PayPal from "@modules/common/icons/paypal"
 import React from "react"
 
 const AlipayBadge = () => (
-  <span
-    aria-hidden="true"
-    className="inline-flex items-center justify-center rounded-md bg-[#1677ff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white"
-  >
+  <span className="inline-flex items-center justify-center rounded-md bg-[#1677ff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
     支 Alipay
   </span>
 )
@@ -31,10 +28,7 @@ export const paymentInfoMap: Record<
   pp_system_default: {
     title: "Manual / Trade Invoice Checkout",
     icon: (
-      <span
-        aria-hidden="true"
-        className="inline-flex items-center justify-center rounded-md border border-grey-30 bg-grey-5 px-2 py-0.5 text-[11px] font-medium text-grey-70"
-      >
+      <span className="inline-flex items-center justify-center rounded-md border border-grey-30 bg-grey-5 px-2 py-0.5 text-[11px] font-medium text-grey-70">
         Invoice
       </span>
     ),
