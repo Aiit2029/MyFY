@@ -1,0 +1,61 @@
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+ARG NEXT_PUBLIC_SHOP_THEME=nordic-lumina
+ARG NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000
+ARG NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_build_placeholder
+ARG NEXT_PUBLIC_BASE_URL=http://localhost:8000
+ARG NEXT_PUBLIC_DEFAULT_REGION=us
+ARG NEXT_PUBLIC_R2_HOSTNAME=
+
+ENV NEXT_DIST_DIR=.next/prod
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_PUBLIC_SHOP_THEME=$NEXT_PUBLIC_SHOP_THEME
+ENV NEXT_PUBLIC_MEDUSA_BACKEND_URL=$NEXT_PUBLIC_MEDUSA_BACKEND_URL
+ENV NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=$NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
+ENV NEXT_PUBLIC_DEFAULT_REGION=$NEXT_PUBLIC_DEFAULT_REGION
+ENV NEXT_PUBLIC_R2_HOSTNAME=$NEXT_PUBLIC_R2_HOSTNAME
+
+RUN npm run build
+
+FROM node:22-alpine AS runner
+
+ENV NODE_ENV=production
+ENV NEXT_DIST_DIR=.next/prod
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV HOSTNAME=0.0.0.0
+
+ARG NEXT_PUBLIC_SHOP_THEME=nordic-lumina
+ARG NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000
+ARG NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_build_placeholder
+ARG NEXT_PUBLIC_BASE_URL=http://localhost:8000
+ARG NEXT_PUBLIC_DEFAULT_REGION=us
+ARG PORT=8000
+
+ENV NEXT_PUBLIC_SHOP_THEME=$NEXT_PUBLIC_SHOP_THEME
+ENV NEXT_PUBLIC_MEDUSA_BACKEND_URL=$NEXT_PUBLIC_MEDUSA_BACKEND_URL
+ENV NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=$NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
+ENV NEXT_PUBLIC_DEFAULT_REGION=$NEXT_PUBLIC_DEFAULT_REGION
+ENV PORT=$PORT
+
+WORKDIR /app
+COPY --from=builder /app/package.json /app/package-lock.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/prod ./.next/prod
+COPY --from=builder /app/next.config.js ./next.config.js
+COPY --from=builder /app/check-env-variables.js ./check-env-variables.js
+COPY --from=builder /app/scripts ./scripts
+COPY --from=builder /app/src/themes ./src/themes
+COPY --from=builder /app/tools ./tools
+
+EXPOSE 8000
+
+CMD ["npm", "run", "start"]

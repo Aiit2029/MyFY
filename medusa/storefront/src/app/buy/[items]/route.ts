@@ -5,6 +5,7 @@ import {
   MAX_LINE_ITEM_QUANTITY,
   resolveRegion,
 } from "@lib/util/server-cart"
+import { checkRateLimit, requestClientKey } from "@lib/util/rate-limit"
 import { getRequestOrigin } from "@lib/util/site"
 import { NextResponse } from "next/server"
 
@@ -40,6 +41,13 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ items: string }> }
 ) {
+  const rate = checkRateLimit(requestClientKey(request, "buy-permalink"), 30, 60_000)
+  if (!rate.allowed) {
+    return new NextResponse("Too many requests", {
+      status: 429,
+      headers: { ...NO_STORE, "Retry-After": String(rate.retryAfterSeconds) },
+    })
+  }
   const items = parseItems((await params).items)
   if (!items) {
     return textResponse("Malformed permalink. Use /buy/{variant_id}:{quantity},...", 400)

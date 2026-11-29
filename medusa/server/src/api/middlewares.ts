@@ -19,7 +19,17 @@ async function orderOwner(req: AuthenticatedMedusaRequest, res: MedusaResponse, 
   next()
 }
 
-export default defineMiddlewares({ routes: [{
-  matcher: "/store/orders/:id", method: "GET",
-  middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), orderOwner],
-}] })
+export default defineMiddlewares({
+  routes: [
+    {
+      matcher: "/store/orders/:id",
+      method: "GET",
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), orderOwner],
+    },
+    {
+      matcher: "/store/myfy/chat",
+      method: "POST",
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
+    },
+  ],
+})

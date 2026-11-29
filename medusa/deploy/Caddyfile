@@ -1,0 +1,23 @@
+{
+  email {$ACME_EMAIL:admin@example.com}
+}
+
+{$API_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy medusa-server:9000
+}
+
+{$SHOP_A_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy storefront-shop-a:8000
+}
+
+{$SHOP_B_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy storefront-shop-b:8001
+}
+
+{$MAIL_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy mailpit:8025
+}

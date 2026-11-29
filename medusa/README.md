@@ -254,3 +254,18 @@ Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入
 - **依赖升级与安全修复**：后端升级至 Medusa `2.23.1` + `vite@8.4.0`（消除高危与 `i18next`/`uuid`/`esbuild` 漏洞），新增 `server/.npmrc`（`legacy-peer-deps=true`）兼容 npm 10/11 `npm ci`；前端升级至 `next@16.4.6`、`sanitize-html@2.18.2` 与 `@medusajs/*@2.23.1`，移除未使用的 `pg`/`@radix-ui/react-slider`/`qs`，前端 `npm audit` 0 漏洞。
 - **正文内嵌图本地化与排版**：导入器（`1.2.2`）在 `--download-images` 模式下会使用同一套 SSRF/魔数/复用管线一并下载并重写 `Body (HTML)` 中的 `<img src>`，与主图去重；前端消毒器仅对显式配置的本机 `localhost/127.0.0.1` `/static/` 放行 `http:`，同时补齐 `dl/dt/dd` 规格表与移动端固定底栏留白。
 - **多店构建、容错与本地预览**：`next.config.js` 支持 `NEXT_DIST_DIR` 及任意 `PORT` 独立构建目录，并兼容 `NEXT_PUBLIC_MEDUSA_BACKEND_URL` 远程图片白名单；`middleware.ts` 刷新区域缓存改为原子替换并增加 5 秒超时与旧缓存降级；`docker-compose.yml` 升级至 `postgres:17`，新增 `medusa/tools/restore-preview.ps1` 与 GitHub Actions `.github/workflows/ci.yml`。
+
+## AI 原生能力与新加坡公网 Demo 套件
+
+- **生产基础设施模块**（`server/medusa-config.ts` 按环境变量零侵入启用）：
+  - `pgvector/pgvector:pg17` 向量 + `pg_trgm` 混合检索数据库
+  - Redis 7 生产四件套（Event Bus、Cache、Locking、Workflow Engine）
+  - Cloudflare R2（S3 兼容存储，`acl: false`，零出站流量费）
+  - 支付宝沙箱支付模块（`src/modules/alipay-sandbox`，支持 RSA2 签名验签、Webhook 幂等去重、部分/全额退款及无私钥时的签名 Demo Simulator 模式）
+  - Mailpit 交易邮件模块（`src/modules/mailpit-notification` + `order.placed` 订阅器，Web UI 实时查看订单确认与 AI 异常日报邮件）
+- **4 大核心 AI 工程能力**（统一适配 DeepSeek / OpenAI / Gemini，无 Key 时自动降级至确定性离线模式）：
+  1. **前台 Hybrid RAG + MCP 导购助手**：`POST /store/myfy/chat` + 前台悬浮聊天组件，支持渠道隔离检索（RRF 融合）、实时预算查价、`/buy/` 一键结账卡片、鉴权订单查询与 Prompt Injection / IDOR 安全护栏；同步为 `/ucp/mcp`、`/buy/[items]`、`/api/ai-chat` 增加限流保护。
+  2. **后台 Text-to-Analytics 经营助手与异常巡检**：`POST /admin/myfy/ai/analytics-copilot`、`POST /admin/myfy/ai/anomaly-digest` 与每日定时任务 `src/jobs/daily-anomaly-digest.ts`，通过受控工具调用 20 位 BigInt 精确聚合引擎（绝不拼任意 SQL、绝不跨币种相加），支持多店对比、异常检测、Markdown 周报导出与 Mailpit/Webhook 推送。
+  3. **后台 Catalog SEO & 多模态上架审核工作台（HITL）**：`/app/ai-catalog` + `GET/POST /admin/myfy/ai/catalog-enrichment` + `POST .../apply`，自动诊断缺失 SKU/价格/库存/SEO 风险，结合视觉模型（Gemini/OpenAI）生成 Before/After 提案，必须人工批准才写入或发布。
+  4. **AI Trace 可观测面板与自动化评测（Eval）**：`/app/ai-traces` 持久化记录并可视化每次调用的 RAG 命中分数、Tool Calling 轨迹、Guardrail 拦截事件、延迟与 Token 消耗；`npm run eval:ai` 运行 16 项黄金评测集并接入 GitHub Actions CI。
+- **双品牌旗舰主题与新加坡公网部署**：新增 `nordic-lumina` / `atelier-verde` 双品牌主题及全套生产 `Dockerfile`、`docker-compose.prod.yml`、`deploy/Caddyfile` 与 [`deploy/DEPLOY_SINGAPORE.md`](deploy/DEPLOY_SINGAPORE.md)。

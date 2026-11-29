@@ -12,6 +12,7 @@ const backendImages = backendUrl && backendUrl.hostname !== "localhost" && ["htt
   ? [{ protocol: backendUrl.protocol.slice(0, -1), hostname: backendUrl.hostname, port: backendUrl.port }] : []
 const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
+const R2_HOSTNAME = process.env.NEXT_PUBLIC_R2_HOSTNAME
 const distDir =
   process.env.NEXT_DIST_DIR ||
   (process.env.PORT === "8001"
@@ -82,6 +83,17 @@ const nextConfig = {
         protocol: "https",
         hostname: "*.s3.amazonaws.com",
       },
+      {
+        protocol: "https",
+        hostname: "*.r2.dev",
+      },
+      {
+        protocol: "https",
+        hostname: "*.r2.cloudflarestorage.com",
+      },
+      ...(R2_HOSTNAME
+        ? [{ protocol: "https", hostname: R2_HOSTNAME }]
+        : []),
       ...(S3_HOSTNAME && S3_PATHNAME
         ? [
             {

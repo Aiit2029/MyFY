@@ -52,11 +52,15 @@ export default async function seed({ container }: ExecArgs) {
     { name: "TEST US", currency_code: "usd", countries: ["us"] },
     { name: "TEST EU", currency_code: "eur", countries: ["de", "fr"] },
   ]
+  const paymentProviders =
+    process.env.ALIPAY_ENABLED === "false"
+      ? ["pp_system_default"]
+      : ["pp_system_default", "pp_alipay-sandbox_alipay-sandbox"]
   const seededRegions: { id: string; name: string; currency_code: string }[] = []
   for (const spec of specs) {
     let [region] = await regions.listRegions({ name: spec.name })
     if (!region) {
-      const { result } = await createRegionsWorkflow(container).run({ input: { regions: [{ ...spec, automatic_taxes: false, payment_providers: ["pp_system_default"] }] } })
+      const { result } = await createRegionsWorkflow(container).run({ input: { regions: [{ ...spec, automatic_taxes: false, payment_providers: paymentProviders }] } })
       region = result[0]
     }
     seededRegions.push(region)

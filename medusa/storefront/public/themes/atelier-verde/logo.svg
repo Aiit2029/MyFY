@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" fill="none">
+  <rect width="260" height="64" rx="10" fill="#2d5a43"/>
+  <path d="M24 44 C24 26, 36 18, 46 20 C44 34, 38 44, 24 44 Z" fill="#e6b88a"/>
+  <circle cx="37" cy="31" r="3" fill="#2d5a43"/>
+  <text x="58" y="38" font-family="Georgia, serif" font-size="20" letter-spacing="1.2" fill="#faf6f0">ATELIER VERDE</text>
+</svg>

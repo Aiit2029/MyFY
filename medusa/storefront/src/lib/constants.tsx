@@ -13,6 +13,14 @@ export const paymentInfoMap: Record<
     title: "PayPal",
     icon: <PayPal />,
   },
+  pp_alipay_sandbox: {
+    title: "支付宝沙箱 / Alipay Sandbox",
+    icon: <CreditCard />,
+  },
+  "pp_alipay-sandbox_alipay-sandbox": {
+    title: "支付宝沙箱 / Alipay Sandbox",
+    icon: <CreditCard />,
+  },
   pp_system_default: {
     title: "TEST / Manual Payment",
     icon: <CreditCard />,
@@ -22,6 +30,9 @@ export const paymentInfoMap: Record<
 
 export const isPaypal = (providerId?: string) => {
   return providerId?.startsWith("pp_paypal")
+}
+export const isAlipay = (providerId?: string) => {
+  return providerId?.startsWith("pp_alipay")
 }
 export const isManual = (providerId?: string) => {
   return providerId?.startsWith("pp_system_default")

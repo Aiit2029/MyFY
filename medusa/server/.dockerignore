@@ -1,0 +1,9 @@
+node_modules
+.medusa
+.cache
+.env
+.env.*
+!.env.template
+static
+.import-reports
+*.log
