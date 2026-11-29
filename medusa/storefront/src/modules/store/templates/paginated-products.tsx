@@ -1,6 +1,8 @@
 import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import { getProductPrice } from "@lib/util/get-product-price"
 import { OptionValueIds } from "@lib/util/product-option-filters"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -15,6 +17,25 @@ type PaginatedProductsParams = {
   order?: string
 }
 
+function matchesCategory(title: string, handle: string, category?: string): boolean {
+  if (!category || category === "all") return true
+  const hay = `${title} ${handle}`.toLowerCase()
+  if (category === "pendant") return hay.includes("pendant")
+  if (category === "ceiling") return hay.includes("ceiling") || hay.includes("flush")
+  if (category === "wall") return hay.includes("wall") || hay.includes("sconce")
+  if (category === "table") return hay.includes("table") || hay.includes("sculpture")
+  return true
+}
+
+function matchesPriceBand(amount: number | null | undefined, priceBand?: string): boolean {
+  if (!priceBand || priceBand === "all") return true
+  if (typeof amount !== "number") return false
+  if (priceBand === "under100") return amount < 100
+  if (priceBand === "100to180") return amount >= 100 && amount <= 180
+  if (priceBand === "over180") return amount > 180
+  return true
+}
+
 export default async function PaginatedProducts({
   sortBy,
   page,
@@ -23,6 +44,8 @@ export default async function PaginatedProducts({
   productsIds,
   countryCode,
   optionValueIds,
+  category,
+  priceBand,
 }: {
   sortBy?: SortOptions
   page: number
@@ -31,58 +54,88 @@ export default async function PaginatedProducts({
   productsIds?: string[]
   countryCode: string
   optionValueIds?: OptionValueIds
+  category?: string
+  priceBand?: string
 }) {
+  const hasClientFacets =
+    (category && category !== "all") || (priceBand && priceBand !== "all")
+
   const queryParams: PaginatedProductsParams = {
-    limit: 12,
+    limit: hasClientFacets ? 50 : PRODUCT_LIMIT,
   }
 
   if (collectionId) {
     queryParams["collection_id"] = [collectionId]
   }
-
   if (categoryId) {
     queryParams["category_id"] = [categoryId]
   }
-
   if (productsIds) {
     queryParams["id"] = productsIds
   }
-
   if (sortBy === "created_at") {
     queryParams["order"] = "-created_at"
   }
 
   const region = await getRegion(countryCode)
-
   if (!region) {
     return null
   }
 
   const {
-    response: { products, count },
+    response: { products: rawProducts, count },
   } = await listProductsWithSort({
-    page,
+    page: hasClientFacets ? 1 : page,
     queryParams,
     sortBy,
     countryCode,
     optionValueIds,
   })
 
-  const totalPages = Math.ceil(count / PRODUCT_LIMIT)
+  const filtered = hasClientFacets
+    ? rawProducts.filter((p) => {
+        if (!matchesCategory(p.title ?? "", p.handle ?? "", category)) return false
+        const { cheapestPrice } = getProductPrice({ product: p })
+        return matchesPriceBand(cheapestPrice?.calculated_price_number, priceBand)
+      })
+    : rawProducts
+
+  const effectiveCount = hasClientFacets ? filtered.length : count
+  const totalPages = Math.ceil(effectiveCount / PRODUCT_LIMIT)
+  const products = hasClientFacets
+    ? filtered.slice((page - 1) * PRODUCT_LIMIT, page * PRODUCT_LIMIT)
+    : filtered
+
+  if (products.length === 0) {
+    return (
+      <div className="rounded-2xl border border-shop-border bg-white p-10 text-center">
+        <p className="text-base font-medium text-grey-90 mb-2">
+          No fixtures match the selected filters.
+        </p>
+        <p className="text-xs text-grey-50 mb-5">
+          Try clearing a category or price filter to see our full collection.
+        </p>
+        <LocalizedClientLink
+          href="/store"
+          className="inline-flex rounded-full bg-shop-primary text-white px-5 py-2 text-xs font-medium"
+        >
+          Reset Filters
+        </LocalizedClientLink>
+      </div>
+    )
+  }
 
   return (
     <>
       <ul
-        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8"
+        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-4 small:gap-6"
         data-testid="products-list"
       >
-        {products.map((p) => {
-          return (
-            <li key={p.id} className="min-w-0">
-              <ProductPreview product={p} region={region} />
-            </li>
-          )
-        })}
+        {products.map((p) => (
+          <li key={p.id} className="min-w-0">
+            <ProductPreview product={p} region={region} />
+          </li>
+        ))}
       </ul>
       {totalPages > 1 && (
         <Pagination

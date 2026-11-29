@@ -48,12 +48,28 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
 
 const ProductInfoTab = ({ product }: ProductTabsProps) => {
   const isFlagship = product.handle.includes("danish-design-pendant-light")
+  const desc = (product.description ?? "").toLowerCase()
+  const isIntegratedLed =
+    desc.includes("integrated led") ||
+    desc.includes("built-in led") ||
+    desc.includes("led strip")
+  const finishOption = product.options?.find((o) => /finish/i.test(o.title ?? ""))
+  const singleFinish =
+    finishOption?.values?.length === 1 ? finishOption.values[0].value : null
+
   return (
     <div className="text-xs leading-6 py-4 text-grey-70">
       <div className="grid grid-cols-2 gap-x-6 gap-y-4">
         <div>
-          <span className="font-semibold text-grey-90 block">Material</span>
-          <p>{product.material || (isFlagship ? "Spun Aluminum / Metal" : "Architectural Metal & Glass")}</p>
+          <span className="font-semibold text-grey-90 block">Material &amp; Finish</span>
+          <p>
+            {product.material ||
+              (isFlagship
+                ? "Spun Aluminum / Metal"
+                : singleFinish
+                  ? singleFinish
+                  : "Architectural Metal & Glass")}
+          </p>
         </div>
         <div>
           <span className="font-semibold text-grey-90 block">Voltage</span>
@@ -61,7 +77,13 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
         </div>
         <div>
           <span className="font-semibold text-grey-90 block">Light Source</span>
-          <p>{isFlagship ? "E27 Base · Max 40W (Bulb not included)" : "Standard LED Compatible"}</p>
+          <p>
+            {isFlagship
+              ? "E27 Base · Max 40W (Bulb not included)"
+              : isIntegratedLed
+                ? "Integrated LED (Included · 6-Month LED Warranty)"
+                : "Standard LED Compatible (See fixture specs below)"}
+          </p>
         </div>
         <div>
           <span className="font-semibold text-grey-90 block">Dimensions / Weight</span>
@@ -83,9 +105,9 @@ const ProductInfoTab = ({ product }: ProductTabsProps) => {
 const ShippingInfoTab = () => (
   <div className="text-xs leading-6 py-4 text-grey-70 space-y-2">
     <p>
-      <strong>Free Standard Insured Shipping</strong> on orders over $50 / €50 ($20 / €20 under
-      threshold). In-stock fixtures dispatch within <strong>3–5 business days</strong>; transit
-      averages 7–14 business days (or 3–7 business days with UPS/DHL Priority Express).
+      <strong>Free Standard Insured Shipping</strong> on orders over $50 ($20 under $50). In-stock
+      fixtures dispatch within <strong>3–5 business days</strong>; transit averages 7–14 business
+      days (or 3–7 business days with UPS/DHL Priority Express).
     </p>
     <p className="text-grey-60">
       Please wait until your fixture physically arrives and passes inspection before scheduling an
@@ -113,7 +135,7 @@ const ReturnsWarrantyTab = () => (
     </p>
     <p>
       <strong>2-Year Lighting Warranty:</strong> Structural &amp; hardware components covered for 2
-      years from delivery (6 months on LED drivers/sources).
+      years from delivery (6 months on integrated LED drivers/light sources).
     </p>
     <div className="flex gap-4 pt-1">
       <LocalizedClientLink href="/returns" className="underline font-medium text-shop-primary">

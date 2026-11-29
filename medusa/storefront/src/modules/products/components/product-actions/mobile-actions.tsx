@@ -1,11 +1,9 @@
 import { Dialog, Transition } from "@headlessui/react"
 import { Button, clx } from "@modules/common/components/ui"
 import React, { Fragment, useMemo } from "react"
-
 import useToggleState from "@lib/hooks/use-toggle-state"
 import ChevronDown from "@modules/common/icons/chevron-down"
 import X from "@modules/common/icons/x"
-
 import { getProductPrice } from "@lib/util/get-product-price"
 import OptionSelect from "./option-select"
 import { HttpTypes } from "@medusajs/types"
@@ -19,6 +17,7 @@ type MobileActionsProps = {
   inStock?: boolean
   handleAddToCart: () => void
   isAdding?: boolean
+  added?: boolean
   show: boolean
   optionsDisabled: boolean
 }
@@ -31,31 +30,41 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   inStock,
   handleAddToCart,
   isAdding,
+  added,
   show,
   optionsDisabled,
 }) => {
   const { state, open, close } = useToggleState()
 
   const price = getProductPrice({
-    product: product,
+    product,
     variantId: variant?.id,
   })
 
   const selectedPrice = useMemo(() => {
-    if (!price) {
-      return null
-    }
+    if (!price) return null
     const { variantPrice, cheapestPrice } = price
-
     return variantPrice || cheapestPrice || null
   }, [price])
 
-  const isSimple = isSimpleProduct(product)
+  const interactiveOptions = useMemo(
+    () => (product.options || []).filter((o) => (o.values?.length ?? 0) > 1),
+    [product.options]
+  )
+
+  const isSimple = isSimpleProduct(product) || interactiveOptions.length === 0
+
+  const selectedSummary = useMemo(() => {
+    const vals = interactiveOptions
+      .map((o) => options[o.id])
+      .filter((v): v is string => Boolean(v))
+    return vals.length ? vals.join(" · ") : "Select options"
+  }, [interactiveOptions, options])
 
   return (
     <>
       <div
-        className={clx("small:hidden fixed inset-x-0 bottom-0 z-50 w-full min-w-0", {
+        className={clx("small:hidden fixed inset-x-0 bottom-0 z-40 w-full min-w-0", {
           "pointer-events-none": !show,
         })}
       >
@@ -70,71 +79,62 @@ const MobileActions: React.FC<MobileActionsProps> = ({
           leaveTo="opacity-0"
         >
           <div
-            className="bg-white flex flex-col gap-y-3 justify-center items-center text-large-regular p-4 h-full w-full border-t border-gray-200"
+            className="bg-white/95 backdrop-blur-md flex flex-col gap-y-2.5 px-4 py-3 w-full border-t border-grey-20 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
             data-testid="mobile-actions"
           >
-            <div className="flex flex-wrap min-w-0 items-center gap-x-2">
-              <span className="min-w-0 break-words" data-testid="mobile-title">{product.title}</span>
-              <span>—</span>
-              {selectedPrice ? (
-                <div className="flex items-end gap-x-2 text-ui-fg-base">
-                  {selectedPrice.price_type === "sale" && (
-                    <p>
-                      <span className="line-through text-small-regular">
-                        {selectedPrice.original_price}
-                      </span>
-                    </p>
-                  )}
-                  <span
-                    className={clx({
-                      "text-ui-fg-interactive":
-                        selectedPrice.price_type === "sale",
-                    })}
-                  >
-                    {selectedPrice.calculated_price}
-                  </span>
-                </div>
-              ) : (
-                <div></div>
+            <div className="flex items-center justify-between gap-3 min-w-0">
+              <span
+                className="min-w-0 truncate text-xs font-medium text-grey-80"
+                data-testid="mobile-title"
+              >
+                {product.title}
+              </span>
+              {selectedPrice && (
+                <span className="shrink-0 text-sm font-semibold text-grey-90">
+                  {selectedPrice.calculated_price}
+                </span>
               )}
             </div>
-            <div className={clx("grid grid-cols-2 w-full gap-x-4", {
-              "!grid-cols-1": isSimple
-            })}>
-              {!isSimple && <Button
-                type="button"
-                onClick={open}
-                variant="secondary"
-                className="w-full min-w-0 h-auto min-h-10 whitespace-normal"
-                data-testid="mobile-actions-button"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="min-w-0 break-words whitespace-normal">
-                    {variant
-                      ? Object.values(options).join(" / ")
-                      : "Select Options"}
-                  </span>
-                  <ChevronDown />
-                </div>
-              </Button>}
+            <div
+              className={clx("grid grid-cols-2 w-full gap-2.5", {
+                "!grid-cols-1": isSimple,
+              })}
+            >
+              {!isSimple && (
+                <Button
+                  type="button"
+                  onClick={open}
+                  variant="secondary"
+                  className="w-full min-w-0 h-10 px-3 rounded-xl text-xs"
+                  data-testid="mobile-actions-button"
+                >
+                  <div className="flex items-center justify-between gap-1 w-full min-w-0">
+                    <span className="truncate">{selectedSummary}</span>
+                    <ChevronDown />
+                  </div>
+                </Button>
+              )}
               <Button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!inStock || !variant}
-                className="w-full min-w-0 h-auto min-h-10 whitespace-normal"
+                className="w-full min-w-0 h-10 rounded-xl text-xs font-semibold bg-shop-primary text-white"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
               >
                 {!variant
                   ? "Select variant"
                   : !inStock
-                  ? "Out of stock"
-                  : "Add to cart"}
+                    ? "Out of stock"
+                    : added
+                      ? "Added ✓"
+                      : "Add to cart"}
               </Button>
             </div>
           </div>
         </Transition>
       </div>
+
       <Transition appear show={state} as={Fragment}>
         <Dialog as="div" className="relative z-[75]" onClose={close}>
           <Transition.Child
@@ -161,36 +161,34 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 leaveTo="opacity-0"
               >
                 <Dialog.Panel
-                  className="w-full h-full transform overflow-hidden text-left flex flex-col gap-y-3"
+                  className="w-full max-h-[80vh] overflow-y-auto transform text-left flex flex-col gap-y-3"
                   data-testid="mobile-actions-modal"
                 >
-                  <div className="w-full flex justify-end pr-6">
+                  <div className="w-full flex justify-end pr-4">
                     <button
                       onClick={close}
-                      className="bg-white w-12 h-12 rounded-full text-ui-fg-base flex justify-center items-center"
+                      className="bg-white w-10 h-10 rounded-full text-ui-fg-base flex justify-center items-center shadow"
                       data-testid="close-modal-button"
                       aria-label="Close"
                     >
                       <X />
                     </button>
                   </div>
-                  <div className="bg-white px-6 py-12">
-                    {(product.variants?.length ?? 0) > 1 && (
-                      <div className="flex flex-col gap-y-6">
-                        {(product.options || []).map((option) => {
-                          return (
-                            <div key={option.id}>
-                              <OptionSelect
-                                option={option}
-                                current={options[option.id]}
-                                updateOption={updateOptions}
-                                title={option.title ?? ""}
-                                name={`mobile-options[${option.id}]`}
-                                disabled={optionsDisabled}
-                              />
-                            </div>
-                          )
-                        })}
+                  <div className="bg-white px-5 py-6 rounded-t-2xl">
+                    {interactiveOptions.length > 0 && (
+                      <div className="flex flex-col gap-y-5">
+                        {interactiveOptions.map((option) => (
+                          <div key={option.id}>
+                            <OptionSelect
+                              option={option}
+                              current={options[option.id]}
+                              updateOption={updateOptions}
+                              title={option.title ?? ""}
+                              name={`mobile-options[${option.id}]`}
+                              disabled={optionsDisabled}
+                            />
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>

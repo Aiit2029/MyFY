@@ -6,17 +6,6 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 
 const COLOR_GROUPS = [
   {
-    title: "Soft Hues",
-    items: [
-      { name: "Hues of Blue", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_blue.jpg?v=1790128721&width=540" },
-      { name: "Hues of Green", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_green.jpg?v=1790128721&width=540" },
-      { name: "Hues of Orange", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_orange.jpg?v=1790128721&width=540" },
-      { name: "Hues of Rose", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_rose.jpg?v=1790128721&width=540" },
-      { name: "Hues of Red", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_red.jpg?v=1790128721&width=540" },
-      { name: "Hues of Grey", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_grey.jpg?v=1790128721&width=540" },
-    ],
-  },
-  {
     title: "Whites & Monochrome",
     items: [
       { name: "Classic White", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Classic_White.jpg?v=1790128721&width=540" },
@@ -27,6 +16,17 @@ const COLOR_GROUPS = [
       { name: "Monochrome Green", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Monochrome_green.jpg?v=1790131615&width=540" },
       { name: "Monochrome Burgundy", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Monochrome_burgundy.jpg?v=1790128721&width=540" },
       { name: "Monochrome Pale Blush", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Monochrome_pale_blush.jpg?v=1790128721&width=540" },
+    ],
+  },
+  {
+    title: "Soft Hues",
+    items: [
+      { name: "Hues of Blue", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_blue.jpg?v=1790128721&width=540" },
+      { name: "Hues of Green", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_green.jpg?v=1790128721&width=540" },
+      { name: "Hues of Orange", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_orange.jpg?v=1790128721&width=540" },
+      { name: "Hues of Rose", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_rose.jpg?v=1790128721&width=540" },
+      { name: "Hues of Red", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_red.jpg?v=1790128721&width=540" },
+      { name: "Hues of Grey", img: "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Hues_of_grey.jpg?v=1790128721&width=540" },
     ],
   },
   {
@@ -120,7 +120,7 @@ export default function FlagshipEditorial() {
               Layora / Architectural Pendant
             </span>
             <h2 className="font-shop-heading text-3xl small:text-5xl font-normal leading-tight text-grey-90">
-              Colour, built in layers.
+              Color, built in layers.
             </h2>
             <p className="text-base text-grey-60 leading-relaxed max-w-lg">
               Layora brings architectural depth into the dining or living room through its stacked
@@ -271,7 +271,8 @@ export default function FlagshipEditorial() {
             <video
               controls
               playsInline
-              preload="none"
+              preload="metadata"
+              aria-label="Layora orange pendant illuminated in motion"
               poster="https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ddd_0d667125-2766-4394-8f50-6b58bcf9f281.webp?v=1774607741&width=1200"
               className="w-full aspect-video object-cover bg-black"
             >
@@ -289,7 +290,8 @@ export default function FlagshipEditorial() {
             <video
               controls
               playsInline
-              preload="none"
+              preload="metadata"
+              aria-label="Layora pendant shade profile and spun aluminum finish up close"
               poster="https://cdn.shopify.com/s/files/1/0704/2534/6105/files/dddd_c74cb3e8-ae0f-4616-a857-4ae17f89f1eb.webp?v=1774607742&width=1200"
               className="w-full aspect-video object-cover bg-black"
             >
@@ -306,17 +308,17 @@ export default function FlagshipEditorial() {
         </div>
       </section>
 
-      {/* 05 / Interactive 20-Colour Palette */}
+      {/* 05 / Interactive 20-Color Palette */}
       <section className="content-container py-16 small:py-20 border-b border-shop-border">
         <div className="mb-10 max-w-2xl">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-shop-primary">
-            04 / Full 20-Colour Palette
+            04 / Full 20-Color Palette
           </span>
           <h2 className="font-shop-heading text-3xl font-normal text-grey-90 mt-2">
             Click any finish to select it immediately.
           </h2>
           <p className="text-sm text-grey-60 mt-2">
-            Every colour card below connects directly to our live variant selector and gallery.
+            Every color card below connects directly to our live variant selector and gallery.
           </p>
         </div>
 
@@ -423,7 +425,7 @@ export default function FlagshipEditorial() {
             </dl>
             <div className="mt-6 pt-5 border-t border-grey-10 text-xs text-grey-60 space-y-2">
               <p>
-                <strong>Before you order:</strong> Bulb is not included. Colour tones may vary
+                <strong>Before you order:</strong> Bulb is not included. Color tones may vary
                 subtly due to monitor calibration. Do not schedule an electrician prior to delivery.
               </p>
               <p>

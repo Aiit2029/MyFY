@@ -69,9 +69,14 @@ const Shipping: React.FC<ShippingProps> = ({
 
   const isOpen = searchParams.get("step") === "delivery"
 
-  const _shippingMethods = availableShippingMethods?.filter(
-    (sm) => (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.type !== "pickup"
-  )
+  const _shippingMethods = availableShippingMethods
+    ?.filter(
+      (sm) =>
+        (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } })
+          .service_zone?.fulfillment_set?.type !== "pickup" &&
+        !/\bTEST\b/i.test(sm.name ?? "")
+    )
+    .sort((a, b) => (a.amount ?? 0) - (b.amount ?? 0))
 
   const _pickupMethods = availableShippingMethods?.filter(
     (sm) => (sm as unknown as { service_zone?: { fulfillment_set?: { type?: string; location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.type === "pickup"
@@ -192,7 +197,7 @@ const Shipping: React.FC<ShippingProps> = ({
                 Shipping method
               </span>
               <span className="mb-4 text-ui-fg-muted txt-medium">
-                How would you like you order delivered
+                How would you like your order delivered?
               </span>
             </div>
             <div data-testid="delivery-options-container">
@@ -371,9 +376,14 @@ const Shipping: React.FC<ShippingProps> = ({
               error={error}
               data-testid="delivery-option-error-message"
             />
+            {!cart.shipping_methods?.[0] && (
+              <p className="text-xs text-grey-60 mb-3">
+                Select a shipping method above to continue to payment.
+              </p>
+            )}
             <Button
               size="large"
-              className="mt"
+              className="mt-2"
               onClick={handleSubmit}
               isLoading={isLoading}
               disabled={!cart.shipping_methods?.[0]}

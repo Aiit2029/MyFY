@@ -1,6 +1,8 @@
+"use client"
+
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@modules/common/components/ui"
-import React from "react"
+import React, { useMemo, useState } from "react"
 
 type OptionSelectProps = {
   option: HttpTypes.StoreProductOption
@@ -63,6 +65,8 @@ function resolveSwatch(value: string): string | null {
   return null
 }
 
+const INITIAL_COLOR_LIMIT = 8
+
 const OptionSelect: React.FC<OptionSelectProps> = ({
   option,
   current,
@@ -72,67 +76,103 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
   "data-testid": dataTestId,
   disabled,
 }) => {
-  const filteredOptions = (option.values ?? []).map((v) => v.value)
+  const filteredOptions = useMemo(
+    () => (option.values ?? []).map((v) => v.value),
+    [option.values]
+  )
   const isColorOption = /color|colour/i.test(title)
+  const shouldCollapse = isColorOption && filteredOptions.length > INITIAL_COLOR_LIMIT
+  const [expanded, setExpanded] = useState(false)
+
+  const visibleOptions = useMemo(() => {
+    if (!shouldCollapse || expanded) return filteredOptions
+    const head = filteredOptions.slice(0, INITIAL_COLOR_LIMIT)
+    if (current && filteredOptions.includes(current) && !head.includes(current)) {
+      return [...head.slice(0, INITIAL_COLOR_LIMIT - 1), current]
+    }
+    return head
+  }, [filteredOptions, shouldCollapse, expanded, current])
 
   return (
-    <fieldset className="min-w-0 flex flex-col gap-y-2.5" disabled={disabled}>
-      <legend className="text-xs uppercase tracking-[0.14em] text-grey-60 mb-1 flex items-center gap-2">
-        <span>{title}</span>
-        {current && (
-          <span className="normal-case tracking-normal font-semibold text-grey-90 text-sm">
-            {current}
-          </span>
+    <div className="min-w-0 flex flex-col gap-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs uppercase tracking-[0.14em] text-grey-60">
+          {title}
+          {current ? ": " : ""}
+          {current && (
+            <span className="normal-case tracking-normal font-semibold text-grey-90 text-sm">
+              {current}
+            </span>
+          )}
+        </span>
+        {shouldCollapse && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="text-xs font-medium text-shop-primary hover:underline"
+          >
+            {expanded ? "Show fewer" : `See all ${filteredOptions.length}`}
+          </button>
         )}
-      </legend>
-
-      <div
-        className="flex flex-wrap gap-2"
-        data-testid={dataTestId}
-      >
-        {filteredOptions.map((v) => {
-          const id = `${name}-${v}`.replace(/[^A-Za-z0-9_-]/g, "-")
-          const active = v === current
-          const swatch = isColorOption ? resolveSwatch(v) : null
-
-          return (
-            <div key={v} className={isColorOption ? "" : "flex-1 min-w-[110px]"}>
-              <input
-                type="radio"
-                id={id}
-                name={name}
-                value={v}
-                checked={active}
-                onChange={() => updateOption(option.id, v)}
-                className="peer sr-only"
-              />
-              <label
-                htmlFor={id}
-                className={clx(
-                  "flex items-center justify-center gap-2 cursor-pointer border text-xs font-medium min-h-10 whitespace-normal break-words text-center rounded-xl px-3 py-2 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-shop-primary peer-focus-visible:ring-offset-1 peer-disabled:cursor-not-allowed",
-                  {
-                    "border-shop-primary bg-shop-primary text-white shadow-sm": active,
-                    "border-grey-20 bg-white text-grey-80 hover:border-grey-50 hover:bg-grey-5": !active,
-                  }
-                )}
-                data-testid="option-button"
-              >
-                {swatch && (
-                  <span
-                    className={`inline-block h-3.5 w-3.5 rounded-full shrink-0 border ${
-                      active ? "border-white/70" : "border-black/20"
-                    }`}
-                    style={{ background: swatch }}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{v}</span>
-              </label>
-            </div>
-          )
-        })}
       </div>
-    </fieldset>
+
+      <fieldset className="min-w-0" disabled={disabled}>
+        <legend className="sr-only">{title}</legend>
+        <div className="flex flex-wrap gap-2" data-testid={dataTestId}>
+          {visibleOptions.map((v) => {
+            const id = `${name}-${v}`.replace(/[^A-Za-z0-9_-]/g, "-")
+            const active = v === current
+            const swatch = isColorOption ? resolveSwatch(v) : null
+
+            return (
+              <div key={v} className={isColorOption ? "" : "flex-1 min-w-[110px]"}>
+                <input
+                  type="radio"
+                  id={id}
+                  name={name}
+                  value={v}
+                  checked={active}
+                  onChange={() => updateOption(option.id, v)}
+                  className="peer sr-only"
+                />
+                <label
+                  htmlFor={id}
+                  className={clx(
+                    "flex items-center justify-center gap-2 cursor-pointer border text-xs font-medium min-h-9 whitespace-normal break-words text-center rounded-xl px-3 py-1.5 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-shop-primary peer-focus-visible:ring-offset-1 peer-disabled:cursor-not-allowed",
+                    {
+                      "border-shop-primary bg-shop-primary text-white shadow-sm": active,
+                      "border-grey-20 bg-white text-grey-80 hover:border-grey-50 hover:bg-grey-5": !active,
+                    }
+                  )}
+                  data-testid="option-button"
+                >
+                  {swatch && (
+                    <span
+                      className={`inline-block h-3.5 w-3.5 rounded-full shrink-0 border ${
+                        active ? "border-white/70" : "border-black/20"
+                      }`}
+                      style={{ background: swatch }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{v}</span>
+                </label>
+              </div>
+            )
+          })}
+
+          {shouldCollapse && !expanded && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="flex items-center justify-center rounded-xl border border-dashed border-shop-primary/50 bg-shop-bg px-3 py-1.5 text-xs font-medium text-shop-primary hover:bg-shop-muted transition"
+            >
+              +{filteredOptions.length - visibleOptions.length} more colors
+            </button>
+          )}
+        </div>
+      </fieldset>
+    </div>
   )
 }
 

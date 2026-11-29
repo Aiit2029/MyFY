@@ -30,7 +30,14 @@ export const paymentInfoMap: Record<
   },
   pp_system_default: {
     title: "Manual / Trade Invoice Checkout",
-    icon: <CreditCard />,
+    icon: (
+      <span
+        aria-hidden="true"
+        className="inline-flex items-center justify-center rounded-md border border-grey-30 bg-grey-5 px-2 py-0.5 text-[11px] font-medium text-grey-70"
+      >
+        Invoice
+      </span>
+    ),
   },
 }
 

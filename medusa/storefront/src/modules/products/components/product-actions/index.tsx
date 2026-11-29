@@ -9,6 +9,7 @@ import { Button } from "@modules/common/components/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
+import Image from "next/image"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import ProductPrice from "../product-price"
@@ -46,7 +47,10 @@ export default function ProductActions({
   const [quantity, setQuantity] = useState(1)
   const [isAdding, setIsAdding] = useState(false)
   const [isBuyingNow, setIsBuyingNow] = useState(false)
-  const [addedFeedback, setAddedFeedback] = useState(false)
+  const [addedToast, setAddedToast] = useState<{
+    variantTitle: string
+    qty: number
+  } | null>(null)
   const countryCode = useParams().countryCode as string
 
   const selectedVariant = useMemo(() => {
@@ -58,6 +62,12 @@ export default function ProductActions({
       return isEqual(variantOptions, options)
     })
   }, [product.variants, options])
+
+  // P1-2: Only render options that actually offer 2+ choices (single-value options like Finish: Metal stay pre-selected silently)
+  const interactiveOptions = useMemo(
+    () => (product.options || []).filter((o) => (o.values?.length ?? 0) > 1),
+    [product.options]
+  )
 
   const setOptionValue = (optionId: string, value: string) => {
     setOptions((prev) => ({
@@ -112,12 +122,12 @@ export default function ProductActions({
 
   const inStock = useMemo(() => isVariantInStock(selectedVariant), [selectedVariant])
 
-  // Compute transparent Alipay CNY estimate for USD/EUR buyers
   const { cheapestPrice, variantPrice } = getProductPrice({
     product,
     variantId: selectedVariant?.id,
   })
   const activePrice = selectedVariant ? variantPrice : cheapestPrice
+  const curSymbol = (region.currency_code || "usd").toLowerCase() === "eur" ? "€" : "$"
   const cnyEstimate = useMemo(() => {
     const amt = activePrice?.calculated_price_number
     if (typeof amt !== "number" || !Number.isFinite(amt) || amt <= 0) return null
@@ -137,8 +147,10 @@ export default function ProductActions({
         countryCode,
       })
       notifyCartUpdated()
-      setAddedFeedback(true)
-      setTimeout(() => setAddedFeedback(false), 2200)
+      setAddedToast({
+        variantTitle: selectedVariant.title || "Selected option",
+        qty: quantity,
+      })
     } finally {
       setIsAdding(false)
     }
@@ -194,7 +206,7 @@ export default function ProductActions({
               />
               {inStock ? "In stock · Dispatches in 3–5 business days" : "Out of stock"}
             </span>
-            <span className="text-grey-50">Free insured shipping over $50</span>
+            <span className="text-grey-50">Free insured shipping over {curSymbol}50</span>
           </div>
         )}
       </div>
@@ -217,9 +229,9 @@ export default function ProductActions({
         />
         <input type="hidden" name="quantity" value={String(quantity)} />
 
-        {(product.variants?.length ?? 0) > 1 && (
-          <div className="flex flex-col gap-y-5">
-            {(product.options || []).map((option) => (
+        {interactiveOptions.length > 0 && (
+          <div className="flex flex-col gap-y-4">
+            {interactiveOptions.map((option) => (
               <div key={option.id}>
                 <OptionSelect
                   option={option}
@@ -271,7 +283,7 @@ export default function ProductActions({
                 ? "Select variant"
                 : !inStock || !isValidVariant
                   ? "Out of stock"
-                  : addedFeedback
+                  : addedToast
                     ? "Added to Cart ✓"
                     : "Add to Cart"}
             </Button>
@@ -284,16 +296,66 @@ export default function ProductActions({
             className="w-full h-12 rounded-xl border border-[#1677ff] bg-[#1677ff] text-white text-sm font-semibold hover:bg-[#0958d9] disabled:opacity-50 transition flex items-center justify-center gap-2 shadow-sm"
             data-testid="buy-now-alipay-button"
           >
-            {isBuyingNow ? (
-              "Preparing Checkout…"
-            ) : (
-              <>
-                <span>Buy Now · Alipay 支付宝快捷结账</span>
-              </>
-            )}
+            {isBuyingNow ? "Preparing Checkout…" : "Buy Now · Alipay 支付宝快捷结账"}
           </button>
         </div>
       </form>
+
+      {/* P0-3: Explicit Added-to-Cart confirmation banner + floating toast */}
+      {addedToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="added-to-cart-toast"
+          className="rounded-2xl border border-emerald-200 bg-emerald-50/95 p-4 shadow-sm flex flex-col gap-3"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {product.thumbnail && (
+                <div className="relative h-11 w-11 shrink-0 rounded-lg overflow-hidden bg-white border border-emerald-200">
+                  <Image
+                    src={product.thumbnail}
+                    alt={product.title}
+                    fill
+                    sizes="44px"
+                    className="object-cover"
+                  />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-emerald-900">
+                  Added to cart ({addedToast.qty}×)
+                </p>
+                <p className="text-xs text-emerald-800 truncate">
+                  {product.title} · {addedToast.variantTitle}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAddedToast(null)}
+              aria-label="Dismiss notification"
+              className="text-emerald-700 hover:text-emerald-950 text-sm px-1"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <LocalizedClientLink
+              href="/cart"
+              className="flex-1 text-center rounded-lg border border-emerald-700 bg-white px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition"
+            >
+              View Cart
+            </LocalizedClientLink>
+            <LocalizedClientLink
+              href="/checkout"
+              className="flex-1 text-center rounded-lg bg-[#1677ff] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0958d9] transition"
+            >
+              Checkout (Alipay) →
+            </LocalizedClientLink>
+          </div>
+        </div>
+      )}
 
       {/* 4-Pillar Lighting Purchase Guarantees */}
       <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -301,7 +363,7 @@ export default function ProductActions({
           href="/shipping"
           className="rounded-xl border border-grey-20 bg-white px-3.5 py-2.5 hover:border-shop-primary transition"
         >
-          <p className="font-semibold text-grey-90">Free Shipping $50+</p>
+          <p className="font-semibold text-grey-90">Free Shipping {curSymbol}50+</p>
           <p className="text-grey-50 mt-0.5">Insured worldwide delivery</p>
         </LocalizedClientLink>
         <LocalizedClientLink
@@ -335,6 +397,7 @@ export default function ProductActions({
         inStock={inStock}
         handleAddToCart={handleAddToCart}
         isAdding={isAdding}
+        added={Boolean(addedToast)}
         show={true}
         optionsDisabled={!!disabled || isAdding}
       />

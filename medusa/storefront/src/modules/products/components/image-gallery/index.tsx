@@ -3,7 +3,9 @@
 import { imageAlt } from "@lib/util/image-alt"
 import { HttpTypes } from "@medusajs/types"
 import Image from "next/image"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+
+const CURATED_GALLERY_LIMIT = 12
 
 export default function ImageGallery({
   images,
@@ -14,8 +16,14 @@ export default function ImageGallery({
   product: HttpTypes.StoreProduct
   preferredUrl?: string
 }) {
+  const [showAll, setShowAll] = useState(false)
   const [selectedUrl, setSelectedUrl] = useState<string | undefined>(preferredUrl)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+
+  const displayImages = useMemo(() => {
+    if (showAll || images.length <= CURATED_GALLERY_LIMIT) return images
+    return images.slice(0, CURATED_GALLERY_LIMIT)
+  }, [images, showAll])
 
   // Whenever the variant changes to a matched color image, jump straight to it
   useEffect(() => {
@@ -24,11 +32,15 @@ export default function ImageGallery({
     }
   }, [preferredUrl])
 
-  const foundIdx = selectedUrl ? images.findIndex((image) => image.url === selectedUrl) : 0
+  const foundIdx = selectedUrl
+    ? displayImages.findIndex((image) => image.url === selectedUrl)
+    : 0
   const index = foundIdx >= 0 ? foundIdx : 0
-  const current = images[index]
+  const current = displayImages[index]
   const move = (delta: number) =>
-    setSelectedUrl(images[(index + delta + images.length) % images.length]?.url)
+    setSelectedUrl(
+      displayImages[(index + delta + displayImages.length) % displayImages.length]?.url
+    )
 
   useEffect(() => {
     if (!lightboxOpen) return
@@ -46,7 +58,7 @@ export default function ImageGallery({
   return (
     <section
       aria-label="Product images"
-      className="w-full min-w-0 flex flex-col gap-3"
+      className="w-full min-w-0 max-w-full flex flex-col gap-3"
       tabIndex={0}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -75,7 +87,7 @@ export default function ImageGallery({
           />
         </button>
 
-        {images.length > 1 && (
+        {displayImages.length > 1 && (
           <>
             <button
               type="button"
@@ -101,7 +113,7 @@ export default function ImageGallery({
             aria-live="polite"
             className="rounded-full bg-black/65 text-white backdrop-blur-sm px-3 py-1 text-xs font-medium"
           >
-            {index + 1} / {images.length}
+            {index + 1} / {displayImages.length}
           </span>
           <button
             type="button"
@@ -113,21 +125,21 @@ export default function ImageGallery({
         </div>
       </div>
 
-      {images.length > 1 && (
+      {displayImages.length > 1 && (
         <div
-          className="flex gap-2.5 overflow-x-auto pb-2 pt-0.5 no-scrollbar"
+          className="flex items-center gap-2 overflow-x-auto pb-2 pt-0.5 max-w-full no-scrollbar"
           aria-label="Image thumbnails"
         >
-          {images.map((image, n) => {
+          {displayImages.map((image, n) => {
             const active = n === index
             return (
               <button
                 key={`${image.id}-${n}`}
                 type="button"
-                aria-label={`Show image ${n + 1} of ${images.length}`}
+                aria-label={`Show image ${n + 1} of ${displayImages.length}`}
                 aria-current={active ? "true" : undefined}
                 onClick={() => setSelectedUrl(image.url)}
-                className={`relative shrink-0 w-16 h-16 small:w-[72px] small:h-[72px] bg-[#f3f2ee] rounded-xl overflow-hidden border-2 transition ${
+                className={`relative shrink-0 w-14 h-14 small:w-16 small:h-16 bg-[#f3f2ee] rounded-xl overflow-hidden border-2 transition ${
                   active
                     ? "border-shop-primary ring-2 ring-shop-primary/20"
                     : "border-transparent hover:border-grey-30 opacity-80 hover:opacity-100"
@@ -137,12 +149,21 @@ export default function ImageGallery({
                   src={image.url}
                   alt=""
                   fill
-                  sizes="72px"
+                  sizes="64px"
                   className="object-cover"
                 />
               </button>
             )
           })}
+          {!showAll && images.length > CURATED_GALLERY_LIMIT && (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="shrink-0 h-14 small:h-16 px-3 rounded-xl border border-dashed border-shop-primary/40 bg-shop-bg text-[11px] font-medium text-shop-primary hover:bg-shop-muted transition"
+            >
+              +{images.length - CURATED_GALLERY_LIMIT} more
+            </button>
+          )}
         </div>
       )}
 
@@ -173,7 +194,7 @@ export default function ImageGallery({
             >
               ✕
             </button>
-            {images.length > 1 && (
+            {displayImages.length > 1 && (
               <>
                 <button
                   type="button"
@@ -194,7 +215,7 @@ export default function ImageGallery({
               </>
             )}
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white px-4 py-1 text-xs">
-              {index + 1} / {images.length} · Use ← → keys or click outside to close
+              {index + 1} / {displayImages.length} · Use ← → keys or click outside to close
             </div>
           </div>
         </div>

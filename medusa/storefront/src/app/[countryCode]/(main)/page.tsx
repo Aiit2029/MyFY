@@ -12,29 +12,6 @@ export const dynamic = "force-dynamic"
 const FLAGSHIP_HANDLE =
   "danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room"
 
-const TRUST_PILLARS = [
-  {
-    title: "Free Insured Shipping",
-    desc: "Complimentary delivery on orders over $50 / €50",
-    href: "/shipping",
-  },
-  {
-    title: "30-Day Returns & 24h Edits",
-    desc: "Free cancellation within 24 hours · mail-in returns",
-    href: "/returns",
-  },
-  {
-    title: "2-Year Lighting Warranty",
-    desc: "Direct component coverage from verified delivery",
-    href: "/warranty",
-  },
-  {
-    title: "Alipay & Secure Checkout",
-    desc: "Official RSA2 verified gateway with zero surcharges",
-    href: "/payment-method",
-  },
-]
-
 export default async function Home({
   params,
 }: {
@@ -44,6 +21,30 @@ export default async function Home({
   const { countryCode } = await params
   const region = await getRegion(countryCode)
   if (!region) notFound()
+  const sym = region.currency_code?.toLowerCase() === "eur" ? "€" : "$"
+
+  const trustPillars = [
+    {
+      title: "Free Insured Shipping",
+      desc: `Complimentary delivery on orders over ${sym}50`,
+      href: "/shipping",
+    },
+    {
+      title: "30-Day Returns & 24h Edits",
+      desc: "Free cancellation within 24 hours · mail-in returns",
+      href: "/returns",
+    },
+    {
+      title: "2-Year Lighting Warranty",
+      desc: "Direct component coverage from verified delivery",
+      href: "/warranty",
+    },
+    {
+      title: "Alipay & Secure Checkout",
+      desc: "Official RSA2 verified gateway with zero surcharges",
+      href: "/payment-method",
+    },
+  ]
 
   const {
     response: { products },
@@ -105,7 +106,7 @@ export default async function Home({
       {/* Service & Policy Trust Ribbon */}
       <section className="bg-white border-b border-shop-border">
         <div className="content-container py-6 grid grid-cols-1 xsmall:grid-cols-2 small:grid-cols-4 gap-5">
-          {TRUST_PILLARS.map((item) => (
+          {trustPillars.map((item) => (
             <LocalizedClientLink
               key={item.title}
               href={item.href}

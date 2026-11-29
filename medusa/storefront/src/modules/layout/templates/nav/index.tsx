@@ -26,9 +26,10 @@ export default async function Nav() {
         </div>
       )}
       <header className="relative h-16 small:h-[72px] mx-auto border-b border-shop-border bg-shop-bg/95 backdrop-blur-md duration-200">
-        <nav className="content-container text-shop-fg flex items-center justify-between w-full h-full text-sm">
+        <nav className="content-container text-shop-fg flex items-center justify-between w-full h-full text-sm gap-4">
+          {/* Left: Mobile Menu (<1280px) OR Desktop Primary Nav (>=1280px) — never duplicated */}
           <div className="flex items-center gap-x-6 h-full flex-1 basis-0">
-            <div className="h-full flex items-center">
+            <div className="h-full flex items-center medium:hidden">
               <SideMenu
                 regions={regions}
                 locales={locales}
@@ -50,6 +51,7 @@ export default async function Nav() {
             </div>
           </div>
 
+          {/* Center: Brand Logo */}
           <div className="flex items-center h-full shrink-0">
             <LocalizedClientLink
               href="/"
@@ -70,7 +72,8 @@ export default async function Nav() {
             </LocalizedClientLink>
           </div>
 
-          <div className="flex items-center gap-x-4 small:gap-x-6 min-w-0 h-full flex-1 basis-0 justify-end">
+          {/* Right: Secondary Nav + Search (always 1-tap on mobile too!) + Account + Cart */}
+          <div className="flex items-center gap-x-3 small:gap-x-5 min-w-0 h-full flex-1 basis-0 justify-end">
             <div className="hidden medium:flex items-center gap-x-5">
               {theme.nav.slice(3).map((link) => (
                 <LocalizedClientLink
@@ -82,11 +85,15 @@ export default async function Nav() {
                 </LocalizedClientLink>
               ))}
             </div>
-            <div className="hidden small:flex items-center gap-x-5">
-              {!theme.nav.some((link) => link.href === "/search") && <Search />}
+            <div className="flex items-center gap-x-3 small:gap-x-5">
+              {!theme.nav.some((link) => link.href === "/search") && (
+                <span className="text-xs uppercase tracking-[0.14em] text-grey-70 hover:text-shop-fg">
+                  <Search />
+                </span>
+              )}
               <LocalizedClientLink
                 href="/account"
-                className="text-xs uppercase tracking-[0.14em] text-grey-70 hover:text-shop-fg transition-colors"
+                className="hidden small:inline text-xs uppercase tracking-[0.14em] text-grey-70 hover:text-shop-fg transition-colors"
               >
                 Account
               </LocalizedClientLink>

@@ -2,6 +2,7 @@ import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import {
   createShippingOptionsWorkflow,
+  deleteShippingOptionsWorkflow,
   updateProductsWorkflow,
   updateRegionsWorkflow,
 } from "@medusajs/medusa/core-flows"
@@ -92,7 +93,17 @@ export default async function publishNorthCatalog({ container }: ExecArgs) {
     })
   }
 
-  // 2. Ensure Free Standard Insured Shipping & Priority Express shipping options exist
+  // 2. Remove legacy TEST flat-rate shipping options & ensure clean production options exist
+  const existingOptions = await fulfillment.listShippingOptions({}, { take: 100 })
+  const testOptionIds = existingOptions
+    .filter((o) => /\bTEST\b/i.test(o.name ?? ""))
+    .map((o) => o.id)
+  if (testOptionIds.length) {
+    await deleteShippingOptionsWorkflow(container).run({
+      input: { ids: testOptionIds },
+    })
+  }
+
   const [deliverySet] = await fulfillment.listFulfillmentSets(
     { name: "TEST Delivery" },
     { relations: ["service_zones"] }

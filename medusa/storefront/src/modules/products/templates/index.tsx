@@ -40,7 +40,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   const isFlagship = product.handle === FLAGSHIP_HANDLE
 
   return (
-    <div className="bg-white text-grey-90 min-w-0 pb-28 small:pb-0">
+    <div className="bg-white text-grey-90 min-w-0 max-w-full overflow-x-clip pb-32 small:pb-0">
       {/* Breadcrumb Bar */}
       <div className="border-b border-shop-border/60 bg-shop-bg/50">
         <nav

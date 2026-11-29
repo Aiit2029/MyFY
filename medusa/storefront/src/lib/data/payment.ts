@@ -4,6 +4,9 @@ import { sdk } from "@lib/config"
 import { getAuthHeaders, getCacheOptions } from "./cookies"
 import { HttpTypes } from "@medusajs/types"
 
+const isSupportedProvider = (id: string) =>
+  id.startsWith("pp_alipay") || id === "pp_system_default"
+
 export const listCartPaymentMethods = async (regionId: string) => {
   const headers = {
     ...(await getAuthHeaders()),
@@ -25,9 +28,14 @@ export const listCartPaymentMethods = async (regionId: string) => {
       }
     )
     .then(({ payment_providers }) =>
-      payment_providers.filter((provider) => provider.id === "pp_system_default").sort((a, b) => {
-        return a.id > b.id ? 1 : -1
-      })
+      payment_providers
+        .filter((provider) => isSupportedProvider(provider.id))
+        .sort((a, b) => {
+          const aAli = a.id.startsWith("pp_alipay") ? 0 : 1
+          const bAli = b.id.startsWith("pp_alipay") ? 0 : 1
+          if (aAli !== bAli) return aAli - bAli
+          return a.id > b.id ? 1 : -1
+        })
     )
     .catch(() => {
       return null
