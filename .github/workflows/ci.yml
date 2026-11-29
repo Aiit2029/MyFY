@@ -1,0 +1,50 @@
+name: Medusa CI
+
+on:
+  push:
+    branches: [main, feat/medusa-platform]
+  pull_request:
+    branches: [main]
+
+jobs:
+  server:
+    name: Medusa Server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medusa/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: medusa/server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  storefront:
+    name: Medusa Storefront
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medusa/storefront
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: medusa/storefront/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: Verify production build (preview-neutral)
+        env:
+          NEXT_PUBLIC_SHOP_THEME: preview-neutral
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_ci_synthetic_placeholder
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+          NEXT_PUBLIC_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_DEFAULT_REGION: us
+        run: npm run build
