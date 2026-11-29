@@ -69,14 +69,18 @@ services:
       MAILPIT_HOST: mailpit
       MAILPIT_PORT: "1025"
       MAILPIT_FROM: ${MAILPIT_FROM:-orders@myfy.demo}
-      # Alipay Sandbox Payment Provider
+      # Alipay Payment Provider (supports both real Production OpenAPI & Sandbox OpenAPI)
       ALIPAY_ENABLED: ${ALIPAY_ENABLED:-true}
+      ALIPAY_ENV: ${ALIPAY_ENV:-sandbox}
       ALIPAY_APP_ID: ${ALIPAY_APP_ID:-}
       ALIPAY_PRIVATE_KEY: ${ALIPAY_PRIVATE_KEY:-}
       ALIPAY_PUBLIC_KEY: ${ALIPAY_PUBLIC_KEY:-}
       ALIPAY_GATEWAY_URL: ${ALIPAY_GATEWAY_URL:-https://openapi-sandbox.dl.alipaydev.com/gateway.do}
-      ALIPAY_NOTIFY_URL: https://${API_DOMAIN}/hooks/payment/alipay-sandbox_alipay-sandbox
-      ALIPAY_RETURN_URL: https://${SHOP_A_DOMAIN}/us/checkout
+      ALIPAY_NOTIFY_URL: https://${API_DOMAIN}/alipay/notify
+      ALIPAY_RETURN_URL: https://${SHOP_A_DOMAIN}/us/checkout/alipay-return
+      ALIPAY_USD_TO_CNY_RATE: ${ALIPAY_USD_TO_CNY_RATE:-7.20}
+      ALIPAY_EUR_TO_CNY_RATE: ${ALIPAY_EUR_TO_CNY_RATE:-7.80}
+      ALIPAY_CURRENCY_MODE: ${ALIPAY_CURRENCY_MODE:-cny_convert}
       ALIPAY_WEBHOOK_SECRET: ${ALIPAY_WEBHOOK_SECRET:-}
       # Multi-Provider AI Agents & Hybrid RAG (DeepSeek / OpenAI / Gemini / custom relay base URLs)
       AI_PROVIDER: ${AI_PROVIDER:-deepseek}

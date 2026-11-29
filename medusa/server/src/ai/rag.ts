@@ -458,20 +458,41 @@ export const DEFAULT_STORE_POLICIES = [
     title: "Shipping Policy / 物流配送政策",
     url_path: "/shipping",
     content:
-      "Orders are processed within 1-2 business days. Standard shipping covers the US ($5 flat rate in USD) and EU (€5 flat rate in EUR). Delivery typically takes 5-10 business days with tracking provided via email.",
+      "Forlz North ships architectural lighting across the US, UK, Canada, Germany, France, Netherlands, Belgium, Poland, Italy, Spain, Sweden, Austria, Singapore, and most global destinations. Orders over $50 USD (or €50 EUR) qualify for Free Standard Insured Shipping; orders under $50/€50 incur a $20/€20 shipping fee. Delivery time = Processing time (3–5 business days for in-stock fixtures, 1–2 weeks for made-to-order pieces) + Transit time (7–14 business days via DPD/standard courier; 3–7 business days via UPS/DHL Priority Express). Remote areas (Norway, Iceland, Cyprus, Alaska, Hawaii, Puerto Rico) carry a $100/€100 express surcharge per fixture; contact support@forlz.com beforehand. Tracking details are emailed once dispatched. Please do not book an electrician until your fixture has physically arrived and been inspected.",
   },
   {
     id: "returns-policy",
-    title: "Returns & Warranty Policy / 退换货与质保",
+    title: "Returns, Refunds & Cancellations Policy / 退换货与取消政策",
     url_path: "/returns",
     content:
-      "30-day return policy for unused items in original packaging. Lighting fixtures include a 1-year limited warranty for manufacturing defects. Refunds are returned to the original payment method within 5-7 business days after inspection.",
+      "Free Order Cancellation & Modification: Orders may be cancelled or modified (color, size, shipping address, phone) free of charge within 24 hours of purchase by emailing support@forlz.com with your order number. Once dispatched, orders cannot be cancelled; refused deliveries incur a 30%–50% storage/handling deduction plus outbound and return shipping. 30-Day Returns: Unused fixtures in original box and resalable condition with all accessories may be returned by mail within 30 days of delivery (must ship within 7 days of return approval; buyer pays return shipping). Non-returnable items: customized fixtures, bulbs/accessories, and bulk orders of 3 or more identical units. Restocking fees for change-of-mind returns: 20% in original condition within 30 days; up to 50% if damaged/altered within window; 80%–100% after 30 days. Damaged or incorrect items must be reported within 7 days of receipt with photo/video evidence for free replacement parts or shade replacement.",
+  },
+  {
+    id: "warranty-policy",
+    title: "2-Year Lighting Warranty / 两年质保政策",
+    url_path: "/warranty",
+    content:
+      "All Forlz North lighting fixtures include a 2-year limited warranty from the documented date of delivery. Tiered coverage: Non-LED fixture structures and hardware parts are covered for 2 years (free replacement parts; buyer covers shipping). LED light sources and LED drivers are covered for 6 months (free replacement parts; buyer covers shipping). Rechargeable portable LED table lamps are covered for 3 months (full lamp replacement; buyer covers shipping). Warranty excludes accidental damage, improper installation, misuse, natural patina/material aging, or unauthorized resellers. To file a claim, email support@forlz.com with your order number and photos/videos.",
   },
   {
     id: "payment-policy",
-    title: "Payment & Security / 支付方式",
-    url_path: "/terms",
+    title: "Payment Methods & Security / 支付方式与安全保障",
+    url_path: "/payment-method",
     content:
-      "This demo store supports Alipay Sandbox (支付宝沙箱) and Manual Test Checkout. Payments are verified with cryptographic signatures and idempotent webhooks. AI assistants cannot charge payments automatically; buyers always confirm payment directly on the checkout page.",
+      "Forlz North supports Alipay (支付宝 PC Web & Mobile H5 instant checkout with RSA2 cryptographic signature verification and transparent automatic USD/EUR to CNY conversion) as well as international card and express checkout options over HTTPS TLS encryption. No hidden payment surcharges are added beyond the listed item and shipping totals. Payment credentials are processed solely by the payment gateway and never stored on Forlz North servers. AI shopping assistants cannot auto-charge or execute payments; buyers always confirm and complete checkout directly.",
+  },
+  {
+    id: "privacy-policy",
+    title: "Privacy Policy / 隐私政策",
+    url_path: "/privacy",
+    content:
+      "Forlz North (north.forlz.com) collects contact, shipping, billing, account, and order details strictly to fulfill lighting orders, provide warranty/customer support, and personalize shopping assistance. We never sell or rent personal information. Payment details are processed directly by Alipay and our payment gateways without storing full card or account credentials. Cookies maintain cart and sign-in sessions. Customers may request access, correction, or deletion of their personal data anytime via support@forlz.com.",
+  },
+  {
+    id: "faq-policy",
+    title: "FAQs & Lighting Support / 常见问题与客服支持",
+    url_path: "/faq",
+    content:
+      "Delivery Fees: Free standard shipping on orders over $50 / €50. Returns: 30 days from delivery by mail in unused original packaging. Cancellation: Free within 24 hours; address edits available before dispatch. Voltage & Bulbs: Fixtures support 110V–240V worldwide voltage unless noted otherwise; bulbs are not included unless specified so you can select your preferred color temperature (e.g. 2700K warm white E27 LED). Support Hours: Monday–Friday, 9:00 AM–6:00 PM (GMT+8) via support@forlz.com, replying within 24 hours on business days.",
   },
 ]

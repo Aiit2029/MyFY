@@ -25,26 +25,41 @@ import type {
 import {
   AlipayConfig,
   buildAlipayPagePayUrl,
+  convertAmountToCny,
+  isAlipayLiveConfigured,
+  queryAlipayTrade,
+  refundAlipayTrade,
   verifyAlipayRsa2,
   verifyDemoWebhook,
 } from "./crypto"
+import {
+  getAlipayTrade,
+  isAlipayTradePaid,
+  recordAlipayNotifyIdempotency,
+  upsertAlipayTrade,
+} from "./trade-store"
 
-const processedWebhooks = new Set<string>()
-const MAX_PROCESSED_WEBHOOKS = 2000
-
-function recordWebhookIdempotency(key: string): boolean {
-  if (processedWebhooks.has(key)) return false
-  if (processedWebhooks.size >= MAX_PROCESSED_WEBHOOKS) {
-    const oldest = processedWebhooks.values().next().value
-    if (oldest) processedWebhooks.delete(oldest)
-  }
-  processedWebhooks.add(key)
-  return true
+function toAmountNumber(amount: unknown): number {
+  const n = Number(amount ?? 0)
+  return Number.isFinite(n) && n >= 0 ? n : 0
 }
 
-function toAmountString(amount: unknown): string {
-  const n = Number(amount ?? 0)
-  return Number.isFinite(n) && n >= 0 ? n.toFixed(2) : "0.00"
+function buildReturnUrlWithContext(
+  baseReturnUrl: string | undefined,
+  cartId?: string,
+  countryCode?: string
+): string | undefined {
+  if (!baseReturnUrl) return undefined
+  try {
+    const u = new URL(baseReturnUrl)
+    if (cartId && !u.searchParams.has("cart_id")) u.searchParams.set("cart_id", cartId)
+    if (countryCode && !u.searchParams.has("country_code")) {
+      u.searchParams.set("country_code", countryCode.toLowerCase())
+    }
+    return u.toString()
+  } catch {
+    return baseReturnUrl
+  }
 }
 
 export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayConfig> {
@@ -59,12 +74,46 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
 
   async initiatePayment(input: InitiatePaymentInput): Promise<InitiatePaymentOutput> {
     const id = `ali_${Date.now()}_${randomBytes(6).toString("hex")}`
-    const amountStr = toAmountString(input.amount)
-    const built = buildAlipayPagePayUrl({
+    const amountNum = toAmountNumber(input.amount)
+    const currencyCode = String(input.currency_code || "usd").toLowerCase()
+    const inputData = (input.data ?? {}) as Record<string, unknown>
+    const cartId = typeof inputData.cart_id === "string" ? inputData.cart_id : undefined
+    const countryCode = typeof inputData.country_code === "string" ? inputData.country_code : "us"
+    const requestedReturnUrl =
+      typeof inputData.return_url === "string" && inputData.return_url.startsWith("https://")
+        ? inputData.return_url
+        : this.options_.returnUrl
+    const returnUrl = buildReturnUrlWithContext(requestedReturnUrl, cartId, countryCode)
+
+    const { cnyAmount, exchangeRate } = convertAmountToCny(amountNum, currencyCode, this.options_)
+    const subject = `Forlz North Order ${id}`
+
+    const pageBuilt = buildAlipayPagePayUrl({
       outTradeNo: id,
-      totalAmount: amountStr,
-      subject: `MyFY Order ${id}`,
+      totalAmount: cnyAmount,
+      subject,
       config: this.options_,
+      returnUrl,
+      method: "alipay.trade.page.pay",
+    })
+    const wapBuilt = buildAlipayPagePayUrl({
+      outTradeNo: id,
+      totalAmount: cnyAmount,
+      subject,
+      config: this.options_,
+      returnUrl,
+      method: "alipay.trade.wap.pay",
+    })
+
+    await upsertAlipayTrade({
+      out_trade_no: id,
+      cart_id: cartId ?? null,
+      country_code: countryCode,
+      trade_status: "WAIT_BUYER_PAY",
+      cny_amount: cnyAmount,
+      original_amount: amountNum,
+      currency_code: currencyCode,
+      exchange_rate: exchangeRate,
     })
 
     return {
@@ -73,10 +122,16 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
       data: {
         id,
         out_trade_no: id,
-        amount: Number(amountStr),
-        currency_code: input.currency_code,
-        mode: built.mode,
-        pay_url: built.payUrl,
+        cart_id: cartId ?? null,
+        country_code: countryCode,
+        amount: amountNum,
+        currency_code: currencyCode,
+        cny_amount: cnyAmount,
+        exchange_rate: exchangeRate,
+        mode: pageBuilt.mode,
+        pay_url: pageBuilt.payUrl,
+        wap_pay_url: wapBuilt.payUrl,
+        return_url: returnUrl ?? null,
         status: "pending",
         refunded_amount: 0,
         created_at: new Date().toISOString(),
@@ -86,6 +141,56 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
 
   async authorizePayment(input: AuthorizePaymentInput): Promise<AuthorizePaymentOutput> {
     const data = { ...(input.data ?? {}) }
+    const outTradeNo = String(data.out_trade_no ?? data.id ?? "")
+    const mode = String(data.mode ?? "demo_simulator")
+
+    // Live Alipay production/sandbox mode: require verified payment via notify_url or alipay.trade.query
+    if (isAlipayLiveConfigured(this.options_) && mode !== "demo_simulator") {
+      let trade = outTradeNo ? await getAlipayTrade(outTradeNo) : null
+      if (!trade || !isAlipayTradePaid(trade.trade_status)) {
+        const queried = await queryAlipayTrade({
+          outTradeNo,
+          tradeNo: typeof data.trade_no === "string" ? data.trade_no : undefined,
+          config: this.options_,
+        }).catch(() => ({ ok: false as const, tradeStatus: undefined, tradeNo: undefined, totalAmount: undefined }))
+
+        if (queried.ok && isAlipayTradePaid(queried.tradeStatus)) {
+          trade = await upsertAlipayTrade({
+            out_trade_no: outTradeNo,
+            trade_no: queried.tradeNo ?? null,
+            trade_status: queried.tradeStatus!,
+            cny_amount: queried.totalAmount ?? String(data.cny_amount ?? "0.00"),
+            verified_source: "authorize_query",
+          })
+        }
+      }
+
+      if (trade && isAlipayTradePaid(trade.trade_status)) {
+        const now = new Date().toISOString()
+        return {
+          status: PaymentSessionStatus.CAPTURED,
+          data: {
+            ...data,
+            trade_no: trade.trade_no,
+            trade_status: trade.trade_status,
+            status: "captured",
+            authorized_at: now,
+            captured_at: now,
+          },
+        }
+      }
+
+      return {
+        status: PaymentSessionStatus.ERROR,
+        data: {
+          ...data,
+          status: "unpaid",
+          error: "Alipay payment has not been confirmed yet. Please complete payment in Alipay cashier.",
+        },
+      }
+    }
+
+    // Demo simulator fallback (when ALIPAY_APP_ID / RSA2 keys are not yet configured)
     const simulatedOutcome = String(data.simulate_outcome ?? "authorized")
     if (simulatedOutcome === "failed") {
       return {
@@ -122,12 +227,36 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
     const data = { ...(input.data ?? {}) }
     const prior = Number(data.refunded_amount ?? 0)
     const delta = Number(input.amount ?? 0)
-    const refunded = Number((prior + (Number.isFinite(delta) ? delta : 0)).toFixed(2))
-    const total = Number(data.amount ?? refunded)
-    const refundId = `aliref_${Date.now()}_${randomBytes(4).toString("hex")}`
-    const refunds = Array.isArray(data.refunds) ? [...(data.refunds as unknown[])] : []
-    refunds.push({ id: refundId, amount: delta, refunded_at: new Date().toISOString() })
+    const total = Number(data.amount ?? 0)
+    const refunded = Math.min(total || prior + delta, prior + delta)
+    const outRequestNo = `ref_${Date.now()}_${randomBytes(3).toString("hex")}`
 
+    let alipayRefundCode: string | undefined
+    if (isAlipayLiveConfigured(this.options_) && String(data.mode ?? "") !== "demo_simulator") {
+      const outTradeNo = String(data.out_trade_no ?? data.id ?? "")
+      const currencyCode = String(data.currency_code ?? "usd")
+      const { cnyAmount } = convertAmountToCny(delta, currencyCode, this.options_)
+      const res = await refundAlipayTrade({
+        outTradeNo,
+        tradeNo: typeof data.trade_no === "string" ? data.trade_no : undefined,
+        refundAmount: cnyAmount,
+        outRequestNo,
+        refundReason: "Forlz North refund",
+        config: this.options_,
+      })
+      if (!res.ok) {
+        throw new Error(`Alipay refund failed: ${res.subMsg || res.msg || "unknown error"}`)
+      }
+      alipayRefundCode = res.code
+    }
+
+    const refunds = Array.isArray(data.refunds) ? [...data.refunds] : []
+    refunds.push({
+      id: outRequestNo,
+      amount: delta,
+      at: new Date().toISOString(),
+      ...(alipayRefundCode ? { alipay_code: alipayRefundCode } : {}),
+    })
     return {
       data: {
         ...data,
@@ -156,6 +285,7 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
       captured: PaymentSessionStatus.CAPTURED,
       canceled: PaymentSessionStatus.CANCELED,
       failed: PaymentSessionStatus.ERROR,
+      unpaid: PaymentSessionStatus.PENDING,
     }
     return { status: map[status] ?? PaymentSessionStatus.PENDING, data: input.data }
   }
@@ -167,20 +297,56 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
   async updatePayment(input: UpdatePaymentInput): Promise<UpdatePaymentOutput> {
     const prev = { ...(input.data ?? {}) }
     const outTradeNo = String(prev.out_trade_no ?? prev.id ?? `ali_${Date.now()}`)
-    const amountStr = toAmountString(input.amount)
-    const built = buildAlipayPagePayUrl({
+    const amountNum = toAmountNumber(input.amount)
+    const currencyCode = String(input.currency_code || prev.currency_code || "usd").toLowerCase()
+    const cartId = typeof prev.cart_id === "string" ? prev.cart_id : undefined
+    const countryCode = typeof prev.country_code === "string" ? prev.country_code : "us"
+    const returnUrl = buildReturnUrlWithContext(
+      typeof prev.return_url === "string" ? prev.return_url : this.options_.returnUrl,
+      cartId,
+      countryCode
+    )
+
+    const { cnyAmount, exchangeRate } = convertAmountToCny(amountNum, currencyCode, this.options_)
+    const subject = `Forlz North Order ${outTradeNo}`
+    const pageBuilt = buildAlipayPagePayUrl({
       outTradeNo,
-      totalAmount: amountStr,
-      subject: `MyFY Order ${outTradeNo}`,
+      totalAmount: cnyAmount,
+      subject,
       config: this.options_,
+      returnUrl,
+      method: "alipay.trade.page.pay",
     })
+    const wapBuilt = buildAlipayPagePayUrl({
+      outTradeNo,
+      totalAmount: cnyAmount,
+      subject,
+      config: this.options_,
+      returnUrl,
+      method: "alipay.trade.wap.pay",
+    })
+
+    await upsertAlipayTrade({
+      out_trade_no: outTradeNo,
+      cart_id: cartId ?? null,
+      country_code: countryCode,
+      cny_amount: cnyAmount,
+      original_amount: amountNum,
+      currency_code: currencyCode,
+      exchange_rate: exchangeRate,
+    })
+
     return {
       data: {
         ...prev,
-        amount: Number(amountStr),
-        currency_code: input.currency_code,
-        mode: built.mode,
-        pay_url: built.payUrl,
+        amount: amountNum,
+        currency_code: currencyCode,
+        cny_amount: cnyAmount,
+        exchange_rate: exchangeRate,
+        mode: pageBuilt.mode,
+        pay_url: pageBuilt.payUrl,
+        wap_pay_url: wapBuilt.payUrl,
+        return_url: returnUrl ?? null,
       },
     }
   }
@@ -207,12 +373,19 @@ export class AlipaySandboxPaymentService extends AbstractPaymentProvider<AlipayC
       raw.notify_id ??
         createHash("sha256").update(`${sessionId}:${tradeStatus}:${raw.trade_no ?? ""}`).digest("hex")
     )
-    if (!sessionId || !recordWebhookIdempotency(`${sessionId}:${notifyId}`)) {
+    if (!sessionId || !(await recordAlipayNotifyIdempotency(`${sessionId}:${notifyId}`))) {
       return { action: PaymentActions.NOT_SUPPORTED }
     }
 
     const amount = Number(raw.total_amount ?? raw.amount ?? 0)
-    if (tradeStatus === "TRADE_SUCCESS" || tradeStatus === "TRADE_FINISHED") {
+    if (isAlipayTradePaid(tradeStatus)) {
+      await upsertAlipayTrade({
+        out_trade_no: sessionId,
+        trade_no: raw.trade_no ? String(raw.trade_no) : null,
+        trade_status: tradeStatus,
+        cny_amount: amount.toFixed(2),
+        verified_source: "medusa_webhook",
+      })
       return {
         action: PaymentActions.SUCCESSFUL,
         data: { session_id: sessionId, amount },

@@ -1,5 +1,29 @@
-import { authenticate, defineMiddlewares, AuthenticatedMedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http"
+import { authenticate, defineMiddlewares, AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+
+// Parse application/x-www-form-urlencoded bodies sent by Alipay OpenAPI async notifications
+function alipayFormParser(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+  const ct = String(req.headers["content-type"] || "").toLowerCase()
+  if (!ct.includes("application/x-www-form-urlencoded")) {
+    next()
+    return
+  }
+  if (req.body && typeof req.body === "object" && Object.keys(req.body as Record<string, unknown>).length > 0) {
+    next()
+    return
+  }
+  const chunks: Buffer[] = []
+  req.on("data", (chunk: Buffer) => chunks.push(chunk))
+  req.on("end", () => {
+    const raw = Buffer.concat(chunks).toString("utf8")
+    const parsed: Record<string, string> = {}
+    for (const [k, v] of new URLSearchParams(raw)) parsed[k] = v
+    ;(req as unknown as { body: Record<string, string>; rawBody: string }).body = parsed
+    ;(req as unknown as { rawBody: string }).rawBody = raw
+    next()
+  })
+  req.on("error", () => next())
+}
 
 // Core GET /store/orders/:id otherwise treats knowledge of the ID as authorization.
 async function orderOwner(req: AuthenticatedMedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
@@ -21,6 +45,12 @@ async function orderOwner(req: AuthenticatedMedusaRequest, res: MedusaResponse, 
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/alipay/notify",
+      method: "POST",
+      bodyParser: false,
+      middlewares: [alipayFormParser],
+    },
     {
       matcher: "/store/orders/:id",
       method: "GET",

@@ -16,6 +16,7 @@
     "test:unit": "node --require ts-node/register --test src/import/*.test.ts src/analytics/*.test.ts src/modules/alipay-sandbox/*.test.ts src/modules/mailpit-notification/*.test.ts src/ai/*.test.ts",
     "eval:ai": "node --require ts-node/register src/ai/eval.ts",
     "index:rag": "medusa exec ./src/scripts/index-rag.ts",
+    "publish:north": "medusa exec ./src/scripts/publish-north-catalog.ts",
     "seed:promotions": "medusa exec ./src/scripts/seed-promotions.ts"
   },
   "dependencies": {

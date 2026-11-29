@@ -64,8 +64,10 @@ if (
   })
 }
 
-// 3. Alipay Sandbox payment provider (real RSA2 sandbox or signed demo simulator)
+// 3. Alipay payment provider (production OpenAPI, sandbox OpenAPI, or signed simulator fallback)
 if (process.env.ALIPAY_ENABLED !== "false") {
+  const usdRate = Number(process.env.ALIPAY_USD_TO_CNY_RATE || "7.20")
+  const eurRate = Number(process.env.ALIPAY_EUR_TO_CNY_RATE || "7.80")
   modules.push({
     resolve: "@medusajs/medusa/payment",
     options: {
@@ -77,11 +79,15 @@ if (process.env.ALIPAY_ENABLED !== "false") {
             appId: process.env.ALIPAY_APP_ID,
             privateKey: process.env.ALIPAY_PRIVATE_KEY,
             alipayPublicKey: process.env.ALIPAY_PUBLIC_KEY,
+            env: process.env.ALIPAY_ENV === "production" ? "production" : "sandbox",
             gatewayUrl: process.env.ALIPAY_GATEWAY_URL,
             notifyUrl: process.env.ALIPAY_NOTIFY_URL,
             returnUrl: process.env.ALIPAY_RETURN_URL,
             webhookSecret: process.env.ALIPAY_WEBHOOK_SECRET || process.env.JWT_SECRET,
             demoSimulator: process.env.ALIPAY_DEMO_SIMULATOR !== "false",
+            usdToCnyRate: Number.isFinite(usdRate) && usdRate > 0 ? usdRate : 7.2,
+            eurToCnyRate: Number.isFinite(eurRate) && eurRate > 0 ? eurRate : 7.8,
+            currencyMode: process.env.ALIPAY_CURRENCY_MODE === "passthrough" ? "passthrough" : "cny_convert",
           },
         },
       ],

@@ -1,21 +1,106 @@
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
 import { formatDayRange, StorePolicies } from "@lib/util/store-policies"
 
 export const formatShippingRate = (rate: number, currencyCode: string) =>
   rate === 0 ? "Free" : convertToLocale({ amount: rate, currency_code: currencyCode })
 
+const POLICY_LINKS = [
+  { label: "Shipping Policy", href: "/shipping" },
+  { label: "Returns & Refunds", href: "/returns" },
+  { label: "2-Year Warranty", href: "/warranty" },
+  { label: "Payment Methods", href: "/payment-method" },
+  { label: "FAQs", href: "/faq" },
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms of Service", href: "/terms" },
+  { label: "Contact Us", href: "/contact" },
+]
+
 export const PolicyPage = ({
+  title,
+  eyebrow = "Customer Care & Policies",
+  subtitle,
+  updatedAt = "Updated November 2026",
+  activeHref,
+  children,
+}: {
+  title: string
+  eyebrow?: string
+  subtitle?: string
+  updatedAt?: string
+  activeHref?: string
+  children: React.ReactNode
+}) => (
+  <div className="bg-shop-bg min-h-[70vh] py-12 small:py-16" data-testid="policy-page">
+    <div className="content-container max-w-5xl">
+      <div className="mb-10 pb-8 border-b border-shop-border">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-shop-primary mb-3">
+          {eyebrow}
+        </p>
+        <h1 className="font-shop-heading text-3xl small:text-4xl font-normal text-shop-fg tracking-tight mb-3">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="text-base text-grey-60 max-w-2xl leading-relaxed">{subtitle}</p>
+        )}
+        <p className="text-xs text-grey-50 mt-4">{updatedAt} · Forlz North Architectural Lighting</p>
+      </div>
+
+      <div className="grid grid-cols-1 small:grid-cols-[220px_minmax(0,1fr)] gap-10 items-start">
+        <aside className="small:sticky small:top-24">
+          <nav aria-label="Policy navigation" className="flex flex-wrap small:flex-col gap-1.5">
+            {POLICY_LINKS.map((item) => {
+              const active = activeHref === item.href
+              return (
+                <LocalizedClientLink
+                  key={item.href}
+                  href={item.href}
+                  className={`px-3.5 py-2 rounded-lg text-sm transition-colors ${
+                    active
+                      ? "bg-shop-primary text-shop-primary-fg font-medium"
+                      : "text-grey-70 hover:bg-shop-muted hover:text-shop-fg"
+                  }`}
+                >
+                  {item.label}
+                </LocalizedClientLink>
+              )
+            })}
+          </nav>
+        </aside>
+
+        <article className="bg-white rounded-2xl border border-shop-border/80 p-6 small:p-10 shadow-sm flex flex-col gap-8 text-[15px] leading-7 text-grey-80">
+          {children}
+        </article>
+      </div>
+    </div>
+  </div>
+)
+
+export const PolicySection = ({
   title,
   children,
 }: {
   title: string
   children: React.ReactNode
 }) => (
-  <div className="content-container py-12 max-w-3xl" data-testid="policy-page">
-    <h1 className="text-2xl-semi mb-8">{title}</h1>
-    <div className="flex flex-col gap-6 text-base-regular text-ui-fg-base">
-      {children}
-    </div>
+  <section className="flex flex-col gap-3">
+    <h2 className="font-shop-heading text-xl text-grey-90 font-normal border-b border-grey-10 pb-2">
+      {title}
+    </h2>
+    <div className="flex flex-col gap-3 text-grey-70">{children}</div>
+  </section>
+)
+
+export const PolicyCallout = ({
+  title,
+  children,
+}: {
+  title: string
+  children: React.ReactNode
+}) => (
+  <div className="rounded-xl border border-shop-border bg-shop-bg/70 p-4 text-sm text-grey-80">
+    <p className="font-semibold text-shop-fg mb-1">{title}</p>
+    <div className="text-grey-70 leading-6">{children}</div>
   </div>
 )
 
@@ -32,19 +117,30 @@ export const ShippingSummary = ({
   policies: StorePolicies
   currencyCode: string
 }) => (
-  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-    <dt className="text-ui-fg-subtle">Shipping rate</dt>
-    <dd>{formatShippingRate(policies.shippingRate, currencyCode)}</dd>
-    <dt className="text-ui-fg-subtle">Processing time</dt>
-    <dd>{formatDayRange(policies.handlingDays)} business days</dd>
-    <dt className="text-ui-fg-subtle">Delivery time</dt>
-    <dd>{formatDayRange(policies.transitDays)} business days after dispatch</dd>
+  <dl className="grid grid-cols-1 xsmall:grid-cols-3 gap-4 rounded-xl border border-grey-20 bg-grey-5 p-5">
+    <div>
+      <dt className="text-xs uppercase tracking-wider text-grey-50">Standard Shipping ($50+)</dt>
+      <dd className="text-base font-semibold text-grey-90 mt-1">
+        {formatShippingRate(policies.shippingRate, currencyCode)}
+      </dd>
+    </div>
+    <div>
+      <dt className="text-xs uppercase tracking-wider text-grey-50">Order Processing</dt>
+      <dd className="text-base font-semibold text-grey-90 mt-1">
+        {formatDayRange(policies.handlingDays)} business days
+      </dd>
+    </div>
+    <div>
+      <dt className="text-xs uppercase tracking-wider text-grey-50">Estimated Transit</dt>
+      <dd className="text-base font-semibold text-grey-90 mt-1">
+        {formatDayRange(policies.transitDays)} business days
+      </dd>
+    </div>
   </dl>
 )
 
 export const PlaceholderNotice = () => (
   <p className="text-ui-fg-subtle" data-testid="policy-placeholder">
-    This is placeholder content from the Medusa starter. Replace it with your
-    store&apos;s own text before launch.
+    Store policy details.
   </p>
 )

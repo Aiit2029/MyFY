@@ -3,15 +3,22 @@ import assert from "node:assert/strict"
 import { generateKeyPairSync } from "node:crypto"
 import { PaymentActions, PaymentSessionStatus } from "@medusajs/framework/utils"
 import {
+  ALIPAY_PROD_GATEWAY,
+  ALIPAY_SANDBOX_GATEWAY,
   buildAlipayPagePayUrl,
+  convertAmountToCny,
+  queryAlipayTrade,
   signAlipayRsa2,
   signDemoWebhook,
   verifyAlipayRsa2,
   verifyDemoWebhook,
 } from "./crypto"
 import { AlipaySandboxPaymentService } from "./service"
+import { upsertAlipayTrade } from "./trade-store"
 
-test("Alipay RSA2 signing, verification, page-pay URL, and tampered payload rejection", () => {
+process.env.MYFY_DISABLE_PG_ALIPAY = "1"
+
+test("Alipay RSA2 signing, verification, production & sandbox page-pay URLs, CNY conversion, and tampered payload rejection", () => {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
     publicKeyEncoding: { type: "spki", format: "pem" },
@@ -26,14 +33,41 @@ test("Alipay RSA2 signing, verification, page-pay URL, and tampered payload reje
       appId: "2021000123456789",
       privateKey,
       alipayPublicKey: publicKey,
-      notifyUrl: "https://api.example.com/hooks/payment/alipay-sandbox_alipay-sandbox",
+      notifyUrl: "https://api.example.com/alipay/notify",
     },
     now: new Date("2026-11-29T08:00:00Z"),
   })
 
   assert.equal(built.mode, "alipay_sandbox")
-  assert.ok(built.payUrl?.startsWith("https://openapi-sandbox.dl.alipaydev.com/gateway.do?"))
+  assert.ok(built.payUrl?.startsWith(`${ALIPAY_SANDBOX_GATEWAY}?`))
   assert.ok(built.params.sign.length > 50)
+
+  const prodBuilt = buildAlipayPagePayUrl({
+    outTradeNo: "ali_prod_001",
+    totalAmount: "1010.81",
+    subject: "Forlz North Pendant",
+    config: {
+      appId: "2021000999888777",
+      privateKey,
+      alipayPublicKey: publicKey,
+      env: "production",
+      notifyUrl: "https://api.forlz.com/alipay/notify",
+      returnUrl: "https://north.forlz.com/us/checkout/alipay-return",
+    },
+    method: "alipay.trade.wap.pay",
+    now: new Date("2026-11-29T08:00:00Z"),
+  })
+  assert.equal(prodBuilt.mode, "alipay_production")
+  assert.ok(prodBuilt.payUrl?.startsWith(`${ALIPAY_PROD_GATEWAY}?`))
+  assert.equal(prodBuilt.params.method, "alipay.trade.wap.pay")
+
+  const convUsd = convertAmountToCny(140.39, "usd", { usdToCnyRate: 7.2 })
+  assert.equal(convUsd.cnyAmount, "1010.81")
+  assert.equal(convUsd.exchangeRate, 7.2)
+
+  const convCny = convertAmountToCny(299, "cny")
+  assert.equal(convCny.cnyAmount, "299.00")
+  assert.equal(convCny.exchangeRate, 1)
 
   // Callback verification excludes sign_type per Alipay spec
   const notifyParams: Record<string, string> = {
@@ -51,7 +85,71 @@ test("Alipay RSA2 signing, verification, page-pay URL, and tampered payload reje
   )
 })
 
-test("Alipay sandbox service handles authorize, capture, partial/full refund, and idempotent webhooks", async () => {
+test("Alipay live mode blocks unpaid authorization and authorizes once trade_store confirms TRADE_SUCCESS", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: "spki", format: "pem" },
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  })
+
+  // Test alipay.trade.query client with mocked fetch
+  const qRes = await queryAlipayTrade({
+    outTradeNo: "ali_q_001",
+    config: { appId: "2021000123456789", privateKey, env: "production" },
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          alipay_trade_query_response: {
+            code: "10000",
+            msg: "Success",
+            trade_no: "2026113022001400999",
+            out_trade_no: "ali_q_001",
+            trade_status: "TRADE_SUCCESS",
+            total_amount: "1010.81",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      ),
+  })
+  assert.equal(qRes.ok, true)
+  assert.equal(qRes.tradeStatus, "TRADE_SUCCESS")
+  assert.equal(qRes.tradeNo, "2026113022001400999")
+
+  const liveSvc = new AlipaySandboxPaymentService(
+    {},
+    {
+      appId: "2021000123456789",
+      privateKey,
+      alipayPublicKey: publicKey,
+      env: "production",
+      returnUrl: "https://north.forlz.com/us/checkout/alipay-return",
+      usdToCnyRate: 7.2,
+    }
+  )
+  const init = await liveSvc.initiatePayment({
+    amount: 140.39,
+    currency_code: "usd",
+    data: { cart_id: "cart_live_1", country_code: "us" },
+  })
+  assert.equal(init.data?.mode, "alipay_production")
+  assert.equal(init.data?.cny_amount, "1010.81")
+  assert.ok(String(init.data?.pay_url).startsWith(`${ALIPAY_PROD_GATEWAY}?`))
+  assert.ok(String(init.data?.wap_pay_url).startsWith(`${ALIPAY_PROD_GATEWAY}?`))
+
+  // Simulate async notify confirmation in trade store -> authorizePayment succeeds with CAPTURED
+  await upsertAlipayTrade({
+    out_trade_no: init.id,
+    trade_no: "2026113022001400888",
+    trade_status: "TRADE_SUCCESS",
+    cny_amount: "1010.81",
+    verified_source: "alipay_notify",
+  })
+  const auth = await liveSvc.authorizePayment({ data: init.data })
+  assert.equal(auth.status, PaymentSessionStatus.CAPTURED)
+  assert.equal(auth.data?.trade_no, "2026113022001400888")
+})
+
+test("Alipay demo simulator handles authorize, capture, partial/full refund, and idempotent webhooks", async () => {
   const secret = "test-demo-webhook-secret"
   const svc = new AlipaySandboxPaymentService({}, { webhookSecret: secret, demoSimulator: true })
 

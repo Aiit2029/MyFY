@@ -1,11 +1,10 @@
 "use client"
 import { RadioGroup } from "@headlessui/react"
-import { getPaymentInfo, isManual } from "@lib/constants"
+import { getPaymentInfo, isAlipay, isManual } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import ErrorMessage from "@modules/checkout/components/error-message"
-import PaymentContainer, {
-} from "@modules/checkout/components/payment-container"
+import PaymentContainer from "@modules/checkout/components/payment-container"
 import Divider from "@modules/common/components/divider"
 import {
   Button,
@@ -15,7 +14,7 @@ import {
   clx,
 } from "@modules/common/components/ui"
 import { HttpTypes } from "@medusajs/types"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
 const Payment = ({
@@ -29,27 +28,33 @@ const Payment = ({
     (paymentSession) => paymentSession.status === "pending"
   )
 
+  const defaultProvider =
+    activeSession?.provider_id ??
+    availablePaymentMethods.find((m) => isAlipay(m.id))?.id ??
+    availablePaymentMethods[0]?.id ??
+    ""
+
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [paymentComplete, setPaymentComplete] = useState(false)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ?? ""
-  )
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(defaultProvider)
 
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const params = useParams()
+  const countryCode = typeof params?.countryCode === "string" ? params.countryCode : "us"
 
   const isOpen = searchParams.get("step") === "payment"
 
   const setPaymentMethod = async (method: string) => {
     setError(null)
     setSelectedPaymentMethod(method)
-
   }
 
   const paidByGiftcard = !!(
-    (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
+    (cart as unknown as Record<string, unknown>)?.gift_cards &&
+    ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 &&
+    cart?.total === 0
   )
 
   const paymentReady =
@@ -57,10 +62,9 @@ const Payment = ({
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
-      const params = new URLSearchParams(searchParams)
-      params.set(name, value)
-
-      return params.toString()
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.set(name, value)
+      return nextParams.toString()
     },
     [searchParams]
   )
@@ -73,27 +77,28 @@ const Payment = ({
 
   const handleSubmit = async () => {
     setIsLoading(true)
+    setError(null)
     try {
-      const shouldInputPaymentDetails =
-        false
+      const checkActiveSession = activeSession?.provider_id === selectedPaymentMethod
 
-      const checkActiveSession =
-        activeSession?.provider_id === selectedPaymentMethod
-
-      if (!checkActiveSession) {
+      // Always refresh Alipay session so return_url, cart_id, and latest cart total match
+      if (!checkActiveSession || isAlipay(selectedPaymentMethod)) {
+        const origin = typeof window !== "undefined" ? window.location.origin : ""
         await initiatePaymentSession(cart, {
           provider_id: selectedPaymentMethod,
+          data: isAlipay(selectedPaymentMethod)
+            ? {
+                cart_id: cart.id,
+                country_code: countryCode,
+                ...(origin ? { return_url: `${origin}/${countryCode}/checkout/alipay-return` } : {}),
+              }
+            : {},
         })
       }
 
-      if (!shouldInputPaymentDetails) {
-        return router.push(
-          pathname + "?" + createQueryString("step", "review"),
-          {
-            scroll: false,
-          }
-        )
-      }
+      return router.push(pathname + "?" + createQueryString("step", "review"), {
+        scroll: false,
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -104,6 +109,13 @@ const Payment = ({
   useEffect(() => {
     setError(null)
   }, [isOpen])
+
+  // Sort Alipay first in the payment selection list
+  const orderedMethods = [...(availablePaymentMethods ?? [])].sort((a, b) => {
+    const aAli = isAlipay(a.id) ? 0 : 1
+    const bAli = isAlipay(b.id) ? 0 : 1
+    return aAli - bAli
+  })
 
   return (
     <div className="bg-white">
@@ -135,19 +147,27 @@ const Payment = ({
       </div>
       <div>
         <div className={isOpen ? "block" : "hidden"}>
-          {!paidByGiftcard && availablePaymentMethods?.length && (
-            <>
-              <RadioGroup
-                value={selectedPaymentMethod}
-                onChange={(value: string) => setPaymentMethod(value)}
-              >
-                {availablePaymentMethods.map((paymentMethod) => (
-                  <div key={paymentMethod.id}>
-                    <PaymentContainer paymentProviderId={paymentMethod.id} selectedPaymentOptionId={selectedPaymentMethod} />
-                  </div>
-                ))}
-              </RadioGroup>
-            </>
+          {!paidByGiftcard && orderedMethods.length > 0 && (
+            <RadioGroup
+              value={selectedPaymentMethod}
+              onChange={(value: string) => setPaymentMethod(value)}
+            >
+              {orderedMethods.map((paymentMethod) => (
+                <div key={paymentMethod.id}>
+                  <PaymentContainer
+                    paymentProviderId={paymentMethod.id}
+                    selectedPaymentOptionId={selectedPaymentMethod}
+                  >
+                    {isAlipay(paymentMethod.id) && (
+                      <p className="text-xs text-grey-60 pl-8">
+                        Instant RSA2-verified Alipay PC QR &amp; Mobile H5 checkout. USD/EUR totals
+                        are transparently shown in CNY before payment.
+                      </p>
+                    )}
+                  </PaymentContainer>
+                </div>
+              ))}
+            </RadioGroup>
           )}
 
           {paidByGiftcard && (
@@ -174,10 +194,7 @@ const Payment = ({
             className="mt-6"
             onClick={handleSubmit}
             isLoading={isLoading}
-            disabled={
-              false ||
-              (!selectedPaymentMethod && !paidByGiftcard)
-            }
+            disabled={!selectedPaymentMethod && !paidByGiftcard}
             data-testid="submit-payment-button"
           >
             Continue to review
@@ -186,7 +203,7 @@ const Payment = ({
 
         <div className={isOpen ? "hidden" : "block"}>
           {cart && paymentReady && activeSession ? (
-            <div className="flex items-start gap-x-1 w-full">
+            <div className="flex items-start gap-x-4 w-full">
               <div className="flex flex-col w-1/3">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
                   Payment method
@@ -199,7 +216,7 @@ const Payment = ({
                     activeSession?.provider_id}
                 </Text>
               </div>
-              <div className="flex flex-col w-1/3">
+              <div className="flex flex-col flex-1">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
                   Payment details
                 </Text>
@@ -207,12 +224,20 @@ const Payment = ({
                   className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
                   data-testid="payment-details-summary"
                 >
-                  <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
-                    {getPaymentInfo(selectedPaymentMethod)?.icon || (
+                  <Container className="flex items-center h-7 w-fit px-2 bg-ui-button-neutral-hover">
+                    {getPaymentInfo(activeSession?.provider_id)?.icon || (
                       <CreditCard />
                     )}
                   </Container>
-                  <Text>{isManual(activeSession?.provider_id) ? "TEST payment — no card required" : "Another step will appear"}</Text>
+                  <Text>
+                    {isAlipay(activeSession?.provider_id)
+                      ? typeof activeSession.data?.cny_amount === "string"
+                        ? `Alipay Checkout · ¥${activeSession.data.cny_amount} CNY`
+                        : "Alipay RSA2 Instant Checkout"
+                      : isManual(activeSession?.provider_id)
+                        ? "Manual / Trade Invoice Order"
+                        : "Proceed at review step"}
+                  </Text>
                 </div>
               </div>
             </div>

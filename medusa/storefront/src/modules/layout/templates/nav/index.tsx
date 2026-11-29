@@ -1,5 +1,4 @@
 import { Suspense } from "react"
-
 import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
 import { listRegions } from "@lib/data/regions"
@@ -22,14 +21,14 @@ export default async function Nav() {
   return (
     <div className="sticky top-0 inset-x-0 z-50 group">
       {theme.announcement && (
-        <div className="bg-shop-primary text-shop-primary-fg text-center p-2">
+        <div className="bg-shop-primary text-shop-primary-fg text-center px-4 py-2 text-[11px] small:text-xs tracking-wide font-medium">
           {theme.announcement}
         </div>
       )}
-      <header className="relative h-16 mx-auto border-b duration-200 bg-shop-bg border-shop-border">
-        <nav className="content-container txt-xsmall-plus text-shop-fg flex items-center justify-between w-full h-full text-small-regular">
-          <div className="flex-1 basis-0 h-full flex items-center">
-            <div className="h-full">
+      <header className="relative h-16 small:h-[72px] mx-auto border-b border-shop-border bg-shop-bg/95 backdrop-blur-md duration-200">
+        <nav className="content-container text-shop-fg flex items-center justify-between w-full h-full text-sm">
+          <div className="flex items-center gap-x-6 h-full flex-1 basis-0">
+            <div className="h-full flex items-center">
               <SideMenu
                 regions={regions}
                 locales={locales}
@@ -38,38 +37,64 @@ export default async function Nav() {
                 storeName={theme.storeName}
               />
             </div>
+            <div className="hidden medium:flex items-center gap-x-6">
+              {theme.nav.slice(0, 3).map((link) => (
+                <LocalizedClientLink
+                  key={link.href}
+                  href={link.href}
+                  className="text-xs uppercase tracking-[0.14em] text-grey-70 hover:text-shop-fg transition-colors whitespace-nowrap"
+                >
+                  {link.label}
+                </LocalizedClientLink>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center h-full">
+          <div className="flex items-center h-full shrink-0">
             <LocalizedClientLink
               href="/"
-              className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase"
+              className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"
               data-testid="nav-store-link"
             >
               <Image
                 src={theme.logo.path}
                 alt={theme.logo.alt}
-                width={120}
-                height={32}
+                width={110}
+                height={30}
                 priority
+                className="h-7 w-auto"
               />
-              <span className="hidden small:block text-sm">{theme.storeName}</span>
+              <span className="font-shop-heading text-lg tracking-wide text-shop-fg hidden xsmall:inline">
+                {theme.storeName}
+              </span>
             </LocalizedClientLink>
           </div>
 
-          <div className="flex items-center gap-x-3 small:gap-x-6 min-w-0 h-full flex-1 basis-0 justify-end">
-            <div className="hidden small:flex items-center gap-x-4">
-            {theme.nav.map((link) => (
-              <LocalizedClientLink key={link.href} href={link.href}>
-                {link.label}
+          <div className="flex items-center gap-x-4 small:gap-x-6 min-w-0 h-full flex-1 basis-0 justify-end">
+            <div className="hidden medium:flex items-center gap-x-5">
+              {theme.nav.slice(3).map((link) => (
+                <LocalizedClientLink
+                  key={link.href}
+                  href={link.href}
+                  className="text-xs uppercase tracking-[0.14em] text-grey-70 hover:text-shop-fg transition-colors whitespace-nowrap"
+                >
+                  {link.label}
+                </LocalizedClientLink>
+              ))}
+            </div>
+            <div className="hidden small:flex items-center gap-x-5">
+              {!theme.nav.some((link) => link.href === "/search") && <Search />}
+              <LocalizedClientLink
+                href="/account"
+                className="text-xs uppercase tracking-[0.14em] text-grey-70 hover:text-shop-fg transition-colors"
+              >
+                Account
               </LocalizedClientLink>
-            ))}
-            {!theme.nav.some(link => link.href === "/search") && <Search />}
             </div>
             <Suspense
               fallback={
                 <LocalizedClientLink
-                  className="hover:text-ui-fg-base flex gap-2"
+                  className="hover:text-ui-fg-base flex gap-2 text-xs uppercase tracking-[0.14em]"
                   href="/cart"
                   data-testid="nav-cart-link"
                 >

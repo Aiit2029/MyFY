@@ -1,10 +1,17 @@
 import { CreditCard } from "@medusajs/icons"
-import Bancontact from "@modules/common/icons/bancontact"
-import Ideal from "@modules/common/icons/ideal"
 import PayPal from "@modules/common/icons/paypal"
 import React from "react"
 
-/* Map of payment provider_id to their title and icon. Add in any payment providers you want to use. */
+const AlipayBadge = () => (
+  <span
+    aria-hidden="true"
+    className="inline-flex items-center justify-center rounded-md bg-[#1677ff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white"
+  >
+    支 Alipay
+  </span>
+)
+
+/* Map of payment provider_id to their title and icon. */
 export const paymentInfoMap: Record<
   string,
   { title: string; icon: React.JSX.Element }
@@ -14,18 +21,17 @@ export const paymentInfoMap: Record<
     icon: <PayPal />,
   },
   pp_alipay_sandbox: {
-    title: "支付宝沙箱 / Alipay Sandbox",
-    icon: <CreditCard />,
+    title: "Alipay · 支付宝",
+    icon: <AlipayBadge />,
   },
   "pp_alipay-sandbox_alipay-sandbox": {
-    title: "支付宝沙箱 / Alipay Sandbox",
-    icon: <CreditCard />,
+    title: "Alipay · 支付宝",
+    icon: <AlipayBadge />,
   },
   pp_system_default: {
-    title: "TEST / Manual Payment",
+    title: "Manual / Trade Invoice Checkout",
     icon: <CreditCard />,
   },
-  // Add more payment providers here
 }
 
 export const isPaypal = (providerId?: string) => {
@@ -37,9 +43,10 @@ export const isAlipay = (providerId?: string) => {
 export const isManual = (providerId?: string) => {
   return providerId?.startsWith("pp_system_default")
 }
-export const getPaymentInfo = (providerId?: string) => providerId ? paymentInfoMap[providerId] : undefined
+export const getPaymentInfo = (providerId?: string) =>
+  providerId ? paymentInfoMap[providerId] : undefined
 
-// Add currencies that don't need to be divided by 100
+// Currencies that don't need to be divided by 100
 export const noDivisionCurrencies = [
   "krw",
   "jpy",
