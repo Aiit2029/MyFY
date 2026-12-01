@@ -195,10 +195,16 @@ const Payment = ({
             onClick={handleSubmit}
             isLoading={isLoading}
             disabled={!selectedPaymentMethod && !paidByGiftcard}
+            aria-describedby={!selectedPaymentMethod && !paidByGiftcard ? "payment-method-help" : undefined}
             data-testid="submit-payment-button"
           >
             Continue to review
           </Button>
+          {!selectedPaymentMethod && !paidByGiftcard && (
+            <p id="payment-method-help" className="mt-2 text-sm text-grey-60">
+              No payment method is available. Please try again later or contact support.
+            </p>
+          )}
         </div>
 
         <div className={isOpen ? "hidden" : "block"}>

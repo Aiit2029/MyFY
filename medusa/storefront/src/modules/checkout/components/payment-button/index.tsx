@@ -54,7 +54,7 @@ export default function PaymentButton({ cart }: { cart: HttpTypes.StoreCart }) {
             )
           } catch {}
           const isMobile = window.innerWidth < 768
-          window.location.href = isMobile && alipayWapUrl ? alipayWapUrl : alipayPayUrl
+          window.location.assign(isMobile && alipayWapUrl ? alipayWapUrl : alipayPayUrl)
           return
         }
       }
@@ -70,10 +70,10 @@ export default function PaymentButton({ cart }: { cart: HttpTypes.StoreCart }) {
   const buttonLabel = (() => {
     if (!session || !isAlipay(session.provider_id)) return "Place Order"
     if (alipayPayUrl && alipayMode === "alipay_production") {
-      return cnyAmount ? `Pay ¥${cnyAmount} with Alipay · 立即前往支付宝付款` : "Pay with Alipay · 立即前往支付宝付款"
+      return cnyAmount ? `Pay ¥${cnyAmount} with Alipay` : "Pay with Alipay"
     }
     if (alipayPayUrl && alipayMode === "alipay_sandbox") {
-      return cnyAmount ? `Pay ¥${cnyAmount} via Alipay Sandbox · 支付宝沙箱付款` : "Pay with Alipay Sandbox"
+      return cnyAmount ? `Pay ¥${cnyAmount} via Alipay Sandbox` : "Pay with Alipay Sandbox"
     }
     return cnyAmount
       ? `Complete Order · Alipay Simulator (¥${cnyAmount})`
@@ -85,6 +85,7 @@ export default function PaymentButton({ cart }: { cart: HttpTypes.StoreCart }) {
       <Button
         onClick={submit}
         disabled={notReady}
+        aria-describedby={notReady ? "payment-readiness-help" : undefined}
         isLoading={submitting}
         size="large"
         className={
@@ -96,6 +97,11 @@ export default function PaymentButton({ cart }: { cart: HttpTypes.StoreCart }) {
       >
         {buttonLabel}
       </Button>
+      {notReady && (
+        <p id="payment-readiness-help" className="text-sm text-grey-60">
+          Complete your address and email, delivery selection, and payment method before placing your order.
+        </p>
+      )}
       <ErrorMessage error={error} data-testid="manual-payment-error-message" />
     </div>
   )

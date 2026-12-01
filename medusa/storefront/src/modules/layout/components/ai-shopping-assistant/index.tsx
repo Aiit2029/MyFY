@@ -97,7 +97,7 @@ function renderInline(text: string): React.ReactNode[] {
       if (trailing) nodes.push(trailing)
     } else {
       const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(token)
-      if (m) {
+      if (m && !m[2].startsWith("//") && !m[2].includes("\\")) {
         nodes.push(
           <a
             key={`a-${key++}`}
@@ -118,16 +118,26 @@ function renderInline(text: string): React.ReactNode[] {
 }
 
 function isTableSeparator(line: string): boolean {
-  return /^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(line.trim())
+  const cells = parseTableRow(line)
+  return cells.length > 0 && cells.every((cell) => /^:?-+:?$/.test(cell))
 }
 
 function parseTableRow(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((cell) => cell.trim())
+  const text = line.trim()
+  const cells = [""]
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    if (char === "\\" && (text[index + 1] === "|" || text[index + 1] === "\\")) {
+      cells[cells.length - 1] += text[++index]
+    } else if (char === "|") {
+      cells.push("")
+    } else {
+      cells[cells.length - 1] += char
+    }
+  }
+  if (text.startsWith("|")) cells.shift()
+  if (cells[cells.length - 1] === "" && text.endsWith("|")) cells.pop()
+  return cells.map((cell) => cell.trim())
 }
 
 function renderFormattedReply(content: string): React.ReactNode {
@@ -247,7 +257,7 @@ export default function AiShoppingAssistant() {
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: data.message || "请求失败，请稍后重试。" },
+          { role: "assistant", content: data.message || "Unable to send your message. Please try again." },
         ])
       } else {
         // P1-8: Deduplicate citations by url_path so duplicate chunks never repeat
@@ -273,7 +283,7 @@ export default function AiShoppingAssistant() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "网络连接异常，请稍后重试。" },
+        { role: "assistant", content: "Connection failed. Please try again." },
       ])
     } finally {
       setLoading(false)
@@ -359,7 +369,7 @@ export default function AiShoppingAssistant() {
                             <span className="font-semibold text-zinc-900">
                               {card.price != null
                                 ? `${card.currency_code.toLowerCase() === "eur" ? "€" : "$"}${card.price}`
-                                : "查看详情"}
+                                : "View details"}
                             </span>
                           </div>
                         </div>

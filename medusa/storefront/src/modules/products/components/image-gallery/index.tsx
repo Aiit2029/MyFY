@@ -4,8 +4,9 @@ import { imageAlt } from "@lib/util/image-alt"
 import { HttpTypes } from "@medusajs/types"
 import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
+import { curateGallery } from "./gallery-selection.mjs"
 
-const CURATED_GALLERY_LIMIT = 12
+const CURATED_GALLERY_LIMIT = 8
 
 export default function ImageGallery({
   images,
@@ -21,9 +22,8 @@ export default function ImageGallery({
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
   const displayImages = useMemo(() => {
-    if (showAll || images.length <= CURATED_GALLERY_LIMIT) return images
-    return images.slice(0, CURATED_GALLERY_LIMIT)
-  }, [images, showAll])
+    return curateGallery(images, showAll, CURATED_GALLERY_LIMIT, selectedUrl)
+  }, [images, showAll, selectedUrl])
 
   // Whenever the variant changes to a matched color image, jump straight to it
   useEffect(() => {
@@ -155,13 +155,14 @@ export default function ImageGallery({
               </button>
             )
           })}
-          {!showAll && images.length > CURATED_GALLERY_LIMIT && (
+          {images.length > CURATED_GALLERY_LIMIT && (
             <button
               type="button"
-              onClick={() => setShowAll(true)}
+              onClick={() => setShowAll((expanded) => !expanded)}
+              aria-expanded={showAll}
               className="shrink-0 h-14 small:h-16 px-3 rounded-xl border border-dashed border-shop-primary/40 bg-shop-bg text-[11px] font-medium text-shop-primary hover:bg-shop-muted transition"
             >
-              +{images.length - CURATED_GALLERY_LIMIT} more
+              {showAll ? "Show fewer" : `View all ${images.length} images`}
             </button>
           )}
         </div>

@@ -296,7 +296,7 @@ export default function ProductActions({
             className="w-full h-12 rounded-xl border border-[#1677ff] bg-[#1677ff] text-white text-sm font-semibold hover:bg-[#0958d9] disabled:opacity-50 transition flex items-center justify-center gap-2 shadow-sm"
             data-testid="buy-now-alipay-button"
           >
-            {isBuyingNow ? "Preparing Checkout…" : "Buy Now · Alipay 支付宝快捷结账"}
+            {isBuyingNow ? "Preparing Checkout…" : "Buy Now · Alipay Express Checkout"}
           </button>
         </div>
       </form>

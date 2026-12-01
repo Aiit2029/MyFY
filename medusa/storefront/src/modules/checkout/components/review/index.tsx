@@ -57,10 +57,10 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="font-semibold text-[#0958d9]">
                   {alipayMode === "alipay_production"
-                    ? "Alipay Official Cashier · 支付宝官方实付通道"
+                    ? "Alipay Official Cashier"
                     : alipayMode === "alipay_sandbox"
-                      ? "Alipay Sandbox Cashier · 支付宝沙箱实测通道"
-                      : "Alipay Gateway Ready · 签名模拟器模式"}
+                      ? "Alipay Sandbox Cashier"
+                      : "Alipay Simulator"}
                 </span>
                 {cnyAmount && (
                   <span className="font-bold text-base text-grey-90">

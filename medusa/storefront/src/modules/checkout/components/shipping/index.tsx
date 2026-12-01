@@ -377,7 +377,7 @@ const Shipping: React.FC<ShippingProps> = ({
               data-testid="delivery-option-error-message"
             />
             {!cart.shipping_methods?.[0] && (
-              <p className="text-xs text-grey-60 mb-3">
+              <p id="delivery-method-help" className="text-xs text-grey-60 mb-3">
                 Select a shipping method above to continue to payment.
               </p>
             )}
@@ -387,6 +387,7 @@ const Shipping: React.FC<ShippingProps> = ({
               onClick={handleSubmit}
               isLoading={isLoading}
               disabled={!cart.shipping_methods?.[0]}
+              aria-describedby={!cart.shipping_methods?.[0] ? "delivery-method-help" : undefined}
               data-testid="submit-delivery-option-button"
             >
               Continue to payment

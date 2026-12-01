@@ -15,7 +15,7 @@ type SummaryProps = {
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
   if (!cart?.shipping_address?.address_1 || !cart.email) {
     return "address"
-  } else if (cart?.shipping_methods?.length === 0) {
+  } else if (!cart?.shipping_methods?.length) {
     return "delivery"
   } else {
     return "payment"
@@ -37,8 +37,17 @@ const Summary = ({ cart }: SummaryProps) => {
         href={"/checkout?step=" + step}
         data-testid="checkout-button"
       >
-        <Button className="w-full h-10">Go to checkout</Button>
+        <Button className="w-full h-10">Continue to {step}</Button>
       </LocalizedClientLink>
+      {step !== "address" && (
+        <p className="text-sm text-grey-60">
+          Your address is saved. You can{" "}
+          <LocalizedClientLink href="/checkout?step=address" className="underline">
+            edit your address
+          </LocalizedClientLink>{" "}
+          before placing your order.
+        </p>
+      )}
     </div>
   )
 }
