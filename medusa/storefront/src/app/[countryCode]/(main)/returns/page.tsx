@@ -156,7 +156,7 @@ export default function ReturnsPage() {
       <PolicySection title="6. Refund Timeline & Warranty">
         <p>
           Once your authorized return arrives at our warehouse and passes inspection, approved
-          refunds are returned to your original payment method (including Alipay or payment card)
+          refunds are returned to your original payment method
           within <strong>5–7 business days</strong>. Please contact{" "}
           <a href="mailto:support@forlz.com" className="underline text-shop-primary">
             support@forlz.com

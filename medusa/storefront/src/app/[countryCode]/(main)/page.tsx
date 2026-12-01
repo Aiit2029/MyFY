@@ -2,6 +2,8 @@ import { notFound } from "next/navigation"
 import { getRegion } from "@lib/data/regions"
 import { listProducts } from "@lib/data/products"
 import { getShopLanguage } from "@lib/market/server"
+import { isCheckoutPaused } from "@lib/checkout/availability"
+import { checkoutText } from "@lib/checkout/copy"
 import { getTheme } from "@themes"
 import { isDesign, studioSite } from "@modules/site-studio/design"
 import { getPublishedDesign, getStudioCatalog } from "@modules/site-studio/server"
@@ -42,7 +44,7 @@ export default async function Home({ params }: { params: Promise<{ countryCode: 
     { title: "Shipping & Delivery", desc: "Check delivery options for your destination", href: "/shipping" },
     { title: "30-Day Returns & 24h Edits", desc: "Free cancellation within 24 hours · mail-in returns", href: "/returns" },
     { title: "2-Year Lighting Warranty", desc: "Direct component coverage from verified delivery", href: "/warranty" },
-    { title: "Alipay & Secure Checkout", desc: "Official RSA2 verified gateway with zero surcharges", href: "/payment-method" },
+    { title: checkoutText(language, "policy"), desc: checkoutText(language, isCheckoutPaused() ? "paused" : "policyOpen"), href: "/payment-method" },
   ]
 
   return (

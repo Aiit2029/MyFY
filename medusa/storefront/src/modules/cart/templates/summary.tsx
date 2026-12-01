@@ -7,9 +7,12 @@ import Divider from "@modules/common/components/divider"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
+import { useShopLanguage } from "@lib/market/context"
+import { checkoutText } from "@lib/checkout/copy"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart
+  checkoutPaused: boolean
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
@@ -22,8 +25,9 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
   }
 }
 
-const Summary = ({ cart }: SummaryProps) => {
+const Summary = ({ cart, checkoutPaused }: SummaryProps) => {
   const step = getCheckoutStep(cart)
+  const language = useShopLanguage()
 
   return (
     <div className="flex flex-col gap-y-4">
@@ -33,13 +37,13 @@ const Summary = ({ cart }: SummaryProps) => {
       <DiscountCode cart={cart} />
       <Divider />
       <CartTotals totals={cart} />
-      <LocalizedClientLink
+      {checkoutPaused ? <p role="status" className="text-sm text-grey-70">{checkoutText(language, "paused")}</p> : <LocalizedClientLink
         href={"/checkout?step=" + step}
         data-testid="checkout-button"
       >
         <Button className="w-full h-10">Continue to {step}</Button>
-      </LocalizedClientLink>
-      {step !== "address" && (
+      </LocalizedClientLink>}
+      {!checkoutPaused && step !== "address" && (
         <p className="text-sm text-grey-60">
           Your address is saved. You can{" "}
           <LocalizedClientLink href="/checkout?step=address" className="underline">

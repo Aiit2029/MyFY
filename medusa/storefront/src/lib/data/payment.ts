@@ -2,13 +2,14 @@
 
 import { sdk } from "@lib/config"
 import { checkoutOrigin, isAlipay, isManual } from "@lib/checkout/payment"
+import { isCheckoutPaused } from "@lib/checkout/availability"
 import { getAuthHeaders } from "./cookies"
 import { HttpTypes } from "@medusajs/types"
 
 type GatewayConfig = { enabled?: boolean; configured?: boolean; mode?: string; supported_currencies?: string[] }
 
 export const listCartPaymentMethods = async (regionId: string, currency: string) => {
-  if (!regionId) return []
+  if (isCheckoutPaused() || !regionId) return []
   const headers = await getAuthHeaders()
   const [providers, config] = await Promise.all([
     sdk.client.fetch<HttpTypes.StorePaymentProviderListResponse>("/store/payment-providers", {

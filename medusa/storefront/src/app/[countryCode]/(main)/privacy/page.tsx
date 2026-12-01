@@ -44,9 +44,8 @@ export default function PrivacyPage() {
           telemetry (browser type, IP address, request timestamp) for security and abuse prevention.
         </p>
         <p className="mt-2">
-          <strong>Payment Information:</strong> Payments are processed directly by our payment
-          providers (such as Alipay Open Platform). {STORE_NAME} never collects or stores your
-          Alipay password, PIN, or full bank card numbers.
+          <strong>Payment Information:</strong> Payment credentials are handled by the payment
+          provider. {STORE_NAME} does not collect or store your payment password, PIN, or full bank card number.
         </p>
       </PolicySection>
 
@@ -65,7 +64,7 @@ export default function PrivacyPage() {
           details only with trusted operational partners:
         </p>
         <ul className="list-disc pl-5 space-y-1.5">
-          <li>Payment gateways (e.g. Alipay) to verify transactions and issue refunds.</li>
+          <li>Payment providers to verify past transactions and handle refunds.</li>
           <li>International logistics carriers (DPD, UPS, DHL, EMS) to deliver parcels and provide customs clearance.</li>
           <li>Cloud infrastructure and transactional email delivery providers operating under strict confidentiality obligations.</li>
         </ul>

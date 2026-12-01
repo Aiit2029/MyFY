@@ -35,7 +35,7 @@ interface Message {
 const QUICK_PROMPTS = [
   "Pendant lights under $150?",
   "Shipping, 30-day returns & 2-year warranty?",
-  "Do you accept Alipay & 110V–240V?",
+  "Which payment methods are available?",
   "预算 200 美元内推荐一款餐厅吊灯",
 ]
 

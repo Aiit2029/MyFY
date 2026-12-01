@@ -16,7 +16,7 @@ export function loadCheckout(entry, { stubs = {}, globals = {}, env = {} } = {})
     const path = [base, `${base}.ts`, `${base}.tsx`, resolve(base, "index.tsx")].find(candidate => existsSync(candidate) && statSync(candidate).isFile())
     if (!path) throw new Error(`Module not found: ${base}`)
     if (cache.has(path)) return cache.get(path)
-    if (!compiled.has(path)) compiled.set(path, ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: {
+    if (!compiled.has(path)) compiled.set(path, ts.transpileModule(readFileSync(path, "utf8"), { fileName: path, compilerOptions: {
       jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true,
     } }).outputText)
     const exports = {}

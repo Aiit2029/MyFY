@@ -3,6 +3,7 @@ import { sdk } from "@lib/config"
 import { listRegions } from "@lib/data/regions"
 import { createCartWithItems, resolveRegion } from "@lib/util/server-cart"
 import { getRequestOrigin } from "@lib/util/site"
+import { isCheckoutPaused } from "@lib/checkout/availability"
 import {
   cartContinueUrl,
   cartCountryCode,
@@ -390,6 +391,7 @@ const toUcpCheckoutBody = async (request: Request, cart: HttpTypes.StoreCart) =>
         ? "incomplete"
         : "requires_escalation"
   const isOpen = status === "incomplete" || status === "requires_escalation"
+  const paused = isOpen && isCheckoutPaused()
 
   return {
     id: cart.id,
@@ -428,8 +430,10 @@ const toUcpCheckoutBody = async (request: Request, cart: HttpTypes.StoreCart) =>
     order: order
       ? { id: order.id, permalink_url: `${base}/order/${order.id}/confirmed` }
       : undefined,
-    continue_url: isOpen ? cartContinueUrl(origin, cart) : undefined,
-    messages: isOpen
+    continue_url: isOpen && !paused ? cartContinueUrl(origin, cart) : undefined,
+    messages: paused
+      ? [{ type: "error", code: "checkout_paused", content: "This store is not accepting payments right now." }]
+      : isOpen
       ? [
           ...missing.map(({ path, content }) => ({
             type: "error",

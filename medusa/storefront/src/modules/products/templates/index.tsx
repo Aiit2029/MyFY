@@ -17,6 +17,7 @@ import { notFound } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
 import { getTheme } from "@themes"
 import { getShopLanguage } from "@lib/market/server"
+import { isCheckoutPaused } from "@lib/checkout/availability"
 import { detailCopy } from "../detail-copy"
 import styles from "./north-product.module.css"
 
@@ -52,7 +53,7 @@ const ProductTemplate = async ({
   const buying = (
     <>
       <ProductOnboardingCta />
-      <ProductActions product={product} region={region} />
+      <ProductActions product={product} region={region} checkoutPaused={isCheckoutPaused()} />
       <ProductTabs product={product} flagship={isFlagship} locale={locale} />
     </>
   )

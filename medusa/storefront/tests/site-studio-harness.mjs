@@ -25,7 +25,7 @@ export function loadStudio(entry, { stubs = {}, env = {}, fetch = () => { throw 
         if (Object.hasOwn(stubs, name)) return stubs[name]
         if (name.endsWith(".module.css")) return { default: new Proxy({}, { get: (_, key) => String(key) }) }
         if (name.startsWith(".")) return loadFile(resolve(dirname(path), name))
-        if (name.startsWith("@modules/site-studio/")) return loadFile(resolve(root, name.slice(1)))
+        if (name.startsWith("@modules/site-studio/") || name.startsWith("@lib/")) return loadFile(resolve(root, name.slice(1)))
         return require(name)
       },
     })

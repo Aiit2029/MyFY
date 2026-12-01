@@ -6,6 +6,8 @@ import { AlipayPaymentService } from "./service"
 import { signAlipayRsa2, type AlipayConfig } from "./crypto"
 import { acceptNotification, merchantOwns, resolveStoreReturn, verifiedQuery } from "./settlement"
 import type { LiveTrade } from "./trade-store"
+import { validateCompletingCart } from "./complete"
+import middlewares from "../../api/middlewares"
 
 function keys() { return generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } }) }
 const alipay = keys(), app = keys()
@@ -13,6 +15,52 @@ const origins = ["https://north.example.com", "https://craft.example.com"]
 const config: AlipayConfig = { env: "production", appId: "2021000999999001", sellerId: "2088000999999001", privateKey: app.privateKey, alipayPublicKey: alipay.publicKey, notifyUrl: "https://api.example.com/alipay/notify", returnOrigins: origins, usdToCnyRate: 7.2, eurToCnyRate: 7.8 }
 const row: LiveTrade = { out_trade_no: `live_${"f".repeat(32)}`, session_id: "payses_test", cart_id: "cart_craft", channel_id: "sc_craft", country_code: "de", app_id: config.appId!, seller_id: config.sellerId!, amount: "2.25", currency_code: "eur", cny_amount: "17.55", exchange_rate: "7.8", trade_no: null, order_id: null }
 const env = { STUDIO_NORTH_CHANNEL_ID: "sc_north", STUDIO_CRAFT_CHANNEL_ID: "sc_craft", STUDIO_NORTH_URL: origins[0], STUDIO_CRAFT_URL: origins[1] }
+
+test("pause blocks new order workflows with an existing system session, without blocking an already completed cart", () => {
+  const previous = process.env.MYFY_CHECKOUT_PAUSED
+  const cart = { id: "cart_open", total: 10, currency_code: "usd", completed_at: null as string | null,
+    payment_collection: { payment_sessions: [{ id: "payses_test", provider_id: "pp_system_default", status: "pending" }] } }
+  try {
+    process.env.MYFY_CHECKOUT_PAUSED = "true"
+    assert.throws(() => validateCompletingCart(cart), /checkout.*paused/i)
+    assert.doesNotThrow(() => validateCompletingCart({ ...cart, completed_at: "2026-01-01" }))
+    delete process.env.MYFY_CHECKOUT_PAUSED
+    assert.doesNotThrow(() => validateCompletingCart(cart))
+  } finally {
+    if (previous === undefined) delete process.env.MYFY_CHECKOUT_PAUSED
+    else process.env.MYFY_CHECKOUT_PAUSED = previous
+  }
+})
+
+test("paused Store API hides providers and stops checkout writes before running any payment workflow", async () => {
+  const previous = process.env.MYFY_CHECKOUT_PAUSED
+  async function dispatch(path: string, method: "GET" | "POST", linked = false) {
+    let status = 200, body: unknown, continued = false
+    const req = { params: { id: "cart_example" }, scope: { resolve: () => ({ graph: async ({ entity, filters }: { entity: string; filters: unknown }) => {
+      assert.equal(entity, "order_cart"); assert.deepEqual(filters, { cart_id: "cart_example" })
+      return { data: linked ? [{ order_id: "order_existing" }] : [] }
+    } }) } }
+    const res = { setHeader() {}, status(value: number) { status = value; return this }, json(value: unknown) { body = value } }
+    const guard = middlewares.routes?.find(route => route.matcher === path && route.methods?.includes(method))?.middlewares?.[0]
+    if (guard) await guard(req as never, res as never, () => { continued = true })
+    else continued = true
+    return { status, body, continued }
+  }
+  try {
+    process.env.MYFY_CHECKOUT_PAUSED = "true"
+    const providers = await dispatch("/store/payment-providers", "GET")
+    assert.deepEqual((providers.body as { payment_providers?: unknown[] } | undefined)?.payment_providers, [])
+    for (const path of ["/store/payment-collections", "/store/payment-collections/:id/payment-sessions", "/store/payment-collections/:id/payment-sessions/:session_id", "/store/carts/:id/complete"]) {
+      const result = await dispatch(path, "POST"); assert.equal(result.status, 503, path); assert.equal(result.continued, false, path)
+    }
+    assert.equal((await dispatch("/store/carts/:id/complete", "POST", true)).continued, true)
+    delete process.env.MYFY_CHECKOUT_PAUSED
+    assert.equal((await dispatch("/store/payment-collections/:id/payment-sessions", "POST")).continued, true)
+  } finally {
+    if (previous === undefined) delete process.env.MYFY_CHECKOUT_PAUSED
+    else process.env.MYFY_CHECKOUT_PAUSED = previous
+  }
+})
 
 test("return host and market come from the cart, not the browser", () => {
   assert.equal(resolveStoreReturn(row, config, env), `${origins[1]}/de/checkout/alipay-return`)

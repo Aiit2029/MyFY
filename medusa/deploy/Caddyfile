@@ -7,7 +7,7 @@
   reverse_proxy medusa-server:9000
 }
 
-{$SHOP_A_DOMAIN} {
+{$SHOP_A_DOMAIN}, forlz.com, www.forlz.com {
   encode zstd gzip
   reverse_proxy storefront-shop-a:8000
 }

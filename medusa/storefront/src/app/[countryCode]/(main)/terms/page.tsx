@@ -78,8 +78,7 @@ export default function TermsPage() {
       <PolicySection title="Section 3 – Pricing, Currencies & Orders">
         <p>
           Prices are displayed in USD or EUR depending on your selected store region and may change
-          without prior notice before an order is confirmed. When paying via Alipay, your cart total
-          is converted to CNY at the transparent exchange rate shown at checkout.
+          without prior notice before an order is confirmed. See our <LocalizedClientLink href="/payment-method" className="underline text-shop-primary">payment information</LocalizedClientLink> for current checkout availability.
         </p>
         <p>
           We reserve the right to refuse or cancel orders affected by pricing errors, suspected

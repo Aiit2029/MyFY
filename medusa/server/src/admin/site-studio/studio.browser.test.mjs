@@ -96,6 +96,7 @@ test("isolated browser: site selection, revisioned edits, channel views, registe
     await link("sc_north lamp 1").waitFor()
     assert.equal(await page.locator("iframe, .studio-editor").count(), 0)
     await link("Design settings").click(); await page.waitForURL(url => url.pathname.endsWith("/site-studio/design"))
+    await page.getByRole("region", { name: "Forlz North · Homepage editor", exact: true }).waitFor()
     assert.equal(await page.locator(".studio-tabs, .studio-switcher, .studio-commerce").count(), 0)
     const title = page.getByLabel("Hero title", { exact: true })
     await title.fill("Unsaved North")

@@ -7,3 +7,4 @@ node_modules
 static
 .import-reports
 *.log
+src/admin/routes/team-access/

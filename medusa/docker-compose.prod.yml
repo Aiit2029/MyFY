@@ -52,13 +52,15 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       COOKIE_SECRET: ${COOKIE_SECRET:?Set COOKIE_SECRET}
-      STORE_CORS: https://${SHOP_A_DOMAIN},https://${SHOP_B_DOMAIN}
+      STORE_CORS: https://${SHOP_A_DOMAIN},https://${SHOP_B_DOMAIN},https://forlz.com,https://www.forlz.com
       ADMIN_CORS: https://${API_DOMAIN}
       STUDIO_NORTH_CHANNEL_ID: ${STUDIO_NORTH_CHANNEL_ID:-}
       STUDIO_CRAFT_CHANNEL_ID: ${STUDIO_CRAFT_CHANNEL_ID:-}
       STUDIO_NORTH_URL: https://${SHOP_A_DOMAIN}
       STUDIO_CRAFT_URL: https://${SHOP_B_DOMAIN}
-      AUTH_CORS: https://${API_DOMAIN},https://${SHOP_A_DOMAIN},https://${SHOP_B_DOMAIN}
+      AUTH_CORS: https://${API_DOMAIN},https://${SHOP_A_DOMAIN},https://${SHOP_B_DOMAIN},https://forlz.com,https://www.forlz.com
+      TEAM_ACCESS_ENABLED: "false"
+      MYFY_CHECKOUT_PAUSED: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       # Cloudflare R2 Object Storage
@@ -73,19 +75,9 @@ services:
       MAILPIT_HOST: mailpit
       MAILPIT_PORT: "1025"
       MAILPIT_FROM: ${MAILPIT_FROM:-orders@myfy.demo}
-      ALIPAY_ENABLED: ${ALIPAY_PROD_ENABLED:-false}
+      ALIPAY_ENABLED: "false"
       ALIPAY_ENV: production
-      ALIPAY_APP_ID: ${ALIPAY_PROD_APP_ID:-}
-      ALIPAY_SELLER_ID: ${ALIPAY_PROD_SELLER_ID:-}
-      ALIPAY_PRIVATE_KEY: ${ALIPAY_PROD_PRIVATE_KEY:-}
-      ALIPAY_PUBLIC_KEY: ${ALIPAY_PROD_PUBLIC_KEY:-}
-      ALIPAY_GATEWAY_URL: https://openapi.alipay.com/gateway.do
       ALIPAY_DEMO_SIMULATOR: "false"
-      ALIPAY_NOTIFY_URL: https://${API_DOMAIN}/alipay/notify
-      ALIPAY_RETURN_ORIGINS: https://${SHOP_A_DOMAIN},https://${SHOP_B_DOMAIN}
-      ALIPAY_USD_TO_CNY_RATE: ${ALIPAY_PROD_USD_TO_CNY_RATE:-}
-      ALIPAY_EUR_TO_CNY_RATE: ${ALIPAY_PROD_EUR_TO_CNY_RATE:-}
-      ALIPAY_CURRENCY_MODE: cny_convert
       # Multi-Provider AI Agents & Hybrid RAG (DeepSeek / OpenAI / Gemini / custom relay base URLs)
       AI_PROVIDER: ${AI_PROVIDER:-deepseek}
       AI_API_KEY: ${AI_API_KEY:-}
@@ -112,6 +104,7 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_SHOP_THEME: forlz-north
+        MYFY_CHECKOUT_PAUSED: "true"
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: https://${API_DOMAIN}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${SHOP_A_PUBLISHABLE_KEY:?Set SHOP_A_PUBLISHABLE_KEY}
         NEXT_PUBLIC_BASE_URL: https://${SHOP_A_DOMAIN}
@@ -128,6 +121,7 @@ services:
       STUDIO_ADMIN_ORIGIN: https://${API_DOMAIN}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
       NEXT_PUBLIC_SHOP_THEME: forlz-north
+      MYFY_CHECKOUT_PAUSED: "true"
       NEXT_PUBLIC_BASE_URL: https://${SHOP_A_DOMAIN}
       NEXT_PUBLIC_DEFAULT_REGION: us
       PORT: "8000"
@@ -138,6 +132,7 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_SHOP_THEME: forlz-craft
+        MYFY_CHECKOUT_PAUSED: "true"
         NEXT_PUBLIC_MEDUSA_BACKEND_URL: https://${API_DOMAIN}
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${SHOP_B_PUBLISHABLE_KEY:?Set SHOP_B_PUBLISHABLE_KEY}
         NEXT_PUBLIC_BASE_URL: https://${SHOP_B_DOMAIN}
@@ -154,6 +149,7 @@ services:
       STUDIO_ADMIN_ORIGIN: https://${API_DOMAIN}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
       NEXT_PUBLIC_SHOP_THEME: forlz-craft
+      MYFY_CHECKOUT_PAUSED: "true"
       NEXT_PUBLIC_BASE_URL: https://${SHOP_B_DOMAIN}
       NEXT_PUBLIC_DEFAULT_REGION: us
       PORT: "8001"

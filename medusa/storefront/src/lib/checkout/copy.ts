@@ -1,6 +1,13 @@
 import type { ShopLanguage } from "@lib/market/preferences"
 
 const messages = {
+  paused: ["We’re not accepting payments right now.", "本店暂未开放收款。", "Wir nehmen derzeit keine Zahlungen an."],
+  browse: ["You can still browse products and add items to your cart.", "您仍可浏览商品并加入购物车。", "Sie können weiterhin Produkte ansehen und in den Warenkorb legen."],
+  cart: ["View cart", "查看购物车", "Warenkorb ansehen"],
+  support: ["Contact support", "联系客服", "Kundenservice kontaktieren"],
+  alreadyPaid: ["If you already paid, don’t pay again. Contact support with your payment reference.", "如已付款，请勿重复支付。请凭付款参考号联系客服。", "Wenn Sie bereits bezahlt haben, zahlen Sie nicht erneut. Wenden Sie sich mit Ihrer Zahlungsreferenz an den Kundenservice."],
+  policy: ["Payment methods", "支付方式", "Zahlungsarten"],
+  policyOpen: ["Checkout shows which payment methods are available for your order before you submit it.", "提交订单前，结账页会显示本单可用的支付方式。", "Vor der Bestellung sehen Sie an der Kasse, welche Zahlungsarten für Ihren Warenkorb verfügbar sind."],
   payment: ["Payment", "支付", "Zahlung"],
   edit: ["Edit", "修改", "Ändern"],
   method: ["Payment method", "支付方式", "Zahlungsart"],

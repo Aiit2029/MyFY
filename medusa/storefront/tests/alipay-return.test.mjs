@@ -4,9 +4,9 @@ import React from "react"
 import { loadCheckout, trade } from "./alipay-harness.mjs"
 
 const paid = { ok: true, cart_id: "cart_owner", out_trade_no: trade, order_id: "order_example", order_email: "buyer@example.test" }
-function proxy(cookie, upstream, status = 200) {
+function proxy(cookie, upstream, status = 200, env = {}) {
   const calls = { forwards: [], receipts: [], clears: 0 }
-  const { POST } = loadCheckout("app/api/alipay-verify/route", { stubs: {
+  const { POST } = loadCheckout("app/api/alipay-verify/route", { env, stubs: {
     "@lib/data/cookies": { getCartId: async () => cookie, setOrderReceipt: async (...args) => { calls.receipts.push(args) }, removeCartId: async () => { calls.clears++ } },
     "next/server": { NextResponse: Response },
   }, globals: { fetch: async (url, options) => {
@@ -18,6 +18,13 @@ function proxy(cookie, upstream, status = 200) {
     method: "POST", headers: { "Content-Type": "application/json", ...data }, body: JSON.stringify(body),
   })) }
 }
+
+test("a paused return cannot turn a stale payment into a new order or receipt", async () => {
+  const { calls, post } = proxy("cart_owner", paid, 200, { MYFY_CHECKOUT_PAUSED: "true" })
+  const result = await post()
+  assert.equal(result.status, 503)
+  assert.deepEqual(calls, { forwards: [], receipts: [], clears: 0 })
+})
 
 test("return verification sends only the cookie's cart and current trade, exposes only an order ID", async () => {
   const { calls, post } = proxy("cart_owner", { ...paid, trade_no: "private", message: "private" })

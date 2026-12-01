@@ -29,6 +29,12 @@ function available(config, env, regionProviders = [...methods, { id: "pp_alipay_
   return { list: source.listCartPaymentMethods, requests }
 }
 
+test("a paused store does not advertise a gateway or fall back to system payment", async () => {
+  const { list, requests } = available(fullConfig, { MYFY_CHECKOUT_PAUSED: "true" })
+  assert.deepEqual(json(await list("reg_test", "usd")), [])
+  assert.equal(requests.length, 0)
+})
+
 test("region + current no-store production config + supported currency gate the canonical Alipay ID", async () => {
   const { list, requests } = available(fullConfig)
   assert.deepEqual(json(await list("reg_test", "usd")), methods)
@@ -189,4 +195,17 @@ test("the storefront completion action cannot complete Alipay, unknown, unavaila
   assert.deepEqual(current.calls.completed, [])
   await current.placeOrder("payses_test").catch(() => {})
   assert.deepEqual(current.calls.completed, ["cart_owner"])
+})
+
+test("stale checkout actions cannot resume an invoice or redirect to a cashier after a pause", async () => {
+  const env = { MYFY_CHECKOUT_PAUSED: "true" }
+  const wallet = server(cartWith(), { env })
+  assert.equal(await wallet.initiatePaymentSession(alipay, "us"), false)
+  assert.equal(await wallet.prepareAlipayRedirect(trade, "72.50", "us", "desktop"), null)
+  const invoice = cartWith()
+  Object.assign(invoice.payment_collection.payment_sessions[0], { provider_id: manual, data: {} })
+  const old = server(invoice, { env })
+  await assert.rejects(old.placeOrder("payses_test"))
+  assert.equal(await old.initiatePaymentSession(manual, "us"), false)
+  assert.deepEqual(old.calls.completed, [])
 })

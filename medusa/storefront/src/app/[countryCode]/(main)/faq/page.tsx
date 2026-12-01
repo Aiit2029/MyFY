@@ -1,5 +1,8 @@
 import { Metadata } from "next"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { isCheckoutPaused } from "@lib/checkout/availability"
+import { checkoutText } from "@lib/checkout/copy"
+import { getShopLanguage } from "@lib/market/server"
 import { PolicyPage, PolicySection } from "@modules/policies/templates"
 
 export const dynamic = "force-dynamic"
@@ -8,7 +11,7 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: "FAQs – Frequently Asked Questions",
   description:
-    "Answers about Forlz North shipping fees, 30-day returns, 24-hour cancellations, Alipay checkout, worldwide voltage, bulbs, and 2-year warranty.",
+    "Answers about shipping fees, returns, cancellations, checkout, worldwide voltage, bulbs, and warranty.",
 }
 
 const FAQ_ITEMS = [
@@ -22,7 +25,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "C. What payment options are supported?",
-    a: "At checkout you can pay directly via Alipay (支付宝 PC QR & Mobile H5 instant checkout with RSA2 verification and transparent USD/EUR to CNY conversion), with zero hidden payment surcharges. Every transaction runs over end-to-end HTTPS encryption.",
+    a: null,
   },
   {
     q: "D. How do I cancel or modify my order?",
@@ -42,11 +45,12 @@ const FAQ_ITEMS = [
   },
 ]
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const language = await getShopLanguage()
   return (
     <PolicyPage
       title="Frequently Asked Questions"
-      subtitle="Everything you need to know about ordering architectural lighting, delivery timelines, Alipay checkout, and after-sales care."
+      subtitle="Questions about ordering architectural lighting, delivery timelines, checkout, and after-sales care."
       activeHref="/faq"
     >
       <div className="divide-y divide-grey-10">
@@ -58,7 +62,7 @@ export default function FaqPage() {
                 +
               </span>
             </summary>
-            <p className="mt-3 text-grey-70 text-[15px] leading-7 pr-6">{item.a}</p>
+            <p lang={item.a ? undefined : language} className="mt-3 text-grey-70 text-[15px] leading-7 pr-6">{item.a ?? checkoutText(language, isCheckoutPaused() ? "paused" : "policyOpen")}</p>
           </details>
         ))}
       </div>

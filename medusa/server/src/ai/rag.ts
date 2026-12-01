@@ -539,14 +539,14 @@ export const DEFAULT_STORE_POLICIES = [
     title: "Payment Methods & Security / 支付方式与安全保障",
     url_path: "/payment-method",
     content:
-      "Forlz North supports Alipay (支付宝 PC Web & Mobile H5 instant checkout with RSA2 cryptographic signature verification and transparent automatic USD/EUR to CNY conversion) as well as international card and express checkout options over HTTPS TLS encryption. No hidden payment surcharges are added beyond the listed item and shipping totals. Payment credentials are processed solely by the payment gateway and never stored on Forlz North servers. AI shopping assistants cannot auto-charge or execute payments; buyers always confirm and complete checkout directly.",
+      "For current payment availability, consult the shop's payment information page. Available methods, if any, are shown at checkout. The shopping assistant does not authorize payments or place orders on the buyer's behalf.",
   },
   {
     id: "privacy-policy",
     title: "Privacy Policy / 隐私政策",
     url_path: "/privacy",
     content:
-      "Forlz North (north.forlz.com) collects contact, shipping, billing, account, and order details strictly to fulfill lighting orders, provide warranty/customer support, and personalize shopping assistance. We never sell or rent personal information. Payment details are processed directly by Alipay and our payment gateways without storing full card or account credentials. Cookies maintain cart and sign-in sessions. Customers may request access, correction, or deletion of their personal data anytime via support@forlz.com.",
+      "Forlz North (north.forlz.com) collects contact, shipping, billing, account, and order details strictly to fulfill lighting orders, provide warranty/customer support, and personalize shopping assistance. We never sell or rent personal information. Payment credentials are handled by the payment provider. Cookies maintain cart and sign-in sessions. Customers may request access, correction, or deletion of their personal data anytime via support@forlz.com.",
   },
   {
     id: "faq-policy",

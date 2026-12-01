@@ -41,6 +41,7 @@ test("only explicit production activation with complete merchant settings enable
   assert.deepEqual(resolved.returnOrigins, [shop, "https://second.example.test"])
   assert.equal(isAlipayLiveConfigured(resolved), true)
   for (const override of [
+    { MYFY_CHECKOUT_PAUSED: "true" },
     { ALIPAY_ENABLED: undefined }, { ALIPAY_ENABLED: "false" }, { ALIPAY_ENV: "sandbox" },
     { ALIPAY_ENV: "prod" }, { ALIPAY_DEMO_SIMULATOR: "true" }, { ALIPAY_GATEWAY_URL: gateway + "?test=1" },
     { ALIPAY_GATEWAY_URL: "https://openapi-sandbox.dl.alipaydev.com/gateway.do" },

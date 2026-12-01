@@ -15,12 +15,14 @@ import { FormEvent, useEffect, useMemo, useState } from "react"
 import ProductPrice from "../product-price"
 import { useShopLanguage } from "@lib/market/context"
 import { label } from "@lib/market/labels"
+import { checkoutText } from "@lib/checkout/copy"
 import MobileActions from "./mobile-actions"
 
 type ProductActionsProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   disabled?: boolean
+  checkoutPaused: boolean
 }
 
 const optionsAsKeymap = (
@@ -39,6 +41,7 @@ export default function ProductActions({
   product,
   region,
   disabled,
+  checkoutPaused,
 }: ProductActionsProps) {
   const router = useRouter()
   const language = useShopLanguage()
@@ -153,7 +156,7 @@ export default function ProductActions({
   }
 
   const handleBuyNow = async () => {
-    if (!selectedVariant?.id || !hasMarketPrice || !inStock || disabled || isAdding || isBuyingNow) return
+    if (checkoutPaused || !selectedVariant?.id || !hasMarketPrice || !inStock || disabled || isAdding || isBuyingNow) return
     setIsBuyingNow(true)
     try {
       await addToCart({
@@ -281,7 +284,7 @@ export default function ProductActions({
             </Button>
           </div>
 
-          <button
+          {checkoutPaused ? <p role="status" className="text-sm text-grey-70">{checkoutText(language, "paused")}</p> : <button
             type="button"
             disabled={actionDisabled}
             onClick={handleBuyNow}
@@ -289,7 +292,7 @@ export default function ProductActions({
             data-testid="buy-now-alipay-button"
           >
             {text(isBuyingNow ? "Preparing Checkout…" : "Buy now")}
-          </button>
+          </button>}
         </div>
       </form>
 
@@ -339,12 +342,12 @@ export default function ProductActions({
             >
               {text("View Cart")}
             </LocalizedClientLink>
-            <LocalizedClientLink
+            {!checkoutPaused && <LocalizedClientLink
               href="/checkout"
               className="flex-1 text-center rounded-lg bg-[#1677ff] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0958d9] transition"
             >
               {text("Checkout")} →
-            </LocalizedClientLink>
+            </LocalizedClientLink>}
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { constants, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto"
+import { isCheckoutPaused } from "../../checkout/availability"
 
 export const ALIPAY_PROD_GATEWAY = "https://openapi.alipay.com/gateway.do"
 
@@ -27,7 +28,7 @@ function readRate(value?: string): number | undefined {
 
 export function resolveAlipayConfigFromEnv(env: Record<string, string | undefined> = process.env): AlipayConfig {
   return {
-    enabled: env.ALIPAY_ENABLED === "true",
+    enabled: !isCheckoutPaused(env) && env.ALIPAY_ENABLED === "true",
     env: env.ALIPAY_ENV ?? "production",
     gatewayUrl: env.ALIPAY_GATEWAY_URL ?? ALIPAY_PROD_GATEWAY,
     demoSimulator: env.ALIPAY_DEMO_SIMULATOR !== undefined && env.ALIPAY_DEMO_SIMULATOR !== "false",

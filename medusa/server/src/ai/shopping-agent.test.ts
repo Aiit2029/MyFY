@@ -7,6 +7,24 @@ import { POST } from "../api/store/myfy/chat/route"
 
 process.env.MYFY_DISABLE_PG_TRACE = "1"
 
+test("when checkout is paused, a payment question cannot repeat stale payment promises from the index", async () => {
+  const previous = process.env.MYFY_CHECKOUT_PAUSED
+  try {
+    process.env.MYFY_CHECKOUT_PAUSED = "true"
+    for (const [question, expected] of [["Can I pay with a card?", /not accepting payments/i], ["可以用支付宝吗？", /暂不接受付款|暂未开放收款/], ["Welche Zahlungsarten gibt es?", /derzeit keine Zahlungen/i]] as const) {
+      const output = await runShoppingAgent({ message: question }, {
+        config: resolveAiConfig({}), searchCatalog: async () => [], listCustomerOrders: async () => [],
+        ragStore: { upsert: async () => 0, search: async () => [hit("old", "/payment-method", "Pay using Alipay and international cards.")] },
+      })
+      assert.match(output.reply, expected)
+      assert.doesNotMatch(JSON.stringify([output.reply, output.citations]), /Alipay|international cards/i)
+    }
+  } finally {
+    if (previous === undefined) delete process.env.MYFY_CHECKOUT_PAUSED
+    else process.env.MYFY_CHECKOUT_PAUSED = previous
+  }
+})
+
 function hit(id: string, path: string, content: string): RagSearchHit {
   return {
     chunk: {

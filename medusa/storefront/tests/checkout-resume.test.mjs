@@ -99,6 +99,12 @@ test("payment selection exposes the Invoice badge as text", () => {
   assert.match(html, /Manual \/ Trade Invoice Checkout/)
 })
 
+test("a paused cart keeps its contents but offers no checkout action", () => {
+  const html = render(Summary, { cart: readyCart, checkoutPaused: true })
+  assert.match(html, /not accepting (?:orders or )?payments/i)
+  assert.doesNotMatch(html, /href="[^"]*\/checkout|data-testid="checkout-button"/)
+})
+
 test("no payment methods explains the disabled review button accessibly", () => {
   const html = render(Payment, { cart: {}, availablePaymentMethods: [] })
   assert.match(html, /aria-describedby="payment-method-help"/)

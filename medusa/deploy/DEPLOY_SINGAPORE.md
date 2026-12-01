@@ -33,11 +33,17 @@
 
 ---
 
-## 2. 服务器一键部署
+## 2. 现有新加坡双站升级
+
+使用已验收的 `main` 提交。`forlz.com`、`www.forlz.com`、`north.forlz.com` 由同一 North 前端提供服务，Craft 只使用自己的域名。保持 Caddy 映射和 Medusa 的 `STORE_CORS`、`AUTH_CORS` 一致，不放宽 `ADMIN_CORS`。保留已有数据库、两个站点的销售渠道、商品、订单、支付历史和现有所有者登录。不要用模板覆盖已有 `.env.prod`。
+
+本次生产配置为展示、购物车和所有者工作台模式：暂停生成支付会话与提交订单，不下发支付宝密钥、不启用 Stripe、不发布员工界面。请不要运行 `seed`、创建管理员、重新索引或执行支付宝账本脚本。旧版支付章节不是本次可用功能。上线前将现有数据库备份恢复到隔离库核对，保存三个旧应用镜像；登记两个现有渠道 ID 后，在候选上预验工作台的增量迁移。按服务切换，保留原反代与数据卷。应用程序回退不应以还原旧数据库或重开旧沙盒支付为代价。
+
+### 独立新建测试环境示例（不用于升级现有生产站）
 
 ```bash
 # 1. 拉取仓库并准备生产环境变量
-git clone -b feat/medusa-platform https://github.com/Aiit2029/MyFY.git
+git clone -b main https://github.com/Aiit2029/MyFY.git
 cd MyFY/medusa
 cp deploy/env.prod.example .env.prod
 chmod 600 .env.prod

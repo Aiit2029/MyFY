@@ -19,6 +19,7 @@ import { getLocale } from "./locale-actions"
 import { checkoutAddressReady, checkoutReturnUrl, checkoutSelection, isAlipay, isManual, isLiveTrade, type CashierDevice } from "@lib/checkout/payment"
 import { retrieveCheckoutCart } from "./checkout-cart"
 import { listCartPaymentMethods } from "./payment"
+import { isCheckoutPaused } from "@lib/checkout/availability"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -242,6 +243,7 @@ export async function setShippingMethod({
 }
 
 async function checkoutContext() {
+  if (isCheckoutPaused()) return null
   const cart = await retrieveCheckoutCart()
   if (!cart || !checkoutAddressReady(cart)) return null
   const methods = await listCartPaymentMethods(cart.region_id ?? cart.region?.id ?? "", cart.currency_code)

@@ -1,5 +1,25 @@
 import { authenticate, defineMiddlewares, AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { isCheckoutPaused } from "../checkout/availability"
+
+function rejectCheckout(res: MedusaResponse) {
+  res.setHeader("Cache-Control", "private, no-store")
+  res.status(503).json({ code: "checkout_paused", message: "Checkout is paused." })
+}
+
+function paymentWrite(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  if (isCheckoutPaused()) return rejectCheckout(res)
+  next()
+}
+
+async function completeOpenCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  if (isCheckoutPaused()) {
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({ entity: "order_cart", fields: ["order_id"], filters: { cart_id: req.params.id } })
+    if (!data[0]?.order_id) return rejectCheckout(res)
+  }
+  next()
+}
 
 // Parse application/x-www-form-urlencoded bodies sent by Alipay OpenAPI async notifications
 function alipayFormParser(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
@@ -54,6 +74,18 @@ async function orderOwner(req: AuthenticatedMedusaRequest, res: MedusaResponse, 
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/store/payment-providers", method: "GET",
+      middlewares: [(req, res, next) => {
+        if (!isCheckoutPaused()) return next()
+        res.setHeader("Cache-Control", "private, no-store")
+        res.json({ payment_providers: [], count: 0, offset: 0, limit: 0 })
+      }],
+    },
+    { matcher: "/store/payment-collections", method: "POST", middlewares: [paymentWrite] },
+    { matcher: "/store/payment-collections/:id/payment-sessions", method: "POST", middlewares: [paymentWrite] },
+    { matcher: "/store/payment-collections/:id/payment-sessions/:session_id", method: "POST", middlewares: [paymentWrite] },
+    { matcher: "/store/carts/:id/complete", method: "POST", middlewares: [completeOpenCart] },
     {
       matcher: "/alipay/notify",
       method: "POST",

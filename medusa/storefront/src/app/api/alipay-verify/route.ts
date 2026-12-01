@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getCartId, removeCartId, setOrderReceipt } from "@lib/data/cookies"
 import { checkoutOrigin, isLiveTrade, isOrderId } from "@lib/checkout/payment"
+import { isCheckoutPaused } from "@lib/checkout/availability"
 
 const backend = process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
 const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
@@ -8,6 +9,7 @@ const reply = (body: { ok: boolean; pending?: boolean; order_id?: string }, stat
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } })
 
 export async function POST(request: Request) {
+  if (isCheckoutPaused()) return reply({ ok: false }, 503)
   const origin = request.headers.get("origin")
   if (origin && origin !== checkoutOrigin()) return reply({ ok: false }, 403)
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") return reply({ ok: false }, 415)

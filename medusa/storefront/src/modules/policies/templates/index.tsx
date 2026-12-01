@@ -78,7 +78,7 @@ export const PolicyPage = async ({
         </aside>
 
         <article className="bg-white rounded-2xl border border-shop-border/80 p-6 small:p-10 shadow-sm flex flex-col gap-8 text-[15px] leading-7 text-grey-80">
-          {isCraft ? <p>{unavailable[language]}</p> : <>{language !== "en" && <p>{label(language,"The full policy below is the English original.")}</p>}<div lang="en" className="flex flex-col gap-8">{children}</div></>}
+          {activeHref === "/payment-method" ? children : isCraft ? <p>{unavailable[language]}</p> : <>{language !== "en" && <p>{label(language,"The full policy below is the English original.")}</p>}<div lang="en" className="flex flex-col gap-8">{children}</div></>}
         </article>
       </div>
     </div>

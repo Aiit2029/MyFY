@@ -5,6 +5,9 @@ import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import { Metadata } from "next"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { isCheckoutPaused } from "@lib/checkout/availability"
+import { getShopLanguage } from "@lib/market/server"
+import CheckoutPaused from "@modules/checkout/components/checkout-paused"
 
 export const metadata: Metadata = {
   title: "Checkout",
@@ -12,6 +15,7 @@ export const metadata: Metadata = {
 }
 
 export default async function Checkout() {
+  if (isCheckoutPaused()) return <CheckoutPaused language={await getShopLanguage()} />
   const cart = await retrieveCheckoutCart(true)
 
   if (!cart) {

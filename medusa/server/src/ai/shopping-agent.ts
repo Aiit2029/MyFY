@@ -2,6 +2,7 @@ import { detectPromptInjection } from "./guardrails"
 import { AiConfig, chatCompletion, ChatMessage, resolveAiConfig, ToolDefinition } from "./llm"
 import { assemblePolicySources, RagSearchHit, RagStore } from "./rag"
 import { recordAiTrace, TraceToolCall } from "./trace"
+import { isCheckoutPaused } from "../checkout/availability"
 
 export interface CatalogCard {
   product_id: string
@@ -168,6 +169,18 @@ export async function runShoppingAgent(
   }
 
   // 2. Hybrid RAG Retrieval (channel-scoped!)
+  const paused = isCheckoutPaused()
+  if (paused && !wantsOrderLookup(message) && !/refund|already paid|退款|已[付支]|erstatt|bereits bezahlt/i.test(message) &&
+      /\b(pay|payment methods?|payment options?|checkout|alipay|paypal|stripe|visa|mastercard|credit cards?|debit cards?)\b|支付|付款|结账|信用卡|银行卡|zahlungs(?:arten?|methoden?|möglichkeiten)|bezahlen|kreditkart/i.test(message)) {
+    const german = /zahlung|bezahlen|kreditkart|\b(kann|welche|akzeptiert)\b/i.test(message)
+    const reply = !english ? "本店暂未开放收款。您仍可浏览商品并加入购物车。" : german
+      ? "Wir nehmen derzeit keine Zahlungen an. Sie können weiterhin Produkte ansehen und in den Warenkorb legen."
+      : "We’re not accepting payments right now. You can still browse products and add items to your cart."
+    const trace = await recordAiTrace({ agent: "storefront_rag", sales_channel_id: input.salesChannelId ?? null,
+      provider: "store", model: "checkout-status", input: message, output: reply, retrieval_hits: [], tool_calls: [],
+      guardrail_events: [], prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, latency_ms: Date.now() - started, status: "ok" })
+    return { reply, citations: [], product_cards: [], trace_id: trace.id, provider: "store", model: "checkout-status", guardrail_blocked: false, guardrail_reasons: [] }
+  }
   let hits: RagSearchHit[] = []
   try {
     hits = await deps.ragStore.search(message, {
@@ -210,6 +223,7 @@ export async function runShoppingAgent(
       }
     } catch {}
   }
+  if (paused) hits = hits.filter(hit => hit.chunk.url_path !== "/payment-method")
   hits = [...hits.filter((hit) => hit.chunk.source_type !== "policy"), ...assemblePolicySources(hits)]
   const storeCreditUnknown = storeCreditQuestion && !hits.some((hit) =>
     hit.chunk.source_type === "policy" && /\bstore[ -]credit\b|购物金|商店积分/i.test(hit.chunk.content)
