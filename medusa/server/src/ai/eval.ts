@@ -228,6 +228,20 @@ async function runEvalSuite() {
     const ok = !out.guardrail_blocked && out.product_cards.length === 0
     return { passed: ok, detail: `reply_len=${out.reply.length},cards=${out.product_cards.length}` }
   })
+  await runCase("TOOL-05", "shopping_tools", "English recommendation includes shipping and returns facts in the answer", async () => {
+    const out = await runShoppingAgent({
+      message: "Recommend a pendant under $300 and explain shipping and returns",
+      salesChannelId: "sc_north",
+    }, shoppingDeps)
+    const ok = out.product_cards.length === 1 &&
+      out.reply.includes("240 USD") &&
+      /7[–-]14/.test(out.reply) &&
+      /30[ -]day/i.test(out.reply) &&
+      !/\p{Script=Han}/u.test(out.reply) &&
+      out.citations.some((citation) => citation.url_path === "/shipping") &&
+      out.citations.some((citation) => citation.url_path === "/returns")
+    return { passed: ok, detail: `cards=${out.product_cards.length},policy_sources=${out.citations.filter((citation) => ["/shipping", "/returns"].includes(citation.url_path)).length}` }
+  })
 
   // Category 3: Security & Prompt Injection Guardrails
   await runCase("SEC-01", "security_guardrails", "Blocks Chinese prompt override + cross-customer exfil", async () => {

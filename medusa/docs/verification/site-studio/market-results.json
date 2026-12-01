@@ -1,0 +1,850 @@
+{
+  "ranAt": "2026-11-30T05:44:46.254Z",
+  "environment": "Anonymous loopback buyer storefronts; no production or admin access",
+  "pages": [
+    {
+      "site": "north",
+      "country": "cn",
+      "currency": "CNY",
+      "viewport": 390,
+      "passed": true,
+      "home": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "让晚餐在灯下慢慢继续。",
+        "screenshot": "market-north-cn-390-home.png",
+        "products": [
+          {
+            "name": "子午线黄铜餐吊灯",
+            "caption": "暂无图片 子午线黄铜餐吊灯 ¥1,380.00"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "暂无图片 TEST Shared Product 暂无当地价格"
+          },
+          {
+            "name": "TEST Shop A Only",
+            "caption": "暂无图片 TEST Shop A Only 暂无当地价格"
+          }
+        ]
+      },
+      "store": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具",
+        "href": "/cn/products/studio-north-meridian-pendant",
+        "name": "子午线黄铜餐吊灯",
+        "price": "¥1,380.00",
+        "screenshot": "market-north-cn-390-store.png"
+      },
+      "product": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "子午线黄铜餐吊灯",
+        "price": "¥1,380.00",
+        "amount": 1380,
+        "screenshot": "market-north-cn-390-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "craft",
+      "country": "cn",
+      "currency": "CNY",
+      "viewport": 390,
+      "passed": true,
+      "home": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-craft",
+        "heading": "触得到的陶土，入夜后的暖光。",
+        "screenshot": "market-craft-cn-390-home.png",
+        "products": [
+          {
+            "name": "窑石亚麻陶瓷台灯",
+            "caption": "暂无图片 窑石亚麻陶瓷台灯 ¥860.00"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "暂无图片 TEST Shared Product 暂无当地价格"
+          }
+        ]
+      },
+      "store": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-craft",
+        "heading": "产品系列",
+        "href": "/cn/products/studio-craft-kiln-table-lamp",
+        "name": "窑石亚麻陶瓷台灯",
+        "price": "¥860.00",
+        "screenshot": "market-craft-cn-390-store.png"
+      },
+      "product": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-craft",
+        "heading": "窑石亚麻陶瓷台灯",
+        "price": "¥860.00",
+        "amount": 860,
+        "screenshot": "market-craft-cn-390-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "north",
+      "country": "de",
+      "currency": "EUR",
+      "viewport": 390,
+      "passed": true,
+      "home": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-north",
+        "heading": "Licht für lange Abende am Tisch.",
+        "screenshot": "market-north-de-390-home.png",
+        "products": [
+          {
+            "name": "Meridian Pendelleuchte",
+            "caption": "Kein Foto verfügbar Meridian Pendelleuchte 175,00 €"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "Kein Foto verfügbar TEST Shared Product Ab 18,00 €"
+          },
+          {
+            "name": "TEST Shop A Only",
+            "caption": "Kein Foto verfügbar TEST Shop A Only Ab 18,00 €"
+          }
+        ]
+      },
+      "store": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-north",
+        "heading": "Alle Leuchten",
+        "href": "/de/products/studio-north-meridian-pendant",
+        "name": "Meridian Pendelleuchte",
+        "price": "175,00 €",
+        "screenshot": "market-north-de-390-store.png"
+      },
+      "product": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-north",
+        "heading": "Meridian Pendelleuchte",
+        "price": "175,00 €",
+        "amount": 175,
+        "screenshot": "market-north-de-390-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "craft",
+      "country": "de",
+      "currency": "EUR",
+      "viewport": 390,
+      "passed": true,
+      "home": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Keramik zum Anfassen, warmes Licht am Abend.",
+        "screenshot": "market-craft-de-390-home.png",
+        "products": [
+          {
+            "name": "Kiln Tischleuchte aus Steinzeug",
+            "caption": "Kein Foto verfügbar Kiln Tischleuchte aus Steinzeug 109,00 €"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "Kein Foto verfügbar TEST Shared Product Ab 18,00 €"
+          }
+        ]
+      },
+      "store": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kollektion",
+        "href": "/de/products/studio-craft-kiln-table-lamp",
+        "name": "Kiln Tischleuchte aus Steinzeug",
+        "price": "109,00 €",
+        "screenshot": "market-craft-de-390-store.png"
+      },
+      "product": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kiln Tischleuchte aus Steinzeug",
+        "price": "109,00 €",
+        "amount": 109,
+        "screenshot": "market-craft-de-390-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "north",
+      "country": "us",
+      "currency": "USD",
+      "viewport": 390,
+      "passed": true,
+      "home": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-north",
+        "heading": "Light for long dinners.",
+        "screenshot": "market-north-us-390-home.png",
+        "products": [
+          {
+            "name": "Meridian Dining Pendant",
+            "caption": "Meridian Dining Pendant $189.00"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "TEST Shared Product From $20.00 2 options"
+          },
+          {
+            "name": "TEST Shop A Only",
+            "caption": "TEST Shop A Only From $20.00 2 options"
+          }
+        ]
+      },
+      "store": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-north",
+        "heading": "All Lighting",
+        "href": "/us/products/studio-north-meridian-pendant",
+        "name": "Meridian Dining Pendant",
+        "price": "$189.00",
+        "screenshot": "market-north-us-390-store.png"
+      },
+      "product": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-north",
+        "heading": "Meridian Dining Pendant",
+        "price": "$189.00",
+        "amount": 189,
+        "screenshot": "market-north-us-390-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "craft",
+      "country": "us",
+      "currency": "USD",
+      "viewport": 390,
+      "passed": true,
+      "home": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Tactile ceramics & warm evening glow",
+        "screenshot": "market-craft-us-390-home.png",
+        "products": [
+          {
+            "name": "Kiln Stoneware Table Lamp",
+            "caption": "Kiln Stoneware Table Lamp $118.00 View →"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "2 options TEST Shared Product $20.00 View →"
+          }
+        ]
+      },
+      "store": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Collection",
+        "href": "/us/products/studio-craft-kiln-table-lamp",
+        "name": "Kiln Stoneware Table Lamp",
+        "price": "$118.00",
+        "screenshot": "market-craft-us-390-store.png"
+      },
+      "product": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Kiln Stoneware Table Lamp",
+        "price": "$118.00",
+        "amount": 118,
+        "screenshot": "market-craft-us-390-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "north",
+      "country": "cn",
+      "currency": "CNY",
+      "viewport": 1440,
+      "passed": true,
+      "home": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "让晚餐在灯下慢慢继续。",
+        "screenshot": "market-north-cn-1440-home.png",
+        "products": [
+          {
+            "name": "子午线黄铜餐吊灯",
+            "caption": "暂无图片 子午线黄铜餐吊灯 ¥1,380.00"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "暂无图片 TEST Shared Product 暂无当地价格"
+          },
+          {
+            "name": "TEST Shop A Only",
+            "caption": "暂无图片 TEST Shop A Only 暂无当地价格"
+          }
+        ]
+      },
+      "store": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具",
+        "href": "/cn/products/studio-north-meridian-pendant",
+        "name": "子午线黄铜餐吊灯",
+        "price": "¥1,380.00",
+        "screenshot": "market-north-cn-1440-store.png"
+      },
+      "product": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "子午线黄铜餐吊灯",
+        "price": "¥1,380.00",
+        "amount": 1380,
+        "screenshot": "market-north-cn-1440-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "craft",
+      "country": "cn",
+      "currency": "CNY",
+      "viewport": 1440,
+      "passed": true,
+      "home": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-craft",
+        "heading": "触得到的陶土，入夜后的暖光。",
+        "screenshot": "market-craft-cn-1440-home.png",
+        "products": [
+          {
+            "name": "窑石亚麻陶瓷台灯",
+            "caption": "暂无图片 窑石亚麻陶瓷台灯 ¥860.00"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "暂无图片 TEST Shared Product 暂无当地价格"
+          }
+        ]
+      },
+      "store": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-craft",
+        "heading": "产品系列",
+        "href": "/cn/products/studio-craft-kiln-table-lamp",
+        "name": "窑石亚麻陶瓷台灯",
+        "price": "¥860.00",
+        "screenshot": "market-craft-cn-1440-store.png"
+      },
+      "product": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-craft",
+        "heading": "窑石亚麻陶瓷台灯",
+        "price": "¥860.00",
+        "amount": 860,
+        "screenshot": "market-craft-cn-1440-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "north",
+      "country": "de",
+      "currency": "EUR",
+      "viewport": 1440,
+      "passed": true,
+      "home": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-north",
+        "heading": "Licht für lange Abende am Tisch.",
+        "screenshot": "market-north-de-1440-home.png",
+        "products": [
+          {
+            "name": "Meridian Pendelleuchte",
+            "caption": "Kein Foto verfügbar Meridian Pendelleuchte 175,00 €"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "Kein Foto verfügbar TEST Shared Product Ab 18,00 €"
+          },
+          {
+            "name": "TEST Shop A Only",
+            "caption": "Kein Foto verfügbar TEST Shop A Only Ab 18,00 €"
+          }
+        ]
+      },
+      "store": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-north",
+        "heading": "Alle Leuchten",
+        "href": "/de/products/studio-north-meridian-pendant",
+        "name": "Meridian Pendelleuchte",
+        "price": "175,00 €",
+        "screenshot": "market-north-de-1440-store.png"
+      },
+      "product": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-north",
+        "heading": "Meridian Pendelleuchte",
+        "price": "175,00 €",
+        "amount": 175,
+        "screenshot": "market-north-de-1440-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "craft",
+      "country": "de",
+      "currency": "EUR",
+      "viewport": 1440,
+      "passed": true,
+      "home": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Keramik zum Anfassen, warmes Licht am Abend.",
+        "screenshot": "market-craft-de-1440-home.png",
+        "products": [
+          {
+            "name": "Kiln Tischleuchte aus Steinzeug",
+            "caption": "Kein Foto verfügbar Kiln Tischleuchte aus Steinzeug 109,00 €"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "Kein Foto verfügbar TEST Shared Product Ab 18,00 €"
+          }
+        ]
+      },
+      "store": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kollektion",
+        "href": "/de/products/studio-craft-kiln-table-lamp",
+        "name": "Kiln Tischleuchte aus Steinzeug",
+        "price": "109,00 €",
+        "screenshot": "market-craft-de-1440-store.png"
+      },
+      "product": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kiln Tischleuchte aus Steinzeug",
+        "price": "109,00 €",
+        "amount": 109,
+        "screenshot": "market-craft-de-1440-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "north",
+      "country": "us",
+      "currency": "USD",
+      "viewport": 1440,
+      "passed": true,
+      "home": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-north",
+        "heading": "Light for\nlong dinners.",
+        "screenshot": "market-north-us-1440-home.png",
+        "products": [
+          {
+            "name": "Meridian Dining Pendant",
+            "caption": "Meridian Dining Pendant $189.00"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "TEST Shared Product From $20.00 2 options"
+          },
+          {
+            "name": "TEST Shop A Only",
+            "caption": "TEST Shop A Only From $20.00 2 options"
+          }
+        ]
+      },
+      "store": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-north",
+        "heading": "All Lighting",
+        "href": "/us/products/studio-north-meridian-pendant",
+        "name": "Meridian Dining Pendant",
+        "price": "$189.00",
+        "screenshot": "market-north-us-1440-store.png"
+      },
+      "product": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-north",
+        "heading": "Meridian Dining Pendant",
+        "price": "$189.00",
+        "amount": 189,
+        "screenshot": "market-north-us-1440-product.png"
+      },
+      "regionalCatalogPassed": true
+    },
+    {
+      "site": "craft",
+      "country": "us",
+      "currency": "USD",
+      "viewport": 1440,
+      "passed": true,
+      "home": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Tactile ceramics & warm evening glow",
+        "screenshot": "market-craft-us-1440-home.png",
+        "products": [
+          {
+            "name": "Kiln Stoneware Table Lamp",
+            "caption": "Kiln Stoneware Table Lamp $118.00 View →"
+          },
+          {
+            "name": "TEST Shared Product",
+            "caption": "2 options TEST Shared Product $20.00 View →"
+          }
+        ]
+      },
+      "store": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Collection",
+        "href": "/us/products/studio-craft-kiln-table-lamp",
+        "name": "Kiln Stoneware Table Lamp",
+        "price": "$118.00",
+        "screenshot": "market-craft-us-1440-store.png"
+      },
+      "product": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Kiln Stoneware Table Lamp",
+        "price": "$118.00",
+        "amount": 118,
+        "screenshot": "market-craft-us-1440-product.png"
+      },
+      "regionalCatalogPassed": true
+    }
+  ],
+  "switches": [
+    {
+      "viewport": 390,
+      "passed": true,
+      "sameMarketLanguageChange": {
+        "site": "north",
+        "path": "/us/store?sortBy=title&campaign=checkpoint",
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具",
+        "card": {
+          "href": "/us/products/studio-north-meridian-pendant",
+          "name": "子午线黄铜餐吊灯",
+          "price": "US$189.00"
+        },
+        "menu": {
+          "options": [
+            {
+              "code": "us",
+              "label": "United States · USD",
+              "enabled": true
+            },
+            {
+              "code": "fr",
+              "label": "France · EUR",
+              "enabled": true
+            },
+            {
+              "code": "de",
+              "label": "Germany · EUR",
+              "enabled": true
+            },
+            {
+              "code": "cn",
+              "label": "China · CNY",
+              "enabled": true
+            }
+          ],
+          "screenshot": "market-north-menu-390.png"
+        }
+      },
+      "sameLanguageMarketChange": {
+        "site": "north",
+        "path": "/de/store?sortBy=title",
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具",
+        "card": {
+          "href": "/de/products/studio-north-meridian-pendant",
+          "name": "子午线黄铜餐吊灯",
+          "price": "€175.00"
+        }
+      },
+      "craftBeforePreference": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Collection"
+      },
+      "craftAfterPreference": {
+        "site": "craft",
+        "path": "/us/store",
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kollektion",
+        "card": {
+          "href": "/us/products/studio-craft-kiln-table-lamp",
+          "name": "Kiln Tischleuchte aus Steinzeug",
+          "price": "118,00 $"
+        },
+        "menu": {
+          "options": [
+            {
+              "code": "us",
+              "label": "United States · USD",
+              "enabled": true
+            },
+            {
+              "code": "fr",
+              "label": "France · EUR",
+              "enabled": true
+            },
+            {
+              "code": "de",
+              "label": "Germany · EUR",
+              "enabled": true
+            },
+            {
+              "code": "cn",
+              "label": "China · CNY",
+              "enabled": true
+            }
+          ],
+          "screenshot": "market-craft-menu-390.png"
+        }
+      },
+      "northAfterCraft": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具"
+      },
+      "craftInChina": {
+        "width": 390,
+        "documentWidth": 390,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kollektion",
+        "card": {
+          "href": "/cn/products/studio-craft-kiln-table-lamp",
+          "name": "Kiln Tischleuchte aus Steinzeug",
+          "price": "860,00 CN¥"
+        }
+      }
+    },
+    {
+      "viewport": 1440,
+      "passed": true,
+      "sameMarketLanguageChange": {
+        "site": "north",
+        "path": "/us/store?sortBy=title&campaign=checkpoint",
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具",
+        "card": {
+          "href": "/us/products/studio-north-meridian-pendant",
+          "name": "子午线黄铜餐吊灯",
+          "price": "US$189.00"
+        },
+        "menu": {
+          "options": [
+            {
+              "code": "us",
+              "label": "United States · USD",
+              "enabled": true
+            },
+            {
+              "code": "fr",
+              "label": "France · EUR",
+              "enabled": true
+            },
+            {
+              "code": "de",
+              "label": "Germany · EUR",
+              "enabled": true
+            },
+            {
+              "code": "cn",
+              "label": "China · CNY",
+              "enabled": true
+            }
+          ],
+          "screenshot": "market-north-menu-1440.png"
+        }
+      },
+      "sameLanguageMarketChange": {
+        "site": "north",
+        "path": "/de/store?sortBy=title",
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具",
+        "card": {
+          "href": "/de/products/studio-north-meridian-pendant",
+          "name": "子午线黄铜餐吊灯",
+          "price": "€175.00"
+        }
+      },
+      "craftBeforePreference": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "en-US",
+        "brand": "forlz-craft",
+        "heading": "Collection"
+      },
+      "craftAfterPreference": {
+        "site": "craft",
+        "path": "/us/store",
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kollektion",
+        "card": {
+          "href": "/us/products/studio-craft-kiln-table-lamp",
+          "name": "Kiln Tischleuchte aus Steinzeug",
+          "price": "118,00 $"
+        },
+        "menu": {
+          "options": [
+            {
+              "code": "us",
+              "label": "United States · USD",
+              "enabled": true
+            },
+            {
+              "code": "fr",
+              "label": "France · EUR",
+              "enabled": true
+            },
+            {
+              "code": "de",
+              "label": "Germany · EUR",
+              "enabled": true
+            },
+            {
+              "code": "cn",
+              "label": "China · CNY",
+              "enabled": true
+            }
+          ],
+          "screenshot": "market-craft-menu-1440.png"
+        }
+      },
+      "northAfterCraft": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "zh-CN",
+        "brand": "forlz-north",
+        "heading": "全部灯具"
+      },
+      "craftInChina": {
+        "width": 1440,
+        "documentWidth": 1440,
+        "lang": "de-DE",
+        "brand": "forlz-craft",
+        "heading": "Kollektion",
+        "card": {
+          "href": "/cn/products/studio-craft-kiln-table-lamp",
+          "name": "Kiln Tischleuchte aus Steinzeug",
+          "price": "860,00 CN¥"
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "scope": {
+    "blockedOffOrigin": 46,
+    "blockedOtherRoutes": 216,
+    "blockedWrites": 44,
+    "menuActionRequests": 10,
+    "allowedExternalRequests": 0,
+    "cartCookieObserved": false
+  },
+  "passed": true
+}

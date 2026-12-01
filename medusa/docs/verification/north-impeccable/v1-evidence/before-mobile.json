@@ -1,0 +1,556 @@
+{
+  "captured": "2026-11-30T03:39:20.326Z",
+  "origin": "https://north.forlz.com",
+  "route": "/us",
+  "title": "Forlz North",
+  "viewport": [
+    390,
+    844
+  ],
+  "width": 390,
+  "headings": [
+    {
+      "text": "Modern lighting for thoughtful homes.",
+      "box": [
+        24,
+        263,
+        342,
+        78
+      ]
+    },
+    {
+      "text": "Danish Design Pendant Light – Nordic Scandinavian Multi-Color Design for Dining and Living Room",
+      "box": [
+        57,
+        1659,
+        276,
+        280
+      ]
+    },
+    {
+      "text": "Shop by Lighting Category",
+      "box": [
+        24,
+        2461,
+        248,
+        64
+      ]
+    },
+    {
+      "text": "Signature Lighting Collection",
+      "box": [
+        24,
+        4455,
+        342,
+        96
+      ]
+    },
+    {
+      "text": "Calm materials, honest pricing, and AI-guided lighting care.",
+      "box": [
+        24,
+        6561,
+        342,
+        144
+      ]
+    },
+    {
+      "text": "EXPLORE",
+      "box": [
+        24,
+        7626,
+        342,
+        16
+      ]
+    },
+    {
+      "text": "CUSTOMER CARE",
+      "box": [
+        24,
+        7804,
+        342,
+        16
+      ]
+    },
+    {
+      "text": "POLICIES",
+      "box": [
+        24,
+        8012,
+        342,
+        16
+      ]
+    }
+  ],
+  "images": [
+    {
+      "alt": "Forlz North logo",
+      "src": "https://north.forlz.com/themes/forlz-north/logo.svg",
+      "loaded": true,
+      "intrinsic": [
+        300,
+        74
+      ],
+      "box": [
+        138,
+        67,
+        114,
+        28
+      ]
+    },
+    {
+      "alt": "Forlz North Danish Design Pendant Light glowing warmly over a minimalist dining room",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790144470004.jpg?width=1600",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        -2,
+        109,
+        394,
+        722
+      ]
+    },
+    {
+      "alt": "Danish Design Pendant Light – Nordic Scandinavian Multi-Color Design for Dining and Living Room",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Classic_White.jpg?v=1790128721",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        25,
+        1235,
+        340,
+        340
+      ]
+    },
+    {
+      "alt": "Pendant Lights",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/4ee1e64d57e59f3dd6ac64006cd12e9d.jpg?v=1770780166",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        2558,
+        340,
+        426
+      ]
+    },
+    {
+      "alt": "Ceiling Flush Mounts",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/aa06cbb961611c68a4fc23686d9f01a2.jpg?v=1775808939",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        3006,
+        340,
+        426
+      ]
+    },
+    {
+      "alt": "Wall & Bedside Lights",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1791278911486.jpg?v=1791280293",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        3453,
+        340,
+        426
+      ]
+    },
+    {
+      "alt": "Table & Objects",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/10_f4875424-286b-4b10-a3f9-e8167621fd5a.jpg?v=1766246402",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        3901,
+        340,
+        426
+      ]
+    },
+    {
+      "alt": "Nordic Lotus Flower Design Pendant Lamp",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790647834542.jpg?v=1790649383",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        4718,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790650922061.jpg?v=1790651299",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        4718,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Orra Geometric Table Light Modern Design for Bedside & Living Room",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/10_f4875424-286b-4b10-a3f9-e8167621fd5a.jpg?v=1766246402",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        4718,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1779187241032.jpg?v=1779187391",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        4718,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Floxo Lazy Dog Sculpture – Geometric Iron Design Modern Home Decor for Living Rooms and Offices",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/c1b0aac5163f782cf170d746bc5bb523.jpg?v=1775809021",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5004,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1778572839063_36e368e7-2c19-4566-a9c7-95a3ca5a5492.jpg?v=1778572949",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5004,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Swivel Arm Contemporary Metal Wall Light",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1791278911486.jpg?v=1791280293",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5004,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1791280756356.jpg?v=1791280793",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5004,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Torvella Round Ceiling Light Sculptural Disc Flush Mount - Modern Natural Bedroom Lighting",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/aa06cbb961611c68a4fc23686d9f01a2.jpg?v=1775808939",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5290,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/23b12206025636a9f45baa91778e3acb.jpg?v=1775808938",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5290,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Evanos Disc Design Pendant Light – Sculptural Iron Disc Style for Modern Dining Room",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/4ee1e64d57e59f3dd6ac64006cd12e9d.jpg?v=1770780166",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5290,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1779171103462.jpg?v=1779171186",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5290,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Stonea Milk Glass Pendant Light for Modern Interior Spaces",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790231170842.jpg?v=1790231418",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5576,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790582978247.jpg?v=1790583094",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5576,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Molten PVC Organic Plug-In Pendant Light",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/a8b88bcaa67ea35d0452ecbb342b872c.jpg?v=1791777134",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5576,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/632b3069639677087c7a0da012e36498.jpg?v=1791777134",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5576,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Molten Form Pendant Light",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1791255224977_c290a48a-9e46-4a9c-b387-d4b264661c68.jpg?v=1791258832",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5862,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1791269818524.jpg?v=1791270129",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        5862,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Fluxo Adjustable Multi Head Ceiling Lamp for Living Room or Dining Area",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/2_flaming-red.jpg?v=1790240765",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5862,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790578188697.jpg?v=1790578416",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        204,
+        5862,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "Danish Design Pendant Light – Nordic Scandinavian Multi-Color Design for Dining and Living Room",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/ph5-50cm-Classic_White.jpg?v=1790128721",
+      "loaded": false,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        25,
+        6148,
+        161,
+        161
+      ]
+    },
+    {
+      "alt": "",
+      "src": "https://cdn.shopify.com/s/files/1/0704/2534/6105/files/1790143994548.jpg?v=1790145587",
+      "loaded": false,
+      "intrinsic": [
+        0,
+        0
+      ],
+      "box": [
+        25,
+        6148,
+        161,
+        161
+      ]
+    }
+  ],
+  "firstLinks": [
+    {
+      "text": "All Lighting",
+      "href": "/us/store"
+    },
+    {
+      "text": "Signature Pendant",
+      "href": "/us/products/danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room"
+    },
+    {
+      "text": "About",
+      "href": "/us/about"
+    },
+    {
+      "text": "",
+      "href": "/us"
+    },
+    {
+      "text": "FAQs",
+      "href": "/us/faq"
+    }
+  ],
+  "network": {
+    "completed": {
+      "GET north.forlz.com 200": 17,
+      "GET cdn.shopify.com 200": 2
+    },
+    "blocked": {
+      "GET fetch": 7,
+      "POST fetch": 1
+    },
+    "bad": [],
+    "errors": []
+  }
+}

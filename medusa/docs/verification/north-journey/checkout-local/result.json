@@ -1,0 +1,15 @@
+{
+  "level": "real React checkout components with in-memory navigation and action fixtures; not Next/backend/production E2E",
+  "stage": "review",
+  "status": "component-browser-flow-passed",
+  "networkRequests": 0,
+  "counts": {
+    "address": 1,
+    "shipping": 1,
+    "session": 1,
+    "order": 0
+  },
+  "finalButtonNotClicked": true,
+  "noSignatureGenerated": true,
+  "browserErrorCount": 0
+}

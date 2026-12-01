@@ -15,6 +15,10 @@ import ProductInfo from "@modules/products/templates/product-info"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
 import { notFound } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
+import { getTheme } from "@themes"
+import { getShopLanguage } from "@lib/market/server"
+import { detailCopy } from "../detail-copy"
+import styles from "./north-product.module.css"
 
 const FLAGSHIP_HANDLE =
   "danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room"
@@ -25,11 +29,11 @@ type ProductTemplateProps = {
   countryCode: string
 }
 
-const ProductTemplate: React.FC<ProductTemplateProps> = ({
+const ProductTemplate = async ({
   product,
   region,
   countryCode,
-}) => {
+}: ProductTemplateProps) => {
   if (!product || !product.id) {
     return notFound()
   }
@@ -37,70 +41,82 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   const allowedHttpOrigins = localMediaOrigins(
     process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
   )
-  const isFlagship = product.handle === FLAGSHIP_HANDLE
-  const rawDescription = product.description ?? ""
-  const isIntegratedLedFixture =
-    /integrated\s+led|built-in\s+led|led\s+strip/i.test(rawDescription)
-  const cleanedDescription = isIntegratedLedFixture
-    ? rawDescription.replace(
-        /Bulbs?\s+are\s+not\s+included[^<.]*\.?/gi,
-        "Integrated LED light source is built in and included (covered by our 6-month LED warranty)."
-      )
-    : rawDescription
+  const theme = getTheme()
+  const isNorth = theme.id === "forlz-north"
+  const isFlagship = isNorth && product.handle === FLAGSHIP_HANDLE
+  const locale = isNorth || theme.id === "forlz-craft" ? await getShopLanguage(countryCode) : "en"
+  const words = detailCopy[locale]
+  const cleanedDescription = product.description ?? ""
+  const gallery = <VariantImageGallery product={product} />
+  const info = <ProductInfo product={product} isNorth={isNorth} brand={theme.storeName} locale={locale} />
+  const buying = (
+    <>
+      <ProductOnboardingCta />
+      <ProductActions product={product} region={region} />
+      <ProductTabs product={product} flagship={isFlagship} locale={locale} />
+    </>
+  )
 
   return (
-    <div className="bg-white text-grey-90 min-w-0 max-w-full overflow-x-clip pb-32 small:pb-0">
+    <div className={isNorth ? styles.surface : "bg-white text-grey-90 min-w-0 max-w-full overflow-x-clip pb-32 small:pb-0"}>
       {/* Breadcrumb Bar */}
-      <div className="border-b border-shop-border/60 bg-shop-bg/50">
+      <div className={isNorth ? styles.crumbBand : "border-b border-shop-border/60 bg-shop-bg/50"}>
         <nav
-          aria-label="Breadcrumb"
-          className="content-container py-3 flex items-center gap-2 text-xs text-grey-50 overflow-x-auto whitespace-nowrap"
+          aria-label={words.breadcrumb}
+          className={isNorth ? `${styles.inner} ${styles.crumbs}` : "content-container py-3 flex items-center gap-2 text-xs text-grey-50 overflow-x-auto whitespace-nowrap"}
         >
           <LocalizedClientLink href="/" className="hover:text-shop-primary">
-            Home
+            {words.home}
           </LocalizedClientLink>
-          <span>/</span>
+          <span aria-hidden="true">/</span>
           <LocalizedClientLink href="/store" className="hover:text-shop-primary">
-            All Lighting
+            {isNorth ? words.lights : words.catalog}
           </LocalizedClientLink>
-          <span>/</span>
-          <span className="text-grey-90 font-medium truncate">{product.title}</span>
+          <span aria-hidden="true">/</span>
+          <span className="text-grey-90 font-medium truncate" aria-current="page">{product.title}</span>
         </nav>
       </div>
 
       {/* Main Split PDP Gallery + Sticky Buy Box */}
       <div
-        className="content-container grid grid-cols-1 small:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] gap-10 small:gap-14 py-8 small:py-12 relative items-start"
+        className={isNorth ? `${styles.inner} ${styles.main}` : "content-container grid grid-cols-1 small:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] gap-10 small:gap-14 py-8 small:py-12 relative items-start"}
         data-testid="product-container"
       >
-        <div className="w-full min-w-0 relative">
-          <VariantImageGallery product={product} />
-        </div>
-        <div className="flex flex-col min-w-0 w-full gap-y-6 small:sticky small:top-24">
-          <ProductInfo product={product} />
-          <ProductOnboardingCta />
-          <ProductActions product={product} region={region} />
-          <ProductTabs product={product} />
-        </div>
+        {isNorth ? (
+          <>
+            {info}
+            <div className={styles.gallery}>{gallery}</div>
+            <div className={styles.buying}>{buying}</div>
+          </>
+        ) : (
+          <>
+            <div className="w-full min-w-0 relative">{gallery}</div>
+            <div className="flex flex-col min-w-0 w-full gap-y-6 small:sticky small:top-24">
+              {info}
+              {buying}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Flagship Editorial Showcase OR Enhanced Sanitized Rich Description */}
-      {isFlagship ? (
-        <FlagshipEditorial />
-      ) : (
+      {isFlagship && locale === "en" ? (
+        <div className={styles.editorial}><FlagshipEditorial /></div>
+      ) : cleanedDescription.trim() ? (
         <section
-          className="border-t border-shop-border bg-shop-bg/35 py-12 small:py-16 min-w-0"
-          aria-label="Product description"
+          className={isNorth ? styles.document : "border-t border-shop-border bg-shop-bg/35 py-12 small:py-16 min-w-0"}
+          aria-label={words.description}
         >
-          <div className="content-container">
-            <div className="max-w-4xl mx-auto">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-shop-primary mb-2">
-                Fixture Details &amp; Story
-              </p>
-              <h2 className="font-shop-heading mb-8 text-2xl small:text-3xl font-normal text-grey-90">
-                Design, Dimensions &amp; Materials
-              </h2>
-            </div>
+          <div className={isNorth ? styles.inner : "content-container"}>
+            {isNorth ? (
+              <h2 className={styles.detailTitle}>{words.fixtureDetails}</h2>
+            ) : (
+              <div className="max-w-4xl mx-auto">
+                <h2 className="font-shop-heading mb-8 text-2xl small:text-3xl font-normal text-grey-90">
+                  {words.details}
+                </h2>
+              </div>
+            )}
             {hasDescriptionHtml(cleanedDescription) ? (
               <div
                 className="product-description"
@@ -121,11 +137,11 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
             )}
           </div>
         </section>
-      )}
+      ) : null}
 
       {/* Related Fixtures */}
       <div
-        className="content-container py-16 small:py-24"
+        className={isNorth ? `${styles.inner} ${styles.related}` : "content-container py-16 small:py-24"}
         data-testid="related-products-container"
       >
         <Suspense fallback={<SkeletonRelatedProducts />}>

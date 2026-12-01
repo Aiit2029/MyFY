@@ -8,6 +8,9 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import OptionSelect from "./option-select"
 import { HttpTypes } from "@medusajs/types"
 import { isSimpleProduct } from "@lib/util/product"
+import { useShopLanguage } from "@lib/market/context"
+import { label } from "@lib/market/labels"
+import { languageTags } from "@lib/market/preferences"
 
 type MobileActionsProps = {
   product: HttpTypes.StoreProduct
@@ -15,6 +18,7 @@ type MobileActionsProps = {
   options: Record<string, string | undefined>
   updateOptions: (title: string, value: string) => void
   inStock?: boolean
+  hasMarketPrice: boolean
   handleAddToCart: () => void
   isAdding?: boolean
   added?: boolean
@@ -28,6 +32,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   options,
   updateOptions,
   inStock,
+  hasMarketPrice,
   handleAddToCart,
   isAdding,
   added,
@@ -35,6 +40,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   optionsDisabled,
 }) => {
   const { state, open, close } = useToggleState()
+  const language = useShopLanguage()
 
   const price = getProductPrice({
     product,
@@ -89,9 +95,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               >
                 {product.title}
               </span>
-              {selectedPrice && (
+              {hasMarketPrice && selectedPrice && (
                 <span className="shrink-0 text-sm font-semibold text-grey-90">
-                  {selectedPrice.calculated_price}
+                  {new Intl.NumberFormat(languageTags[language], {style:"currency",currency:selectedPrice.currency_code}).format(selectedPrice.calculated_price_number)}
                 </span>
               )}
             </div>
@@ -117,18 +123,19 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               <Button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant}
+                disabled={optionsDisabled || !hasMarketPrice || !inStock || !variant}
                 className="w-full min-w-0 h-10 rounded-xl text-xs font-semibold bg-shop-primary text-white"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
               >
-                {!variant
+                {label(language,!variant
                   ? "Select variant"
+                  : !hasMarketPrice ? "Price unavailable"
                   : !inStock
                     ? "Out of stock"
                     : added
-                      ? "Added ✓"
-                      : "Add to cart"}
+                      ? "Added to Cart ✓"
+                      : "Add to Cart")}
               </Button>
             </div>
           </div>

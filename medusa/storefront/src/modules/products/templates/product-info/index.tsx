@@ -1,29 +1,51 @@
 import { HttpTypes } from "@medusajs/types"
 import { Heading } from "@modules/common/components/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { detailCopy, type DetailLocale } from "../../detail-copy"
+import styles from "../north-product.module.css"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
+  isNorth?: boolean
+  brand: string
+  locale: DetailLocale
 }
 
-const ProductInfo = ({ product }: ProductInfoProps) => {
-  const isFlagship = product.handle.includes("danish-design-pendant-light")
-
+const ProductInfo = ({ product, isNorth = false, brand, locale }: ProductInfoProps) => {
+  const words = detailCopy[locale]
+  if (isNorth) {
+    const parts = product.title.match(/^(.+?)(\s+[–—|]\s+)(.+)$/)
+    const collection = product.collection
+    const material = product.material?.trim()
+    return (
+      <header id="product-info" className={styles.info}>
+        <h1 className={styles.title} data-testid="product-title">
+          {parts ? (
+            <>{parts[1]}<span className="sr-only">{parts[2]}</span><span className={styles.qualifier}>{parts[3]}</span></>
+          ) : product.title}
+        </h1>
+        {product.subtitle && product.subtitle !== product.title && <p className={styles.subtitle}>{product.subtitle}</p>}
+        {(material || collection?.title) && (
+          <dl className={styles.facts}>
+            {material && <div><dt>{words.material}</dt><dd>{material}</dd></div>}
+            {collection?.title && (
+              <div>
+                <dt>{words.collection}</dt>
+                <dd>{collection.handle ? <LocalizedClientLink href={`/collections/${collection.handle}`}>{collection.title}</LocalizedClientLink> : collection.title}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </header>
+    )
+  }
   return (
     <div id="product-info" className="flex flex-col gap-y-3">
       <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-shop-primary">
-        <span>Forlz North</span>
-        <span>·</span>
-        {product.collection ? (
-          <LocalizedClientLink
-            href={`/collections/${product.collection.handle}`}
-            className="hover:underline"
-          >
-            {product.collection.title}
-          </LocalizedClientLink>
-        ) : (
-          <span>{isFlagship ? "Layora Signature Series" : "Architectural Lighting"}</span>
-        )}
+        <span>{brand}</span>
+        {product.collection?.title && <><span aria-hidden="true">·</span>{product.collection.handle
+          ? <LocalizedClientLink href={`/collections/${product.collection.handle}`} className="hover:underline">{product.collection.title}</LocalizedClientLink>
+          : <span>{product.collection.title}</span>}</>}
       </div>
 
       <Heading
@@ -34,12 +56,7 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
         {product.title}
       </Heading>
 
-      {isFlagship && (
-        <p className="text-sm text-grey-60 leading-relaxed">
-          Concentric anti-glare Nordic pendant crafted from layered spun aluminum. Sculptural
-          character in daylight; warm, shielded illumination after dark.
-        </p>
-      )}
+      {product.subtitle && product.subtitle !== product.title && <p className="text-sm text-grey-60 leading-relaxed">{product.subtitle}</p>}
     </div>
   )
 }

@@ -1,102 +1,70 @@
 "use client"
 
 import { useState } from "react"
-import { HttpTypes } from "@medusajs/types"
-import { isAlipay, isManual } from "@lib/constants"
-import { placeOrder } from "@lib/data/cart"
+import { useParams, useRouter } from "next/navigation"
+import type { HttpTypes } from "@medusajs/types"
+import { checkoutAddressReady, checkoutSelection, type PaymentMethods } from "@lib/checkout/payment"
+import { checkoutText } from "@lib/checkout/copy"
+import { useShopLanguage } from "@lib/market/context"
+import { placeOrder, prepareAlipayRedirect } from "@lib/data/cart"
 import { Button } from "@modules/common/components/ui"
 import ErrorMessage from "../error-message"
 
-export default function PaymentButton({ cart }: { cart: HttpTypes.StoreCart }) {
+export default function PaymentButton({ cart, availablePaymentMethods }: { cart: HttpTypes.StoreCart; availablePaymentMethods: PaymentMethods }) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const session = cart.payment_collection?.payment_sessions?.find(
-    (s) => s.status === "pending" && (isManual(s.provider_id) || isAlipay(s.provider_id))
-  )
-
-  const sessionData = (session?.data ?? {}) as Record<string, unknown>
-  const alipayPayUrl =
-    session && isAlipay(session.provider_id) && typeof sessionData.pay_url === "string"
-      ? sessionData.pay_url
-      : null
-  const alipayWapUrl =
-    session && isAlipay(session.provider_id) && typeof sessionData.wap_pay_url === "string"
-      ? sessionData.wap_pay_url
-      : null
-  const alipayMode = typeof sessionData.mode === "string" ? sessionData.mode : "demo_simulator"
-  const cnyAmount = typeof sessionData.cny_amount === "string" ? sessionData.cny_amount : null
-  const outTradeNo = typeof sessionData.out_trade_no === "string" ? sessionData.out_trade_no : null
-
-  const notReady =
-    !session ||
-    !cart.shipping_address ||
-    !cart.billing_address ||
-    !cart.email ||
-    !cart.shipping_methods?.length
+  const language = useShopLanguage()
+  const router = useRouter()
+  const country = useParams<{ countryCode: string }>().countryCode
+  const selection = checkoutSelection(cart, availablePaymentMethods, country)
+  const notReady = !checkoutAddressReady(cart) || !selection
 
   const submit = async () => {
+    if (submitting || notReady || !selection) return
     setSubmitting(true)
     setError(null)
     try {
-      // Live Alipay Production or Sandbox: redirect straight to Alipay's official cashier.
-      // Order completion happens ONLY after verified payment via /alipay/notify or /checkout/alipay-return!
-      if (alipayPayUrl && (alipayMode === "alipay_production" || alipayMode === "alipay_sandbox")) {
-        if (typeof window !== "undefined") {
-          try {
-            window.sessionStorage.setItem(
-              "myfy_pending_alipay",
-              JSON.stringify({
-                cart_id: cart.id,
-                out_trade_no: outTradeNo,
-                cny_amount: cnyAmount,
-              })
-            )
-          } catch {}
-          const isMobile = window.innerWidth < 768
-          window.location.href = isMobile && alipayWapUrl ? alipayWapUrl : alipayPayUrl
-          return
+      if (selection.kind === "alipay") {
+        const device = window.innerWidth < 768 ? "mobile" : "desktop"
+        const url = await prepareAlipayRedirect(selection.trade, selection.amount, country, device)
+        if (!url || url !== selection[device]) {
+          setError(checkoutText(language, "changed"))
+          router.refresh()
+        } else {
+          window.location.assign(url)
         }
+        return
       }
-
-      // Manual invoice or Alipay simulator fallback when ALIPAY_APP_ID is not yet configured
-      await placeOrder()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to process checkout right now.")
+      if (selection.kind === "manual") {
+        await placeOrder(selection.session.id)
+        setError(checkoutText(language, "failed"))
+      }
+    } catch {
+      setError(checkoutText(language, "failed"))
+    } finally {
       setSubmitting(false)
     }
   }
-
-  const buttonLabel = (() => {
-    if (!session || !isAlipay(session.provider_id)) return "Place Order"
-    if (alipayPayUrl && alipayMode === "alipay_production") {
-      return cnyAmount ? `Pay ¥${cnyAmount} with Alipay · 立即前往支付宝付款` : "Pay with Alipay · 立即前往支付宝付款"
-    }
-    if (alipayPayUrl && alipayMode === "alipay_sandbox") {
-      return cnyAmount ? `Pay ¥${cnyAmount} via Alipay Sandbox · 支付宝沙箱付款` : "Pay with Alipay Sandbox"
-    }
-    return cnyAmount
-      ? `Complete Order · Alipay Simulator (¥${cnyAmount})`
-      : "Complete Order (Alipay Simulator)"
-  })()
 
   return (
     <div className="flex flex-col gap-3">
       <Button
         onClick={submit}
         disabled={notReady}
+        aria-describedby={notReady ? "payment-readiness-help" : undefined}
         isLoading={submitting}
         size="large"
-        className={
-          session && isAlipay(session.provider_id)
-            ? "w-full h-12 rounded-xl bg-[#1677ff] hover:bg-[#0958d9] text-white font-semibold"
-            : "w-full h-12 rounded-xl"
-        }
+        className={selection?.kind === "alipay" ? "w-full h-12 rounded-xl bg-[#1677ff] hover:bg-[#0958d9] text-white font-semibold" : "w-full h-12 rounded-xl"}
         data-testid="submit-order-button"
       >
-        {buttonLabel}
+        {selection?.kind === "alipay"
+          ? checkoutText(language, "pay").replace("{amount}", `${selection.amount} CNY`)
+          : checkoutText(language, selection?.kind === "manual" ? "submit" : "choose")}
       </Button>
-      <ErrorMessage error={error} data-testid="manual-payment-error-message" />
+      {notReady && <p id="payment-readiness-help" className="text-sm text-grey-60">
+        {checkoutText(language, checkoutAddressReady(cart) ? "changed" : "incomplete")}
+      </p>}
+      <ErrorMessage error={error} data-testid="payment-error-message" />
     </div>
   )
 }

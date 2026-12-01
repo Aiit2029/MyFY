@@ -1,6 +1,6 @@
 import { ModuleProvider, Modules } from "@medusajs/framework/utils"
-import { AlipaySandboxPaymentService } from "./service"
+import { AlipayPaymentService } from "./service"
 
 export default ModuleProvider(Modules.PAYMENT, {
-  services: [AlipaySandboxPaymentService],
+  services: [AlipayPaymentService],
 })

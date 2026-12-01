@@ -13,6 +13,8 @@ import Image from "next/image"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import ProductPrice from "../product-price"
+import { useShopLanguage } from "@lib/market/context"
+import { label } from "@lib/market/labels"
 import MobileActions from "./mobile-actions"
 
 type ProductActionsProps = {
@@ -39,6 +41,8 @@ export default function ProductActions({
   disabled,
 }: ProductActionsProps) {
   const router = useRouter()
+  const language = useShopLanguage()
+  const text = (value: string) => label(language, value)
   const pathname = usePathname()
   const [options, setOptions] = useState<Record<string, string | undefined>>(
     () => optionsAsKeymap(getDefaultVariant(product)?.options ?? null) ?? {}
@@ -127,18 +131,10 @@ export default function ProductActions({
     variantId: selectedVariant?.id,
   })
   const activePrice = selectedVariant ? variantPrice : cheapestPrice
-  const curSymbol = (region.currency_code || "usd").toLowerCase() === "eur" ? "€" : "$"
-  const cnyEstimate = useMemo(() => {
-    const amt = activePrice?.calculated_price_number
-    if (typeof amt !== "number" || !Number.isFinite(amt) || amt <= 0) return null
-    const cur = (region.currency_code || "usd").toLowerCase()
-    if (cur === "cny") return null
-    const rate = cur === "eur" ? 7.8 : 7.2
-    return (amt * quantity * rate).toFixed(2)
-  }, [activePrice?.calculated_price_number, region.currency_code, quantity])
+  const hasMarketPrice = !!activePrice && activePrice.currency_code.toLowerCase() === region.currency_code.toLowerCase()
 
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (!selectedVariant?.id || !hasMarketPrice || !inStock || disabled || isAdding || isBuyingNow) return null
     setIsAdding(true)
     try {
       await addToCart({
@@ -157,7 +153,7 @@ export default function ProductActions({
   }
 
   const handleBuyNow = async () => {
-    if (!selectedVariant?.id) return
+    if (!selectedVariant?.id || !hasMarketPrice || !inStock || disabled || isAdding || isBuyingNow) return
     setIsBuyingNow(true)
     try {
       await addToCart({
@@ -178,18 +174,13 @@ export default function ProductActions({
   }
 
   const actionDisabled =
-    !inStock || !selectedVariant || !!disabled || isAdding || isBuyingNow || !isValidVariant
+    !hasMarketPrice || !inStock || !selectedVariant || !!disabled || isAdding || isBuyingNow || !isValidVariant
 
   return (
     <div className="flex flex-col gap-y-5">
       <div className="rounded-2xl border border-shop-border bg-shop-bg/50 p-4 flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
-          <ProductPrice product={product} variant={selectedVariant} />
-          {cnyEstimate && (
-            <span className="text-xs font-medium text-[#1677ff] bg-[#1677ff]/10 px-2.5 py-1 rounded-full">
-              Alipay ≈ ¥{cnyEstimate} CNY
-            </span>
-          )}
+          {hasMarketPrice ? <ProductPrice product={product} variant={selectedVariant} /> : <span role="status">{text("Price unavailable")}</span>}
         </div>
         {selectedVariant && isValidVariant && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -204,9 +195,9 @@ export default function ProductActions({
                   inStock ? "bg-emerald-500" : "bg-rose-500"
                 }`}
               />
-              {inStock ? "In stock · Dispatches in 3–5 business days" : "Out of stock"}
+              {text(inStock ? "In stock" : "Out of stock")}
             </span>
-            <span className="text-grey-50">Free insured shipping over {curSymbol}50</span>
+            <span className="text-grey-50">{text("Shipping calculated at checkout")}</span>
           </div>
         )}
       </div>
@@ -279,13 +270,14 @@ export default function ProductActions({
               isLoading={isAdding}
               data-testid="add-product-button"
             >
-              {!selectedVariant
+              {text(!selectedVariant
                 ? "Select variant"
+                : !hasMarketPrice ? "Price unavailable"
                 : !inStock || !isValidVariant
                   ? "Out of stock"
                   : addedToast
                     ? "Added to Cart ✓"
-                    : "Add to Cart"}
+                    : "Add to Cart")}
             </Button>
           </div>
 
@@ -296,7 +288,7 @@ export default function ProductActions({
             className="w-full h-12 rounded-xl border border-[#1677ff] bg-[#1677ff] text-white text-sm font-semibold hover:bg-[#0958d9] disabled:opacity-50 transition flex items-center justify-center gap-2 shadow-sm"
             data-testid="buy-now-alipay-button"
           >
-            {isBuyingNow ? "Preparing Checkout…" : "Buy Now · Alipay 支付宝快捷结账"}
+            {text(isBuyingNow ? "Preparing Checkout…" : "Buy now")}
           </button>
         </div>
       </form>
@@ -324,7 +316,7 @@ export default function ProductActions({
               )}
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-emerald-900">
-                  Added to cart ({addedToast.qty}×)
+                  {text("Added to Cart ✓")} ({addedToast.qty}×)
                 </p>
                 <p className="text-xs text-emerald-800 truncate">
                   {product.title} · {addedToast.variantTitle}
@@ -345,13 +337,13 @@ export default function ProductActions({
               href="/cart"
               className="flex-1 text-center rounded-lg border border-emerald-700 bg-white px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition"
             >
-              View Cart
+              {text("View Cart")}
             </LocalizedClientLink>
             <LocalizedClientLink
               href="/checkout"
               className="flex-1 text-center rounded-lg bg-[#1677ff] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0958d9] transition"
             >
-              Checkout (Alipay) →
+              {text("Checkout")} →
             </LocalizedClientLink>
           </div>
         </div>
@@ -363,29 +355,26 @@ export default function ProductActions({
           href="/shipping"
           className="rounded-xl border border-grey-20 bg-white px-3.5 py-2.5 hover:border-shop-primary transition"
         >
-          <p className="font-semibold text-grey-90">Free Shipping {curSymbol}50+</p>
-          <p className="text-grey-50 mt-0.5">Insured worldwide delivery</p>
+          <p className="font-semibold text-grey-90">{text("Shipping & delivery")}</p>
+          <p className="text-grey-50 mt-0.5">{text("View shipping policy")}</p>
         </LocalizedClientLink>
         <LocalizedClientLink
           href="/returns"
           className="rounded-xl border border-grey-20 bg-white px-3.5 py-2.5 hover:border-shop-primary transition"
         >
-          <p className="font-semibold text-grey-90">30-Day Returns</p>
-          <p className="text-grey-50 mt-0.5">24h free cancel &amp; edits</p>
+          <p className="font-semibold text-grey-90">{text("Returns & Refunds")}</p>
         </LocalizedClientLink>
         <LocalizedClientLink
           href="/warranty"
           className="rounded-xl border border-grey-20 bg-white px-3.5 py-2.5 hover:border-shop-primary transition"
         >
-          <p className="font-semibold text-grey-90">2-Year Warranty</p>
-          <p className="text-grey-50 mt-0.5">Direct parts replacement</p>
+          <p className="font-semibold text-grey-90">{text("Warranty")}</p>
         </LocalizedClientLink>
         <LocalizedClientLink
           href="/payment-method"
           className="rounded-xl border border-grey-20 bg-white px-3.5 py-2.5 hover:border-shop-primary transition"
         >
-          <p className="font-semibold text-grey-90">110V–240V Global</p>
-          <p className="text-grey-50 mt-0.5">RSA2 verified Alipay</p>
+          <p className="font-semibold text-grey-90">{text("Payment Methods")}</p>
         </LocalizedClientLink>
       </div>
 
@@ -395,11 +384,12 @@ export default function ProductActions({
         options={options}
         updateOptions={setOptionValue}
         inStock={inStock}
+        hasMarketPrice={hasMarketPrice}
         handleAddToCart={handleAddToCart}
         isAdding={isAdding}
         added={Boolean(addedToast)}
         show={true}
-        optionsDisabled={!!disabled || isAdding}
+        optionsDisabled={!!disabled || isAdding || isBuyingNow}
       />
     </div>
   )

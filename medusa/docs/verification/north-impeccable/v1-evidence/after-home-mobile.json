@@ -1,0 +1,314 @@
+{
+  "captured": "2026-11-30T04:20:02.450Z",
+  "origin": "http://127.0.0.1:4818",
+  "route": "/us",
+  "title": "Forlz North",
+  "viewport": [
+    390,
+    844
+  ],
+  "width": 390,
+  "headings": [
+    {
+      "text": "Light for long dinners.",
+      "box": [
+        20,
+        93,
+        350,
+        95
+      ]
+    },
+    {
+      "text": "From the collection",
+      "box": [
+        20,
+        874,
+        279,
+        37
+      ]
+    },
+    {
+      "text": "Before you order",
+      "box": [
+        20,
+        1662,
+        350,
+        37
+      ]
+    },
+    {
+      "text": "Get in touch",
+      "box": [
+        18,
+        1902,
+        355,
+        35
+      ]
+    },
+    {
+      "text": "Explore",
+      "box": [
+        18,
+        2038,
+        169,
+        21
+      ]
+    },
+    {
+      "text": "Customer Care",
+      "box": [
+        203,
+        2038,
+        169,
+        21
+      ]
+    },
+    {
+      "text": "Policies",
+      "box": [
+        18,
+        2267,
+        169,
+        21
+      ]
+    }
+  ],
+  "images": [
+    {
+      "alt": "A white, layered pendant hangs above a dining table set beside a mountain-facing window at dusk.",
+      "src": "http://127.0.0.1:4818/themes/forlz-north/pendant-dining-room.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        20,
+        208,
+        350,
+        273
+      ]
+    },
+    {
+      "alt": "Torvella Round Ceiling Light Sculptural Disc Flush Mount - Modern Natural Bedroom Lighting",
+      "src": "http://127.0.0.1:4819/static/8e14f6b588a3378fb8c724ea.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1024,
+        1024
+      ],
+      "box": [
+        20,
+        978,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "",
+      "src": "http://127.0.0.1:4819/static/3a016193ba44e78efbbd74df.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1024,
+        1024
+      ],
+      "box": [
+        20,
+        978,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "Stonea Milk Glass Pendant Light for Modern Interior Spaces",
+      "src": "http://127.0.0.1:4819/static/929a32271f37565e08166f98.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        203,
+        978,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "",
+      "src": "http://127.0.0.1:4819/static/32fda485e69eb5d09864905d.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        203,
+        978,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "Nordic Lotus Flower Design Pendant Lamp",
+      "src": "http://127.0.0.1:4819/static/9c434b07674c8c128e866301.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        20,
+        1274,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "",
+      "src": "http://127.0.0.1:4819/static/70eef822f98ff20244746fc7.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1254,
+        1254
+      ],
+      "box": [
+        20,
+        1274,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "Orra Geometric Table Light Modern Design for Bedside & Living Room",
+      "src": "http://127.0.0.1:4819/static/2e80efe0d26f21a06a36b81c.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1024,
+        1024
+      ],
+      "box": [
+        203,
+        1274,
+        167,
+        166
+      ]
+    },
+    {
+      "alt": "",
+      "src": "http://127.0.0.1:4819/static/50a1241d0b3cb3c36a10ed8f.jpg",
+      "loaded": true,
+      "intrinsic": [
+        1024,
+        1024
+      ],
+      "box": [
+        203,
+        1274,
+        167,
+        166
+      ]
+    }
+  ],
+  "firstLinks": [
+    {
+      "text": "Forlz North",
+      "href": "/us"
+    },
+    {
+      "text": "All Lighting",
+      "href": "/us/store"
+    },
+    {
+      "text": "Signature Pendant",
+      "href": "/us/products/danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room"
+    },
+    {
+      "text": "About",
+      "href": "/us/about"
+    },
+    {
+      "text": "FAQs",
+      "href": "/us/faq"
+    }
+  ],
+  "shell": {
+    "brand": "Forlz North",
+    "visibleBrands": 1,
+    "search": true,
+    "cart": "Cart (0)",
+    "cartTextLines": 1,
+    "utilityRects": {
+      "concierge": {
+        "x": 181,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "menu": {
+        "x": 230,
+        "y": 0,
+        "w": 44,
+        "h": 64
+      },
+      "search": {
+        "x": 279,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "cart": {
+        "x": 328,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      }
+    },
+    "utilityCount": 4,
+    "largestUtilityOverlap": 0,
+    "policyLinks": [
+      {
+        "label": "Shipping Policy",
+        "href": "/us/shipping",
+        "visible": true
+      },
+      {
+        "label": "Returns & Refunds",
+        "href": "/us/returns",
+        "visible": true
+      },
+      {
+        "label": "2-Year Warranty",
+        "href": "/us/warranty",
+        "visible": true
+      },
+      {
+        "label": "Privacy Policy",
+        "href": "/us/privacy",
+        "visible": true
+      },
+      {
+        "label": "Terms of Service",
+        "href": "/us/terms",
+        "visible": true
+      }
+    ],
+    "menuOpened": true,
+    "escapeClosed": true,
+    "dialogOpened": true,
+    "focusInDialog": true,
+    "dialogEscapeClosed": true,
+    "dialogFocusReturned": true
+  },
+  "network": {
+    "completed": {
+      "GET 127.0.0.1 200": 31
+    },
+    "blocked": {
+      "POST fetch": 1,
+      "GET fetch": 20
+    },
+    "bad": [],
+    "errors": []
+  }
+}

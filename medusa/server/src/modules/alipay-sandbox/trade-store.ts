@@ -1,177 +1,108 @@
-export interface AlipayTradeRecord {
-  out_trade_no: string
-  cart_id: string | null
-  country_code: string | null
-  trade_no: string | null
-  trade_status: string
-  cny_amount: string
-  original_amount: number
-  currency_code: string
-  exchange_rate: number
-  order_id: string | null
-  order_email: string | null
-  verified_source: string | null
-  updated_at: string
+import { randomBytes } from "node:crypto"
+import { Pool, type PoolClient } from "pg"
+
+export const providerId = "pp_alipay-sandbox_alipay-sandbox"
+export const liveReference = (value: unknown): value is string => typeof value === "string" && /^live_[a-f0-9]{32}$/.test(value)
+export interface SessionBinding { session_id: string; cart_id: string; channel_id: string; country_code: string; amount: string; currency_code: string }
+export interface LiveTrade extends SessionBinding { out_trade_no: string; app_id: string; seller_id: string; cny_amount: string; exchange_rate: string; trade_no: string | null; order_id: string | null }
+type Refund = { request_id: string; out_trade_no: string; amount: string; cny_amount: string; cumulative_cny: string; confirmed: boolean }
+
+let pool: Pool | undefined
+function db() {
+  if (!process.env.DATABASE_URL || process.env.MYFY_DISABLE_PG_ALIPAY === "1") throw new Error("Alipay ledger unavailable")
+  if (!pool) {
+    pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4, connectionTimeoutMillis: 4000, idleTimeoutMillis: 10000, allowExitOnIdle: true })
+    pool.on("error", () => console.error("Alipay database connection interrupted"))
+  }
+  return pool
 }
 
-const memoryTrades = new Map<string, AlipayTradeRecord>()
-const processedNotifies = new Set<string>()
-let tableReady = false
+export async function ledgerReady() {
+  const { rows } = await db().query("SELECT to_regclass('myfy_alipay_live_trade') IS NOT NULL AND to_regclass('myfy_alipay_live_refund') IS NOT NULL AS ready")
+  return rows[0].ready === true
+}
 
-async function getPgPool(): Promise<{ query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> } | null> {
-  if (!process.env.DATABASE_URL || process.env.MYFY_DISABLE_PG_ALIPAY === "1") return null
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Pool } = require("pg") as { Pool: new (cfg: { connectionString: string; max?: number }) => any }
-    const g = globalThis as { __myfyAlipayPgPool?: any }
-    if (!g.__myfyAlipayPgPool) {
-      g.__myfyAlipayPgPool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 })
+async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+  const client = await db().connect()
+  try { await client.query("BEGIN"); const result = await work(client); await client.query("COMMIT"); return result }
+  catch (error) { await client.query("ROLLBACK"); throw error }
+  finally { client.release() }
+}
+
+export async function binding(sessionId: unknown, duringAuthorization = false): Promise<SessionBinding | null> {
+  if (typeof sessionId !== "string" || !/^payses_[a-zA-Z0-9_-]{1,120}$/.test(sessionId)) return null
+  const { rows } = await db().query(`SELECT ps.id AS session_id, c.id AS cart_id, c.sales_channel_id AS channel_id,
+    addr.country_code, ps.amount::text, ps.currency_code
+    FROM payment_session ps JOIN payment_collection pc ON pc.id=ps.payment_collection_id
+    JOIN cart_payment_collection link ON link.payment_collection_id=pc.id AND link.deleted_at IS NULL
+    JOIN cart c ON c.id=link.cart_id AND ($3::boolean OR c.completed_at IS NULL) AND c.deleted_at IS NULL
+    JOIN sales_channel sc ON sc.id=c.sales_channel_id AND sc.deleted_at IS NULL AND NOT sc.is_disabled
+    JOIN cart_address addr ON addr.id=c.shipping_address_id AND addr.deleted_at IS NULL
+    WHERE ps.id=$1 AND ps.provider_id=$2 AND ps.deleted_at IS NULL AND pc.deleted_at IS NULL
+      AND ps.amount=pc.amount AND pc.currency_code=ps.currency_code AND c.currency_code=ps.currency_code`, [sessionId,providerId,duringAuthorization])
+  return rows.length === 1 ? rows[0] : null
+}
+
+export async function getTrade(reference: unknown): Promise<LiveTrade | null> {
+  if (!liveReference(reference)) return null
+  return (await db().query("SELECT * FROM myfy_alipay_live_trade WHERE out_trade_no=$1", [reference])).rows[0] ?? null
+}
+
+export async function quote(session: SessionBinding, app: string, seller: string, amount: string, rate: number): Promise<LiveTrade> {
+  return transaction(async client => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [session.cart_id])
+    const previous = await client.query("SELECT * FROM myfy_alipay_live_trade WHERE cart_id=$1 AND trade_no IS NOT NULL FOR UPDATE", [session.cart_id])
+    if (previous.rows.length) throw new Error("This cart has a received payment. Confirm its order before paying again.")
+    const result = await client.query(`INSERT INTO myfy_alipay_live_trade (out_trade_no,session_id,cart_id,channel_id,country_code,app_id,seller_id,amount,currency_code,cny_amount,exchange_rate)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      ON CONFLICT (cart_id,channel_id,country_code,app_id,seller_id,amount,currency_code) DO UPDATE SET session_id=EXCLUDED.session_id
+      WHERE myfy_alipay_live_trade.trade_no IS NULL RETURNING *`, [`live_${randomBytes(16).toString("hex")}`,session.session_id,session.cart_id,session.channel_id,session.country_code,app,seller,session.amount,session.currency_code,amount,rate])
+    if (result.rows.length !== 1) throw new Error("Payment reference no longer available")
+    return result.rows[0] as LiveTrade
+  })
+}
+
+export async function recordPaid(row: LiveTrade, tradeNo: string): Promise<LiveTrade> {
+  const result = await db().query(`UPDATE myfy_alipay_live_trade SET trade_no=$2,paid_at=COALESCE(paid_at,now())
+    WHERE out_trade_no=$1 AND (trade_no IS NULL OR trade_no=$2) AND app_id=$3 AND seller_id=$4 AND cny_amount=$5 RETURNING *`, [row.out_trade_no,tradeNo,row.app_id,row.seller_id,row.cny_amount])
+  if (result.rows.length !== 1) throw new Error("Payment confirmation conflict")
+  return result.rows[0]
+}
+
+export async function settledOrder(row: LiveTrade): Promise<{ id:string; email:string } | null> {
+  if (!row.trade_no) return null
+  const result = await db().query(`SELECT o.id,o.email FROM "order" o
+    JOIN order_cart oc ON oc.order_id=o.id AND oc.deleted_at IS NULL
+    JOIN order_payment_collection opc ON opc.order_id=o.id AND opc.deleted_at IS NULL
+    JOIN payment p ON p.payment_collection_id=opc.payment_collection_id AND p.deleted_at IS NULL
+    WHERE oc.cart_id=$1 AND p.payment_session_id=$2 AND p.provider_id=$3 AND p.data->>'out_trade_no'=$4 AND p.data->>'trade_no'=$5
+      AND p.captured_at IS NOT NULL AND p.amount=$6 AND p.currency_code=$7 AND o.deleted_at IS NULL`, [row.cart_id,row.session_id,providerId,row.out_trade_no,row.trade_no,row.amount,row.currency_code])
+  if (result.rows.length !== 1) return null
+  const order = result.rows[0]
+  if (row.order_id !== order.id) {
+    const updated = await db().query("UPDATE myfy_alipay_live_trade SET order_id=$2 WHERE out_trade_no=$1 AND (order_id IS NULL OR order_id=$2)", [row.out_trade_no,order.id])
+    if (updated.rowCount !== 1) throw new Error("Order link conflict")
+  }
+  return order
+}
+
+export async function reserveRefund(row: LiveTrade, request: string, amount: number): Promise<Refund> {
+  return transaction(async client => {
+    await client.query("SELECT out_trade_no FROM myfy_alipay_live_trade WHERE out_trade_no=$1 AND trade_no IS NOT NULL FOR UPDATE", [row.out_trade_no])
+    const prior = (await client.query("SELECT * FROM myfy_alipay_live_refund WHERE request_id=$1", [request])).rows[0]
+    if (prior) {
+      if (prior.out_trade_no !== row.out_trade_no || Number(prior.amount) !== amount) throw new Error("Conflicting refund request")
+      return prior
     }
-    if (!tableReady) {
-      await g.__myfyAlipayPgPool.query(`
-        CREATE TABLE IF NOT EXISTS myfy_alipay_trades (
-          out_trade_no TEXT PRIMARY KEY,
-          cart_id TEXT,
-          country_code TEXT,
-          trade_no TEXT,
-          trade_status TEXT NOT NULL DEFAULT 'WAIT_BUYER_PAY',
-          cny_amount TEXT NOT NULL DEFAULT '0.00',
-          original_amount DOUBLE PRECISION NOT NULL DEFAULT 0,
-          currency_code TEXT NOT NULL DEFAULT 'usd',
-          exchange_rate DOUBLE PRECISION NOT NULL DEFAULT 1,
-          order_id TEXT,
-          order_email TEXT,
-          verified_source TEXT,
-          raw_notify JSONB,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_myfy_alipay_trades_cart ON myfy_alipay_trades (cart_id);
-        CREATE TABLE IF NOT EXISTS myfy_alipay_notify_log (
-          idempotency_key TEXT PRIMARY KEY,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-      `)
-      tableReady = true
-    }
-    return g.__myfyAlipayPgPool
-  } catch {
-    return null
-  }
+    const allocated = await client.query(`WITH prior AS (SELECT COALESCE(SUM(amount),0) AS source,COALESCE(SUM(cny_amount),0) AS cny,COUNT(*) FILTER (WHERE NOT confirmed) AS pending FROM myfy_alipay_live_refund WHERE out_trade_no=$1),
+      parts AS (SELECT *, CASE WHEN source+$3::numeric=$4::numeric THEN $5::numeric ELSE ROUND((source+$3::numeric)*$6::numeric,2) END AS target FROM prior)
+      INSERT INTO myfy_alipay_live_refund (out_trade_no,request_id,amount,cny_amount,cumulative_cny)
+      SELECT $1,$2,$3,target-cny,target FROM parts WHERE pending=0 AND source+$3::numeric<=$4::numeric AND target>cny AND target<=$5::numeric RETURNING *`, [row.out_trade_no,request,amount,row.amount,row.cny_amount,row.exchange_rate])
+    if (allocated.rows.length !== 1) throw new Error("Refund amount or pending refund requires reconciliation")
+    return allocated.rows[0]
+  })
 }
 
-export async function upsertAlipayTrade(
-  input: Partial<AlipayTradeRecord> & { out_trade_no: string }
-): Promise<AlipayTradeRecord> {
-  const existing = await getAlipayTrade(input.out_trade_no)
-  const merged: AlipayTradeRecord = {
-    out_trade_no: input.out_trade_no,
-    cart_id: input.cart_id ?? existing?.cart_id ?? null,
-    country_code: input.country_code ?? existing?.country_code ?? null,
-    trade_no: input.trade_no ?? existing?.trade_no ?? null,
-    trade_status: input.trade_status ?? existing?.trade_status ?? "WAIT_BUYER_PAY",
-    cny_amount: input.cny_amount ?? existing?.cny_amount ?? "0.00",
-    original_amount: input.original_amount ?? existing?.original_amount ?? 0,
-    currency_code: input.currency_code ?? existing?.currency_code ?? "usd",
-    exchange_rate: input.exchange_rate ?? existing?.exchange_rate ?? 1,
-    order_id: input.order_id ?? existing?.order_id ?? null,
-    order_email: input.order_email ?? existing?.order_email ?? null,
-    verified_source: input.verified_source ?? existing?.verified_source ?? null,
-    updated_at: new Date().toISOString(),
-  }
-
-  memoryTrades.set(merged.out_trade_no, merged)
-  const pool = await getPgPool()
-  if (pool) {
-    await pool.query(
-      `INSERT INTO myfy_alipay_trades
-        (out_trade_no, cart_id, country_code, trade_no, trade_status, cny_amount, original_amount, currency_code, exchange_rate, order_id, order_email, verified_source, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
-       ON CONFLICT (out_trade_no) DO UPDATE SET
-        cart_id = COALESCE(EXCLUDED.cart_id, myfy_alipay_trades.cart_id),
-        country_code = COALESCE(EXCLUDED.country_code, myfy_alipay_trades.country_code),
-        trade_no = COALESCE(EXCLUDED.trade_no, myfy_alipay_trades.trade_no),
-        trade_status = EXCLUDED.trade_status,
-        cny_amount = EXCLUDED.cny_amount,
-        original_amount = EXCLUDED.original_amount,
-        currency_code = EXCLUDED.currency_code,
-        exchange_rate = EXCLUDED.exchange_rate,
-        order_id = COALESCE(EXCLUDED.order_id, myfy_alipay_trades.order_id),
-        order_email = COALESCE(EXCLUDED.order_email, myfy_alipay_trades.order_email),
-        verified_source = COALESCE(EXCLUDED.verified_source, myfy_alipay_trades.verified_source),
-        updated_at = NOW()`,
-      [
-        merged.out_trade_no,
-        merged.cart_id,
-        merged.country_code,
-        merged.trade_no,
-        merged.trade_status,
-        merged.cny_amount,
-        merged.original_amount,
-        merged.currency_code,
-        merged.exchange_rate,
-        merged.order_id,
-        merged.order_email,
-        merged.verified_source,
-      ]
-    )
-  }
-  return merged
-}
-
-export async function getAlipayTrade(outTradeNo: string): Promise<AlipayTradeRecord | null> {
-  if (!outTradeNo) return null
-  const pool = await getPgPool()
-  if (pool) {
-    const { rows } = await pool.query(
-      `SELECT out_trade_no, cart_id, country_code, trade_no, trade_status, cny_amount, original_amount, currency_code, exchange_rate, order_id, order_email, verified_source, updated_at
-       FROM myfy_alipay_trades WHERE out_trade_no = $1`,
-      [outTradeNo]
-    )
-    if (rows[0]) {
-      const r = rows[0]
-      const rec: AlipayTradeRecord = {
-        out_trade_no: r.out_trade_no,
-        cart_id: r.cart_id ?? null,
-        country_code: r.country_code ?? null,
-        trade_no: r.trade_no ?? null,
-        trade_status: r.trade_status,
-        cny_amount: String(r.cny_amount ?? "0.00"),
-        original_amount: Number(r.original_amount ?? 0),
-        currency_code: r.currency_code ?? "usd",
-        exchange_rate: Number(r.exchange_rate ?? 1),
-        order_id: r.order_id ?? null,
-        order_email: r.order_email ?? null,
-        verified_source: r.verified_source ?? null,
-        updated_at: new Date(r.updated_at).toISOString(),
-      }
-      memoryTrades.set(outTradeNo, rec)
-      return rec
-    }
-  }
-  return memoryTrades.get(outTradeNo) ?? null
-}
-
-export async function recordAlipayNotifyIdempotency(key: string): Promise<boolean> {
-  if (processedNotifies.has(key)) return false
-  const pool = await getPgPool()
-  if (pool) {
-    const { rows } = await pool.query(
-      `INSERT INTO myfy_alipay_notify_log (idempotency_key) VALUES ($1) ON CONFLICT (idempotency_key) DO NOTHING RETURNING idempotency_key`,
-      [key]
-    )
-    if (!rows.length) {
-      processedNotifies.add(key)
-      return false
-    }
-  }
-  if (processedNotifies.size >= 4000) {
-    const oldest = processedNotifies.values().next().value
-    if (oldest) processedNotifies.delete(oldest)
-  }
-  processedNotifies.add(key)
-  return true
-}
-
-export function isAlipayTradePaid(status?: string | null): boolean {
-  return status === "TRADE_SUCCESS" || status === "TRADE_FINISHED"
+export async function confirmRefund(request: string) {
+  await db().query("UPDATE myfy_alipay_live_refund SET confirmed=true WHERE request_id=$1", [request])
 }

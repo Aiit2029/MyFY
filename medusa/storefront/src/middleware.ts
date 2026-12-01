@@ -2,8 +2,9 @@ import redirects from "@lib/seo/redirects.json"
 import { matchRedirect } from "@lib/seo/redirects"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
+import { trustedOrigin } from "@modules/site-studio/bridge"
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+const BACKEND_URL = process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "us"
 
@@ -121,6 +122,9 @@ export async function middleware(request: NextRequest) {
 
   // if the country code is available, use it, otherwise use the default region
   const country = countryCode || DEFAULT_REGION
+  const localeHeaders = new Headers(request.headers)
+  localeHeaders.set("x-myfy-country", country)
+  const forward = { request: { headers: localeHeaders } }
   const firstPathSegment = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
   const urlHasCountry = firstPathSegment === country.toLowerCase()
 
@@ -128,8 +132,14 @@ export async function middleware(request: NextRequest) {
   // crawlers get the storefront content directly from the root URL.
   if (urlHasCountry || request.nextUrl.pathname === "/") {
     const response = urlHasCountry
-      ? NextResponse.next()
-      : NextResponse.rewrite(new URL(`/${country}`, request.url))
+      ? NextResponse.next(forward)
+      : NextResponse.rewrite(new URL(`/${country}`, request.url), forward)
+    if (/^\/[a-z]{2}\/studio-preview\/?$/.test(path)) {
+      const origin = trustedOrigin(process.env.STUDIO_ADMIN_ORIGIN)
+      response.headers.set("Content-Security-Policy", `frame-ancestors ${origin || "'none'"}`)
+      response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive")
+      response.headers.set("Cache-Control", "private, no-store")
+    }
     if (!cacheIdCookie) {
       response.cookies.set("_medusa_cache_id", cacheId, {
         maxAge: 60 * 60 * 24,
@@ -141,7 +151,7 @@ export async function middleware(request: NextRequest) {
   // Serve Shopify URLs and unknown paths internally, preserving real 404 status.
   const url = request.nextUrl.clone()
   url.pathname = `/${country}${path}`
-  return NextResponse.rewrite(url)
+  return NextResponse.rewrite(url, forward)
 
 }
 

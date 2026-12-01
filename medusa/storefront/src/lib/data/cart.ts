@@ -16,6 +16,9 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
+import { checkoutAddressReady, checkoutReturnUrl, checkoutSelection, isAlipay, isManual, isLiveTrade, type CashierDevice } from "@lib/checkout/payment"
+import { retrieveCheckoutCart } from "./checkout-cart"
+import { listCartPaymentMethods } from "./payment"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -238,22 +241,37 @@ export async function setShippingMethod({
     .catch(medusaError)
 }
 
-export async function initiatePaymentSession(
-  cart: HttpTypes.StoreCart,
-  data: HttpTypes.StoreInitializePaymentSession
-) {
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
+async function checkoutContext() {
+  const cart = await retrieveCheckoutCart()
+  if (!cart || !checkoutAddressReady(cart)) return null
+  const methods = await listCartPaymentMethods(cart.region_id ?? cart.region?.id ?? "", cart.currency_code)
+  return { cart, methods }
+}
 
-  return sdk.store.payment
-    .initiatePaymentSession(cart, data, {}, headers)
-    .then(async (resp) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag, { expire: 0 })
-      return resp
-    })
-    .catch(medusaError)
+export async function initiatePaymentSession(providerId: string, country: string) {
+  if (!isAlipay(providerId) && !isManual(providerId)) return false
+  const context = await checkoutContext()
+  if (!context?.methods.some(method => method.id === providerId)) return false
+  const { cart, methods } = context
+  const returnUrl = checkoutReturnUrl(country)
+  if (isAlipay(providerId) && !returnUrl) return false
+  if (checkoutSelection(cart, methods, country)?.session.provider_id === providerId) return true
+
+  const result = await sdk.store.payment.initiatePaymentSession(cart, {
+    provider_id: providerId,
+    data: isAlipay(providerId) ? { cart_id: cart.id, country_code: country, return_url: returnUrl } : {},
+  }, { fields: "*payment_sessions" }, await getAuthHeaders()).catch(() => null)
+  const cartCacheTag = await getCacheTag("carts")
+  if (cartCacheTag) revalidateTag(cartCacheTag, { expire: 0 })
+  if (!result?.payment_collection) return false
+  return checkoutSelection({ ...cart, payment_collection: result.payment_collection }, methods, country)?.session.provider_id === providerId
+}
+
+export async function prepareAlipayRedirect(trade: string, amount: string, country: string, device: CashierDevice) {
+  if (!isLiveTrade(trade) || (device !== "desktop" && device !== "mobile")) return null
+  const context = await checkoutContext()
+  const selection = context && checkoutSelection(context.cart, context.methods, country)
+  return selection?.kind === "alipay" && selection.trade === trade && selection.amount === amount ? selection[device] : null
 }
 
 export async function applyPromotions(codes: string[]) {
@@ -391,16 +409,11 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
   )
 }
 
-/**
- * Places an order for a cart. If no cart ID is provided, it will use the cart ID from the cookies.
- * @param cartId - optional - The ID of the cart to place an order for.
- * @returns The cart object if the order was successful, or null if not.
- */
-export async function placeOrder(cartId?: string) {
-  const id = cartId || (await getCartId())
-
-  if (!id) {
-    throw new Error("No existing cart found when placing an order")
+export async function placeOrder(expectedInvoiceSession: string) {
+  const context = await checkoutContext()
+  const selection = context && checkoutSelection(context.cart, context.methods, "")
+  if (!context || selection?.kind !== "manual" || selection.session.id !== expectedInvoiceSession) {
+    throw new Error("Select your payment method again before placing an invoice order.")
   }
 
   const headers = {
@@ -408,13 +421,13 @@ export async function placeOrder(cartId?: string) {
   }
 
   const cartRes = await sdk.store.cart
-    .complete(id, {}, headers)
+    .complete(context.cart.id, {}, headers)
     .then(async (cartRes) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
       return cartRes
     })
-    .catch(medusaError)
+    .catch(() => { throw new Error("Unable to place this invoice order.") })
 
   if (cartRes?.type === "order") {
     const countryCode =
@@ -437,6 +450,9 @@ export async function placeOrder(cartId?: string) {
  * @param countryCode
  */
 export async function updateRegion(countryCode: string, currentPath: string) {
+  if (!/^[a-z]{2}$/.test(countryCode)) throw new Error("Invalid country")
+  const { safeMarketPath } = await import("@lib/market/preferences")
+  const destination = safeMarketPath(`/${countryCode}${currentPath}`, countryCode)
   const cartId = await getCartId()
   const region = await getRegion(countryCode)
 
@@ -447,16 +463,16 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   if (cartId) {
     await updateCart({ region_id: region.id })
     const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag, { expire: 0 })
+    if (cartCacheTag) revalidateTag(cartCacheTag, { expire: 0 })
   }
 
   const regionCacheTag = await getCacheTag("regions")
-  revalidateTag(regionCacheTag, { expire: 0 })
+  if (regionCacheTag) revalidateTag(regionCacheTag, { expire: 0 })
 
   const productsCacheTag = await getCacheTag("products")
-  revalidateTag(productsCacheTag, { expire: 0 })
+  if (productsCacheTag) revalidateTag(productsCacheTag, { expire: 0 })
 
-  redirect(`/${countryCode}${currentPath}`)
+  redirect(`/${countryCode}${destination}`)
 }
 
 export async function listCartOptions() {

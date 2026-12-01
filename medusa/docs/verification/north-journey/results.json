@@ -1,0 +1,68 @@
+[
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "initialCount": 8,
+    "initialWidth": {
+      "viewport": 390,
+      "document": 390
+    },
+    "expandedCount": 68,
+    "collapseButtons": 1,
+    "variantImage": "/image/67.svg",
+    "tableCount": 1,
+    "checkoutLinks": 2,
+    "rawTableVisible": false,
+    "rawBuyVisible": false,
+    "englishTitle": true,
+    "englishPlaceholder": "Ask by budget, room, voltage, shipping, or order...",
+    "panelBounds": {
+      "x": 16,
+      "y": 176,
+      "width": 358,
+      "height": 540
+    },
+    "finalWidth": 390,
+    "errors": [],
+    "expandedState": "true",
+    "collapsedState": "false",
+    "collapsedCount": 8,
+    "collapsedImage": "/image/67.svg",
+    "keyboardCollapsedCount": 8
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "initialCount": 8,
+    "initialWidth": {
+      "viewport": 1440,
+      "document": 1440
+    },
+    "expandedCount": 68,
+    "collapseButtons": 1,
+    "variantImage": "/image/67.svg",
+    "tableCount": 1,
+    "checkoutLinks": 2,
+    "rawTableVisible": false,
+    "rawBuyVisible": false,
+    "englishTitle": true,
+    "englishPlaceholder": "Ask by budget, room, voltage, shipping, or order...",
+    "panelBounds": {
+      "x": 1040,
+      "y": 340,
+      "width": 380,
+      "height": 540
+    },
+    "finalWidth": 1440,
+    "errors": [],
+    "expandedState": "true",
+    "collapsedState": "false",
+    "collapsedCount": 8,
+    "collapsedImage": "/image/67.svg",
+    "keyboardCollapsedCount": 8
+  }
+]

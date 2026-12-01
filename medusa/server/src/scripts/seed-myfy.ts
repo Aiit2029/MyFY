@@ -52,10 +52,7 @@ export default async function seed({ container }: ExecArgs) {
     { name: "TEST US", currency_code: "usd", countries: ["us"] },
     { name: "TEST EU", currency_code: "eur", countries: ["de", "fr"] },
   ]
-  const paymentProviders =
-    process.env.ALIPAY_ENABLED === "false"
-      ? ["pp_system_default"]
-      : ["pp_system_default", "pp_alipay-sandbox_alipay-sandbox"]
+  const paymentProviders = ["pp_system_default"]
   const seededRegions: { id: string; name: string; currency_code: string }[] = []
   for (const spec of specs) {
     let [region] = await regions.listRegions({ name: spec.name })

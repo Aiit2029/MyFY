@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 interface Citation {
   title: string
@@ -97,7 +97,7 @@ function renderInline(text: string): React.ReactNode[] {
       if (trailing) nodes.push(trailing)
     } else {
       const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(token)
-      if (m) {
+      if (m && !m[2].startsWith("//") && !m[2].includes("\\")) {
         nodes.push(
           <a
             key={`a-${key++}`}
@@ -118,16 +118,26 @@ function renderInline(text: string): React.ReactNode[] {
 }
 
 function isTableSeparator(line: string): boolean {
-  return /^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(line.trim())
+  const cells = parseTableRow(line)
+  return cells.length > 0 && cells.every((cell) => /^:?-+:?$/.test(cell))
 }
 
 function parseTableRow(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((cell) => cell.trim())
+  const text = line.trim()
+  const cells = [""]
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    if (char === "\\" && (text[index + 1] === "|" || text[index + 1] === "\\")) {
+      cells[cells.length - 1] += text[++index]
+    } else if (char === "|") {
+      cells.push("")
+    } else {
+      cells[cells.length - 1] += char
+    }
+  }
+  if (text.startsWith("|")) cells.shift()
+  if (cells[cells.length - 1] === "" && text.endsWith("|")) cells.pop()
+  return cells.map((cell) => cell.trim())
 }
 
 function renderFormattedReply(content: string): React.ReactNode {
@@ -207,7 +217,7 @@ function renderFormattedReply(content: string): React.ReactNode {
   return <div className="space-y-1.5 leading-relaxed">{blocks}</div>
 }
 
-export default function AiShoppingAssistant() {
+export default function AiShoppingAssistant({ inNorthHeader = false }: { inNorthHeader?: boolean }) {
   const params = useParams()
   const pathname = usePathname()
   const countryCode = typeof params?.countryCode === "string" ? params.countryCode : "us"
@@ -215,6 +225,15 @@ export default function AiShoppingAssistant() {
   const isProductPage = Boolean(pathname && pathname.includes("/products/"))
 
   const [open, setOpen] = useState(false)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (open && inNorthHeader) closeRef.current?.focus({ preventScroll: true })
+  }, [open, inNorthHeader])
+  const closePanel = () => {
+    setOpen(false)
+    if (inNorthHeader) requestAnimationFrame(() => toggleRef.current?.focus({ preventScroll: true }))
+  }
   const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
@@ -247,7 +266,7 @@ export default function AiShoppingAssistant() {
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: data.message || "请求失败，请稍后重试。" },
+          { role: "assistant", content: data.message || "Unable to send your message. Please try again." },
         ])
       } else {
         // P1-8: Deduplicate citations by url_path so duplicate chunks never repeat
@@ -273,7 +292,7 @@ export default function AiShoppingAssistant() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "网络连接异常，请稍后重试。" },
+        { role: "assistant", content: "Connection failed. Please try again." },
       ])
     } finally {
       setLoading(false)
@@ -282,23 +301,30 @@ export default function AiShoppingAssistant() {
 
   return (
     <div
-      className={`fixed right-4 small:right-5 z-[55] font-sans transition-all ${
+      className={`${inNorthHeader ? isProductPage ? "small:fixed small:left-5" : "small:fixed small:right-5" : "fixed right-4 small:right-5"} z-[55] font-sans transition-all ${
         isProductPage ? "bottom-32 small:bottom-5" : "bottom-5"
       }`}
     >
       {!open ? (
         <button
           type="button"
+          ref={toggleRef}
           onClick={() => setOpen(true)}
+          aria-label={inNorthHeader ? "Lighting concierge" : undefined}
+          aria-haspopup={inNorthHeader ? "dialog" : undefined}
           data-testid="ai-assistant-toggle"
           className="flex items-center gap-2 rounded-full bg-shop-primary px-4 py-2.5 small:py-3 text-xs small:text-sm font-medium text-white shadow-lg transition hover:opacity-95"
         >
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
-          Lighting Concierge
+          {inNorthHeader && <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="small:hidden"><path d="M20.5 11.1a7.9 7.9 0 0 1-8.2 7.6 9.2 9.2 0 0 1-2.8-.4l-4.6 1.4 1-3.7a7.2 7.2 0 0 1-1.9-4.9 7.9 7.9 0 0 1 8.3-7.5 7.9 7.9 0 0 1 8.2 7.5Z"/><path d="M8.5 10.6h7M8.5 13.5h4"/></svg>}
+          <span className={`${inNorthHeader ? "hidden small:inline-block" : "inline-block"} h-2 w-2 rounded-full bg-emerald-400`} />
+          <span className={inNorthHeader ? "hidden small:inline" : undefined}>Lighting Concierge</span>
         </button>
       ) : (
         <div
           data-testid="ai-assistant-panel"
+          role={inNorthHeader ? "dialog" : undefined}
+          aria-label={inNorthHeader ? "Lighting concierge" : undefined}
+          onKeyDown={event => { if (inNorthHeader && event.key === "Escape") { event.stopPropagation(); closePanel() } }}
           className="flex h-[540px] max-h-[75vh] small:max-h-[82vh] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
         >
           <div className="flex items-center justify-between border-b border-zinc-200 bg-shop-primary px-4 py-3 text-white">
@@ -308,7 +334,8 @@ export default function AiShoppingAssistant() {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              ref={closeRef}
+              onClick={closePanel}
               className="rounded px-2 py-1 text-xs text-white/80 hover:bg-white/10 hover:text-white"
               aria-label="Close AI assistant"
             >
@@ -359,7 +386,7 @@ export default function AiShoppingAssistant() {
                             <span className="font-semibold text-zinc-900">
                               {card.price != null
                                 ? `${card.currency_code.toLowerCase() === "eur" ? "€" : "$"}${card.price}`
-                                : "查看详情"}
+                                : "View details"}
                             </span>
                           </div>
                         </div>

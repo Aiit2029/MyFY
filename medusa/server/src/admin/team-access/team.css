@@ -1,0 +1,25 @@
+.myfy-team .team-person { width: min(100%, 32rem); }
+.myfy-team .team-person select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.myfy-team .team-switcher h2 { font-size: 1rem; color: var(--studio-ink); }
+.myfy-team .team-editor-head { align-items: flex-start; margin-bottom: 16px; }
+.myfy-team .team-editor-head p { font-size: .85rem; }
+.myfy-team .team-guide { padding: 10px 0; border-block: 1px solid var(--studio-line); }
+.myfy-team .team-guide summary { cursor: pointer; font-weight: 550; }
+.myfy-team .team-guide dl { display: grid; gap: 5px; margin: 10px 0 0; }
+.myfy-team .team-guide dl > div { display: flex; gap: 4px 12px; align-items: baseline; flex-wrap: wrap; }
+.myfy-team .team-guide dt { min-width: 8rem; font-weight: 550; }
+.myfy-team .team-guide dd { color: var(--studio-text); margin: 0; }
+.myfy-team .team-filter { max-width: 26rem; margin-block: 17px 10px; }
+.myfy-team .team-sites { border-top: 1px solid var(--studio-line); max-height: clamp(15rem, 45vh, 34rem); overflow-y: auto; }
+.myfy-team .team-site { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--studio-line); }
+.myfy-team .team-site strong { color: var(--studio-ink); font-size: .9rem; font-weight: 550; }
+.myfy-team .team-site small { font-weight: 400; }
+.myfy-team .team-site select { width: 10rem; max-width: 100%; }
+.myfy-team .team-role-hint { margin-top: 12px; }
+.myfy-team .team-handoff { display: grid; gap: 4px; justify-items: start; }
+.myfy-team .team-create-fields { display: grid; gap: 12px; margin: 16px 0; }
+.myfy-team .team-create-fields > small { margin-top: -8px; }
+@container storefront-studio (max-width: 400px) {
+  .myfy-team .team-site { grid-template-columns: minmax(0, 1fr) minmax(0, 8rem); }
+  .myfy-team .team-site select { width: 100%; min-width: 0; }
+}

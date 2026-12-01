@@ -3,7 +3,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { STORE_NAME } from "@lib/util/site"
 import { PolicyPage, PolicySection } from "@modules/policies/templates"
 
-export const dynamic = "force-static"
+export const dynamic = "force-dynamic"
 export const revalidate = 60
 
 export const metadata: Metadata = {

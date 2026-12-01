@@ -1,0 +1,994 @@
+{
+  "time": "2026-11-30T04:20:09.308Z",
+  "positions": [
+    {
+      "view": "desktop",
+      "position": "top",
+      "scroll": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 20,
+          "y": 836,
+          "w": 168,
+          "h": 44
+        },
+        "add": {
+          "x": 963,
+          "y": 757,
+          "w": 412,
+          "h": 48
+        },
+        "alipay": {
+          "x": 838,
+          "y": 817,
+          "w": 537,
+          "h": 48
+        },
+        "bar": null,
+        "mobileAdd": null
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            1169,
+            781
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            1107,
+            841
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": null
+      },
+      "broken": []
+    },
+    {
+      "view": "desktop",
+      "position": "lower-edge",
+      "scroll": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 20,
+          "y": 836,
+          "w": 168,
+          "h": 44
+        },
+        "add": {
+          "x": 963,
+          "y": 757,
+          "w": 412,
+          "h": 48
+        },
+        "alipay": {
+          "x": 838,
+          "y": 817,
+          "w": 537,
+          "h": 48
+        },
+        "bar": null,
+        "mobileAdd": null
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            1169,
+            781
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            1107,
+            841
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": null
+      },
+      "broken": []
+    },
+    {
+      "view": "desktop",
+      "position": "center",
+      "scroll": 325,
+      "viewport": [
+        1440,
+        900
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 20,
+          "y": 836,
+          "w": 168,
+          "h": 44
+        },
+        "add": {
+          "x": 963,
+          "y": 432,
+          "w": 412,
+          "h": 48
+        },
+        "alipay": {
+          "x": 838,
+          "y": 492,
+          "w": 537,
+          "h": 48
+        },
+        "bar": null,
+        "mobileAdd": null
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            1169,
+            456
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            1107,
+            516
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": null
+      },
+      "broken": []
+    },
+    {
+      "view": "desktop",
+      "position": "top-edge",
+      "scroll": 685,
+      "viewport": [
+        1440,
+        900
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 20,
+          "y": 836,
+          "w": 168,
+          "h": 44
+        },
+        "add": {
+          "x": 963,
+          "y": 72,
+          "w": 412,
+          "h": 48
+        },
+        "alipay": {
+          "x": 838,
+          "y": 132,
+          "w": 537,
+          "h": 48
+        },
+        "bar": null,
+        "mobileAdd": null
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            1169,
+            96
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            1107,
+            156
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": null
+      },
+      "broken": []
+    },
+    {
+      "view": "mobile",
+      "position": "top",
+      "scroll": 0,
+      "viewport": [
+        390,
+        844
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 181,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 143,
+          "y": 1223,
+          "w": 229,
+          "h": 48
+        },
+        "alipay": {
+          "x": 18,
+          "y": 1283,
+          "w": 355,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 749,
+          "w": 390,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 200,
+          "y": 792,
+          "w": 174,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            258,
+            1247
+          ],
+          "hitOwn": null,
+          "hit": null
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            196,
+            1307
+          ],
+          "hitOwn": null,
+          "hit": null
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            287,
+            812
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "mobile",
+      "position": "lower-edge",
+      "scroll": 455,
+      "viewport": [
+        390,
+        844
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 181,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 143,
+          "y": 768,
+          "w": 229,
+          "h": 48
+        },
+        "alipay": {
+          "x": 18,
+          "y": 828,
+          "w": 355,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 749,
+          "w": 390,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 200,
+          "y": 792,
+          "w": 174,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            258,
+            792
+          ],
+          "hitOwn": false,
+          "hit": "mobile-cart-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            196,
+            852
+          ],
+          "hitOwn": null,
+          "hit": null
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            287,
+            812
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "mobile",
+      "position": "center",
+      "scroll": 818,
+      "viewport": [
+        390,
+        844
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 181,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 143,
+          "y": 405,
+          "w": 229,
+          "h": 48
+        },
+        "alipay": {
+          "x": 18,
+          "y": 465,
+          "w": 355,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 749,
+          "w": 390,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 200,
+          "y": 792,
+          "w": 174,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            258,
+            429
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            196,
+            489
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            287,
+            812
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "mobile",
+      "position": "top-edge",
+      "scroll": 1156,
+      "viewport": [
+        390,
+        844
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 181,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 143,
+          "y": 67,
+          "w": 229,
+          "h": 48
+        },
+        "alipay": {
+          "x": 18,
+          "y": 127,
+          "w": 355,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 749,
+          "w": 390,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 200,
+          "y": 792,
+          "w": 174,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            258,
+            91
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            196,
+            151
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            287,
+            812
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "narrow",
+      "position": "top",
+      "scroll": 0,
+      "viewport": [
+        320,
+        740
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 141,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 142,
+          "y": 1194,
+          "w": 162,
+          "h": 48
+        },
+        "alipay": {
+          "x": 16,
+          "y": 1254,
+          "w": 288,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 645,
+          "w": 320,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 165,
+          "y": 688,
+          "w": 139,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            223,
+            1218
+          ],
+          "hitOwn": null,
+          "hit": null
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            160,
+            1278
+          ],
+          "hitOwn": null,
+          "hit": null
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            235,
+            708
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "narrow",
+      "position": "lower-edge",
+      "scroll": 521,
+      "viewport": [
+        320,
+        740
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 141,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 142,
+          "y": 673,
+          "w": 162,
+          "h": 48
+        },
+        "alipay": {
+          "x": 16,
+          "y": 733,
+          "w": 288,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 645,
+          "w": 320,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 165,
+          "y": 688,
+          "w": 139,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            223,
+            697
+          ],
+          "hitOwn": false,
+          "hit": "mobile-cart-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            160,
+            757
+          ],
+          "hitOwn": null,
+          "hit": null
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            235,
+            708
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "narrow",
+      "position": "center",
+      "scroll": 839,
+      "viewport": [
+        320,
+        740
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 141,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 142,
+          "y": 355,
+          "w": 162,
+          "h": 48
+        },
+        "alipay": {
+          "x": 16,
+          "y": 415,
+          "w": 288,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 645,
+          "w": 320,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 165,
+          "y": 688,
+          "w": 139,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            223,
+            379
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            160,
+            439
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            235,
+            708
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    },
+    {
+      "view": "narrow",
+      "position": "top-edge",
+      "scroll": 1135,
+      "viewport": [
+        320,
+        740
+      ],
+      "boxes": {
+        "concierge": {
+          "x": 141,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        "add": {
+          "x": 142,
+          "y": 59,
+          "w": 162,
+          "h": 48
+        },
+        "alipay": {
+          "x": 16,
+          "y": 119,
+          "w": 288,
+          "h": 48
+        },
+        "bar": {
+          "x": 0,
+          "y": 645,
+          "w": 320,
+          "h": 95
+        },
+        "mobileAdd": {
+          "x": 165,
+          "y": 688,
+          "w": 139,
+          "h": 40
+        }
+      },
+      "overlaps": {
+        "add": 0,
+        "alipay": 0,
+        "bar": 0,
+        "mobileAdd": 0
+      },
+      "hits": {
+        "add": {
+          "text": "Add to Cart",
+          "center": [
+            223,
+            83
+          ],
+          "hitOwn": true,
+          "hit": "add-product-button"
+        },
+        "alipay": {
+          "text": "Buy Now · Alipay Express Checkout",
+          "center": [
+            160,
+            143
+          ],
+          "hitOwn": true,
+          "hit": "buy-now-alipay-button"
+        },
+        "mobileAdd": {
+          "text": "Add to cart",
+          "center": [
+            235,
+            708
+          ],
+          "hitOwn": true,
+          "hit": "mobile-cart-button"
+        }
+      },
+      "broken": []
+    }
+  ],
+  "snapshots": {
+    "desktop": {
+      "size": {
+        "before": "30 cm / 11.8″",
+        "after": "50 cm / 19.7″",
+        "variantQuery": true,
+        "visiblePrice": "$204.20"
+      },
+      "families": [
+        {
+          "route": "/us/store?category=pendant",
+          "products": [
+            "nordic-lotus-flower-design-pendant-lamp",
+            "feranox-pendant-light-stacked-disc-design-pendant-modern-style-for-dining-room",
+            "stonea-milk-glass-pendant-light-for-modern-interior-spaces",
+            "lava-swag-pendant-lamp-4enljnnw",
+            "molten-form-pendant-light",
+            "danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room"
+          ],
+          "prices": [
+            89,
+            85,
+            59,
+            124,
+            74,
+            140.39
+          ]
+        },
+        {
+          "route": "/us/store?category=ceiling",
+          "products": [
+            "torvella-round-ceiling-light-sculptural-disc-flush-mount-modern-natural-bedroom-lighting",
+            "fluxo-adjustable-multi-head-ceiling-lamp-for-living-room-or-dining-area"
+          ],
+          "prices": [
+            150,
+            110
+          ]
+        },
+        {
+          "route": "/us/store?category=wall",
+          "products": [
+            "swivel-arm-contemporary-metal-wall-light"
+          ],
+          "prices": [
+            119
+          ]
+        },
+        {
+          "route": "/us/store?category=table",
+          "products": [
+            "small-orra-glass-table-lamp-baya",
+            "lazy-dog-sculpture-geometric-iron-design-modern-home-decor-for-living-rooms-and-offices",
+            "fluxo-adjustable-multi-head-ceiling-lamp-for-living-room-or-dining-area"
+          ],
+          "prices": [
+            102,
+            67,
+            110
+          ]
+        }
+      ],
+      "search": {
+        "route": "/us/search?q=Torvella",
+        "result": "Torvella Round Ceiling Light Sculptural Disc Flush Mount - Modern Natural Bedroom Lighting\nFrom\n\n$150.00\n\n9 options"
+      },
+      "emptyCart": "Cart You don't have anything in your cart. Let's change that, use the link below to start browsing our products. Explore products"
+    },
+    "mobile": {
+      "size": {
+        "before": "30 cm / 11.8″",
+        "after": "50 cm / 19.7″",
+        "variantQuery": true,
+        "visiblePrice": "$204.20"
+      },
+      "families": [
+        {
+          "route": "/us/store?category=pendant",
+          "products": [
+            "nordic-lotus-flower-design-pendant-lamp",
+            "feranox-pendant-light-stacked-disc-design-pendant-modern-style-for-dining-room",
+            "stonea-milk-glass-pendant-light-for-modern-interior-spaces",
+            "lava-swag-pendant-lamp-4enljnnw",
+            "molten-form-pendant-light",
+            "danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room"
+          ],
+          "prices": [
+            89,
+            85,
+            59,
+            124,
+            74,
+            140.39
+          ]
+        },
+        {
+          "route": "/us/store?category=ceiling",
+          "products": [
+            "torvella-round-ceiling-light-sculptural-disc-flush-mount-modern-natural-bedroom-lighting",
+            "fluxo-adjustable-multi-head-ceiling-lamp-for-living-room-or-dining-area"
+          ],
+          "prices": [
+            150,
+            110
+          ]
+        },
+        {
+          "route": "/us/store?category=wall",
+          "products": [
+            "swivel-arm-contemporary-metal-wall-light"
+          ],
+          "prices": [
+            119
+          ]
+        },
+        {
+          "route": "/us/store?category=table",
+          "products": [
+            "small-orra-glass-table-lamp-baya",
+            "lazy-dog-sculpture-geometric-iron-design-modern-home-decor-for-living-rooms-and-offices",
+            "fluxo-adjustable-multi-head-ceiling-lamp-for-living-room-or-dining-area"
+          ],
+          "prices": [
+            102,
+            67,
+            110
+          ]
+        }
+      ],
+      "search": {
+        "route": "/us/search?q=Torvella",
+        "result": "Torvella Round Ceiling Light Sculptural Disc Flush Mount - Modern Natural Bedroom Lighting\nFrom\n\n$150.00\n\n9 options"
+      },
+      "emptyCart": "Cart You don't have anything in your cart. Let's change that, use the link below to start browsing our products. Explore products"
+    }
+  },
+  "anomalies": []
+}

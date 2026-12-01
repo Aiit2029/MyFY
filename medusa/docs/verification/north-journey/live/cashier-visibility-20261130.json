@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-11-30T03:18:55.472Z",
+  "scope": "deployed North signing component, Singapore egress; no storefront cart",
+  "currency": "CNY",
+  "amount": "0.01",
+  "signed": true,
+  "documentResponses": [
+    {
+      "host": "openapi-sandbox.dl.alipaydev.com",
+      "path": "/gateway.do",
+      "status": 302
+    },
+    {
+      "host": "unitradeprod-sandbox.dl.alipaydev.com",
+      "path": "/appAssign.htm",
+      "status": 302
+    },
+    {
+      "host": "excashier-sandbox.dl.alipaydev.com",
+      "path": "/standard/auth.htm",
+      "status": 200
+    }
+  ],
+  "blocked": [
+    {
+      "method": "GET",
+      "host": "a.alipayobjects.com",
+      "path": "/",
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "host": "a.alipayobjects.com",
+      "path": "/static/ar/",
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "host": "as.alipayobjects.com",
+      "path": "/",
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "host": "other-origin",
+      "path": "[withheld]",
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "host": "other-origin",
+      "path": "[withheld]",
+      "resource": "image"
+    },
+    {
+      "method": "GET",
+      "host": "other-origin",
+      "path": "[withheld]",
+      "resource": "fetch"
+    },
+    {
+      "method": "POST",
+      "host": "other-origin",
+      "path": "[withheld]",
+      "resource": "fetch"
+    }
+  ],
+  "markers": {
+    "exactAmount": true,
+    "currencyAmount": true,
+    "subjectVisible": true,
+    "cashierTitle": false,
+    "scanPaymentText": true,
+    "qrVisible": false,
+    "visiblePayControl": false,
+    "errorCode": null,
+    "errorPage": false,
+    "loginText": true,
+    "cashierVisible": false
+  },
+  "signedGatewayFetches": 1,
+  "nonGetRequestsSent": 0,
+  "operatorClicks": 0,
+  "finalHost": "excashier-sandbox.dl.alipaydev.com",
+  "finalHttp": 200,
+  "result": "cashier-not-confirmed",
+  "finishedAt": "2026-11-30T03:19:28.157Z"
+}

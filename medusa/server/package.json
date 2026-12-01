@@ -13,7 +13,10 @@
     "seed": "medusa exec ./src/scripts/seed-myfy.ts",
     "typecheck": "tsc --noEmit",
     "import:products": "node ./tools/import-products.cjs",
-    "test:unit": "node --require ts-node/register --test src/import/*.test.ts src/analytics/*.test.ts src/modules/alipay-sandbox/*.test.ts src/modules/mailpit-notification/*.test.ts src/ai/*.test.ts",
+    "test:unit": "node --require ts-node/register --test src/import/*.test.ts src/analytics/*.test.ts src/modules/alipay-sandbox/*.test.ts src/modules/mailpit-notification/*.test.ts src/ai/*.test.ts src/site-studio/*.test.ts",
+    "test:site-studio": "node --require ts-node/register --test src/site-studio/*.test.ts",
+    "test:team-access": "node --require ts-node/register --test employee/*.test.ts src/team-access/*.test.ts src/admin/team-access/*.test.ts",
+    "build:employee": "vite build employee --base /static/team/ --outDir ../.medusa/server/static/team",
     "eval:ai": "node --require ts-node/register src/ai/eval.ts",
     "index:rag": "medusa exec ./src/scripts/index-rag.ts",
     "publish:north": "medusa exec ./src/scripts/publish-north-catalog.ts",
@@ -23,11 +26,13 @@
     "@medusajs/admin-sdk": "2.23.1",
     "@medusajs/cli": "2.23.1",
     "@medusajs/framework": "2.23.1",
-    "@medusajs/medusa": "2.23.1"
+    "@medusajs/medusa": "2.23.1",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@swc/core": "1.15.43",
     "@types/node": "22.15.30",
+    "@types/pg": "8.15.6",
     "@types/react": "18.3.23",
     "@types/react-dom": "18.3.7",
     "react": "18.3.1",

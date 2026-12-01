@@ -1,164 +1,32 @@
-"use client"
-
-import Accordion from "./accordion"
+import type { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { HttpTypes } from "@medusajs/types"
+import { detailCopy, type DetailLocale } from "../../detail-copy"
 
-type ProductTabsProps = {
-  product: HttpTypes.StoreProduct
-}
+type Props = { product: HttpTypes.StoreProduct; locale: DetailLocale; flagship: boolean }
 
-const ProductTabs = ({ product }: ProductTabsProps) => {
-  const tabs = [
-    {
-      label: "Specifications & Electrical",
-      component: <ProductInfoTab product={product} />,
-    },
-    {
-      label: "Shipping & Delivery",
-      component: <ShippingInfoTab />,
-    },
-    {
-      label: "Returns & 2-Year Warranty",
-      component: <ReturnsWarrantyTab />,
-    },
-    {
-      label: "Installation & Care",
-      component: <CareTab />,
-    },
+export default function ProductTabs({ product, locale, flagship }: Props) {
+  const words = detailCopy[locale]
+  const facts: [string, string][] = []
+  const material = product.material?.trim() || (flagship ? words.flagshipMaterial : "")
+  if (material) facts.push([words.material, material])
+  const finish = product.options?.find(option => /^(finish|surface finish|oberfläche|表面处理)$/i.test(option.title?.trim() ?? ""))
+  const values = Array.from(new Set((finish?.values ?? []).map(option => option.value?.trim()).filter(Boolean)))
+  if (values.length) facts.push([words.finish, values.join(locale === "zh" ? "、" : ", ")])
+  const sizes = [product.length, product.width, product.height]
+  const unit = product.metadata?.dimension_unit
+  if (typeof unit === "string" && ["mm", "cm", "m", "in"].includes(unit) && sizes.every(size => typeof size === "number" && Number.isFinite(size) && size > 0)) facts.push([words.dimensions, `${sizes.join(" × ")} ${unit}`])
+  if (typeof product.weight === "number" && Number.isFinite(product.weight) && product.weight > 0) facts.push([words.weight, `${product.weight.toLocaleString(locale)} g`])
+  if (flagship) facts.push([words.source, words.flagshipSource], [words.voltage, "110–240 V"], [words.diameter, "Ø 30 cm / Ø 50 cm"], [words.cord, words.flagshipCord], [words.coverage, words.flagshipWarranty])
+
+  const linkClass = "inline-block underline font-medium text-shop-primary pt-1"
+  const blocks = [
+    { heading: words.specs, body: facts.length ? <dl className="grid grid-cols-2 gap-x-6 gap-y-4">{facts.map(([label, value]) => <div key={label}><dt className="font-semibold text-grey-90">{label}</dt><dd>{value}</dd></div>)}</dl> : <p>{words.noSpecs}</p> },
+    { heading: words.shipping, body: <><p>{words.shippingText}</p><LocalizedClientLink href="/shipping" className={linkClass}>{words.shippingLink}</LocalizedClientLink></> },
+    { heading: words.returns, body: <><p>{words.returnsText}</p><div className="flex flex-wrap gap-4"><LocalizedClientLink href="/returns" className={linkClass}>{words.returnLink}</LocalizedClientLink><LocalizedClientLink href="/warranty" className={linkClass}>{words.warrantyLink}</LocalizedClientLink></div></> },
+    { heading: words.care, body: <p>{words.careText}</p> },
   ]
-
-  return (
-    <div className="w-full pt-2">
-      <Accordion type="multiple" defaultValue={["Specifications & Electrical"]}>
-        {tabs.map((tab, i) => (
-          <Accordion.Item
-            key={i}
-            title={tab.label}
-            headingSize="medium"
-            value={tab.label}
-          >
-            {tab.component}
-          </Accordion.Item>
-        ))}
-      </Accordion>
-    </div>
-  )
+  return <div className="w-full pt-2">{blocks.map(({ heading, body }, index) => <details key={heading} open={index === 0} className="border-grey-20 border-t last:border-b px-1 py-3">
+    <summary className="cursor-pointer py-1 text-sm font-semibold text-grey-90">{heading}</summary>
+    <div className="text-xs leading-6 py-3 text-grey-70 space-y-2">{body}</div>
+  </details>)}</div>
 }
-
-const ProductInfoTab = ({ product }: ProductTabsProps) => {
-  const isFlagship = product.handle.includes("danish-design-pendant-light")
-  const desc = (product.description ?? "").toLowerCase()
-  const isIntegratedLed =
-    desc.includes("integrated led") ||
-    desc.includes("built-in led") ||
-    desc.includes("led strip")
-  const finishOption = product.options?.find((o) => /finish/i.test(o.title ?? ""))
-  const singleFinish =
-    finishOption?.values?.length === 1 ? finishOption.values[0].value : null
-
-  return (
-    <div className="text-xs leading-6 py-4 text-grey-70">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-        <div>
-          <span className="font-semibold text-grey-90 block">Material &amp; Finish</span>
-          <p>
-            {product.material ||
-              (isFlagship
-                ? "Spun Aluminum / Metal"
-                : singleFinish
-                  ? singleFinish
-                  : "Architectural Metal & Glass")}
-          </p>
-        </div>
-        <div>
-          <span className="font-semibold text-grey-90 block">Voltage</span>
-          <p>110V – 240V Worldwide</p>
-        </div>
-        <div>
-          <span className="font-semibold text-grey-90 block">Light Source</span>
-          <p>
-            {isFlagship
-              ? "E27 Base · Max 40W (Bulb not included)"
-              : isIntegratedLed
-                ? "Integrated LED (Included · 6-Month LED Warranty)"
-                : "Standard LED Compatible (See fixture specs below)"}
-          </p>
-        </div>
-        <div>
-          <span className="font-semibold text-grey-90 block">Dimensions / Weight</span>
-          <p>
-            {product.length && product.width && product.height
-              ? `${product.length}L × ${product.width}W × ${product.height}H`
-              : isFlagship
-                ? "Ø 30 cm (11.8″) or Ø 50 cm (19.7″)"
-                : product.weight
-                  ? `${product.weight} g`
-                  : "See size options above"}
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const ShippingInfoTab = () => (
-  <div className="text-xs leading-6 py-4 text-grey-70 space-y-2">
-    <p>
-      <strong>Free Standard Insured Shipping</strong> on orders over $50 ($20 under $50). In-stock
-      fixtures dispatch within <strong>3–5 business days</strong>; transit averages 7–14 business
-      days (or 3–7 business days with UPS/DHL Priority Express).
-    </p>
-    <p className="text-grey-60">
-      Please wait until your fixture physically arrives and passes inspection before scheduling an
-      electrician.
-    </p>
-    <LocalizedClientLink
-      href="/shipping"
-      className="inline-block underline font-medium text-shop-primary pt-1"
-    >
-      Read Full Shipping Policy →
-    </LocalizedClientLink>
-  </div>
-)
-
-const ReturnsWarrantyTab = () => (
-  <div className="text-xs leading-6 py-4 text-grey-70 space-y-2">
-    <p>
-      <strong>24-Hour Free Cancellation &amp; Edits:</strong> Modify finish, size, or cancel free
-      within 24 hours via <code>support@forlz.com</code>.
-    </p>
-    <p>
-      <strong>30-Day Mail-In Returns:</strong> Unused fixtures in original packaging may be
-      returned within 30 days of delivery. Damaged glass/shades reported within 7 days are replaced
-      free of charge.
-    </p>
-    <p>
-      <strong>2-Year Lighting Warranty:</strong> Structural &amp; hardware components covered for 2
-      years from delivery (6 months on integrated LED drivers/light sources).
-    </p>
-    <div className="flex gap-4 pt-1">
-      <LocalizedClientLink href="/returns" className="underline font-medium text-shop-primary">
-        Returns Policy →
-      </LocalizedClientLink>
-      <LocalizedClientLink href="/warranty" className="underline font-medium text-shop-primary">
-        Warranty Policy →
-      </LocalizedClientLink>
-    </div>
-  </div>
-)
-
-const CareTab = () => (
-  <div className="text-xs leading-6 py-4 text-grey-70 space-y-2">
-    <p>
-      Hardwired ceiling and wall lighting should be installed by a qualified licensed electrician.
-      Always disconnect power at the circuit breaker prior to installation or bulb replacement.
-    </p>
-    <p>
-      Clean matte aluminum, brass, and opal glass shades with a dry, lint-free microfiber cloth.
-      Avoid abrasive or ammonia-based cleaners.
-    </p>
-  </div>
-)
-
-export default ProductTabs

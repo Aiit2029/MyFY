@@ -9,6 +9,7 @@ import PaymentTest from "../payment-test"
 
 type PaymentContainerProps = {
   paymentProviderId: string
+  title?: string
   selectedPaymentOptionId: string | null
   disabled?: boolean
   children?: React.ReactNode
@@ -16,6 +17,7 @@ type PaymentContainerProps = {
 
 const PaymentContainer: React.FC<PaymentContainerProps> = ({
   paymentProviderId,
+  title,
   selectedPaymentOptionId,
   disabled = false,
   children,
@@ -40,7 +42,7 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
         <div className="flex items-center gap-x-4">
           <Radio checked={selectedPaymentOptionId === paymentProviderId} />
           <Text className="text-base-regular">
-            {paymentInfo?.title || paymentProviderId}
+            {title || paymentInfo?.title || paymentProviderId}
           </Text>
           {isManual(paymentProviderId) && isDevelopment && (
             <PaymentTest className="hidden small:block" />

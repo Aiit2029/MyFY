@@ -1,0 +1,78 @@
+{
+  "target": "Real loopback Medusa admin and isolated test data; no mocked network responses.",
+  "verifiedAt": "2026-11-30T05:48:55.647Z",
+  "browser": "158.0.4370.45",
+  "credentials": "Native admin login; session cookie. Credentials and identifiers omitted.",
+  "app": "/app/site-studio",
+  "scopes": {
+    "north": {
+      "products": {
+        "apiStatus": 200,
+        "count": 3,
+        "rendered": 3,
+        "channelCheckedOnEveryRow": true,
+        "sharedRows": 1,
+        "nativeManagementLinkPreservesChannel": true,
+        "nativePageReturnedSameScopedRecords": true
+      },
+      "orders": {
+        "apiStatus": 200,
+        "count": 1,
+        "rendered": 1,
+        "channelCheckedOnEveryRow": true,
+        "nativeManagementLinkPreservesChannel": true,
+        "nativePageReturnedSameScopedRecords": true
+      }
+    },
+    "craft": {
+      "products": {
+        "apiStatus": 200,
+        "count": 2,
+        "rendered": 2,
+        "channelCheckedOnEveryRow": true,
+        "sharedRows": 1,
+        "nativeManagementLinkPreservesChannel": true
+      },
+      "orders": {
+        "apiStatus": 200,
+        "count": 1,
+        "rendered": 1,
+        "channelCheckedOnEveryRow": true,
+        "nativeManagementLinkPreservesChannel": true
+      }
+    }
+  },
+  "languages": [
+    "en",
+    "zh",
+    "de"
+  ],
+  "nativeDetails": [
+    {
+      "route": "/app/products/[redacted]",
+      "matchingRecordHeading": true
+    },
+    {
+      "route": "/app/orders/[redacted]",
+      "matchingRecordHeading": true
+    }
+  ],
+  "files": [
+    "admin-north-products-en.png",
+    "admin-craft-products-zh.png",
+    "admin-native-product-heading.png",
+    "admin-craft-orders-de.png",
+    "admin-north-orders-en.png",
+    "admin-native-list-shortcuts.png",
+    "admin-mobile-craft-orders-de.png"
+  ],
+  "commerceWrites": 0,
+  "explicitChoiceBeforeUse": true,
+  "searchAndReset": true,
+  "siteSwitchIsolation": {
+    "exclusiveProductsOnBothSides": true,
+    "distinctOrderSets": true
+  },
+  "nativeListAndReturn": true,
+  "rememberedSiteAndCanonicalUrl": true
+}

@@ -1,6 +1,8 @@
 import { CreditCard } from "@medusajs/icons"
 import PayPal from "@modules/common/icons/paypal"
 import React from "react"
+import { ALIPAY_PROVIDER } from "@lib/checkout/payment"
+export { isAlipay, isManual } from "@lib/checkout/payment"
 
 const AlipayBadge = () => (
   <span className="inline-flex items-center justify-center rounded-md bg-[#1677ff] px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
@@ -17,11 +19,7 @@ export const paymentInfoMap: Record<
     title: "PayPal",
     icon: <PayPal />,
   },
-  pp_alipay_sandbox: {
-    title: "Alipay · 支付宝",
-    icon: <AlipayBadge />,
-  },
-  "pp_alipay-sandbox_alipay-sandbox": {
+  [ALIPAY_PROVIDER]: {
     title: "Alipay · 支付宝",
     icon: <AlipayBadge />,
   },
@@ -37,12 +35,6 @@ export const paymentInfoMap: Record<
 
 export const isPaypal = (providerId?: string) => {
   return providerId?.startsWith("pp_paypal")
-}
-export const isAlipay = (providerId?: string) => {
-  return providerId?.startsWith("pp_alipay")
-}
-export const isManual = (providerId?: string) => {
-  return providerId?.startsWith("pp_system_default")
 }
 export const getPaymentInfo = (providerId?: string) =>
   providerId ? paymentInfoMap[providerId] : undefined

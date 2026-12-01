@@ -1,0 +1,181 @@
+.header {
+  --paper: #f6f3ed;
+  --ink: #29271f;
+  --clay: #96442e;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 50;
+  color: var(--ink);
+  background-color: var(--paper);
+  border-block-end: 1px solid #d5cec2;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.5rem, 2vw, 2rem);
+  max-width: 90rem;
+  min-height: 4rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4.5vw, 4.5rem);
+}
+
+.wordmark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(0.3rem, 0.55vw, 0.55rem);
+  min-height: 44px;
+  white-space: nowrap;
+  font-family: var(--myfy-font-heading, Georgia, serif);
+  font-size: clamp(1.32rem, 5.6vw, 2.12rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.wordmark svg {
+  width: clamp(1.45rem, 6.4vw, 2.3rem);
+  height: auto;
+  color: var(--clay);
+}
+
+.links, .utilities {
+  align-items: center;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.links {
+  display: none;
+  gap: clamp(0.85rem, 1.8vw, 2rem);
+}
+
+.utilities {
+  display: flex;
+  align-self: stretch;
+  gap: clamp(0.2rem, 1.25vw, 1.35rem);
+  font-size: clamp(0.78rem, 3.2vw, 0.875rem);
+}
+
+.links a, .utilities > a, .utilities [data-testid="nav-menu-button"], .utilities [data-testid="nav-cart-link"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  white-space: nowrap;
+  text-underline-offset: 0.32em;
+}
+
+.utilities > a, .utilities [data-testid="nav-menu-button"], .utilities [data-testid="nav-cart-link"] {
+  min-width: 44px;
+}
+
+.utilities > .account {
+  display: none;
+}
+
+.links a:hover, .utilities > a:hover, .utilities [data-testid="nav-menu-button"]:hover, .utilities [data-testid="nav-cart-link"]:hover {
+  color: var(--clay);
+  text-decoration: underline;
+}
+
+.nav :is(a, button):focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+}
+
+.cart, .menu {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
+.cart [data-testid="nav-cart-dropdown"] {
+  color: var(--ink);
+  background-color: var(--paper);
+  border-color: #d5cec2;
+}
+
+.menu [data-testid="side-menu-backdrop"] {
+  background: rgb(41 39 31 / 30%);
+}
+
+.menu [id^="headlessui-popover-panel-"] {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(24rem, 100%);
+  height: 100dvh;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  backdrop-filter: none;
+}
+
+.menu [data-testid="nav-menu-popup"] {
+  align-items: stretch;
+  gap: 1.25rem;
+  padding: 1rem 1.5rem 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.menu [data-testid="close-menu-button"] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.menu [data-testid="nav-menu-popup"] > ul {
+  gap: 0.125rem;
+}
+
+.menu [data-testid="nav-menu-popup"] li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-family: var(--myfy-font-heading, Georgia, serif);
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.menu [data-testid="nav-menu-popup"] a:hover {
+  color: var(--clay);
+}
+
+.menu [data-testid="nav-menu-popup"] :global(.min-w-\[320px\]) {
+  min-width: 0;
+}
+
+@media (min-width: 42rem) {
+  .nav { min-height: 4.75rem; }
+  .utilities > .account { display: inline-flex; }
+}
+
+@media (min-width: 64rem) {
+  .links { display: flex; }
+  .concierge { display: contents; }
+}
+
+@media (max-width: 63.99rem) {
+  .concierge { display: grid; place-items: center; min-width: 44px; }
+  .concierge [data-testid="ai-assistant-toggle"] { width: 44px; height: 44px; padding: 0; justify-content: center; color: var(--ink); background: transparent; border-radius: 0; box-shadow: none; }
+  .concierge [data-testid="ai-assistant-toggle"]:hover { color: var(--clay); }
+  .concierge [data-testid="ai-assistant-panel"] { position: fixed; top: 4.25rem; right: .5rem; max-width: calc(100vw - 1rem); max-height: calc(100dvh - 5rem); }
+}
+@media (min-width: 42rem) and (max-width: 63.99rem) {
+  .concierge [data-testid="ai-assistant-panel"] { top: 5rem; max-height: calc(100dvh - 5.75rem); }
+}
+@media (max-width: 25rem) {
+  .nav { padding-inline: .5rem; gap: .25rem; }
+  .utilities { gap: 0; }
+}
+@media (max-width: 24rem) {
+  :global(html[lang^="de"]) .wordmark svg { display: none; }
+  :global(html[lang^="de"]) .wordmark { font-size: 1.2rem; }
+}

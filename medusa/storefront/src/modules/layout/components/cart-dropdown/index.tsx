@@ -9,6 +9,9 @@ import {
 import { retrieveCart } from "@lib/data/cart"
 import { CART_UPDATED_EVENT } from "@lib/util/cart-events"
 import { convertToLocale } from "@lib/util/money"
+import { useShopLanguage } from "@lib/market/context"
+import { label } from "@lib/market/labels"
+import { languageTags } from "@lib/market/preferences"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import DeleteButton from "@modules/common/components/delete-button"
@@ -30,6 +33,8 @@ const CartDropdown = ({
   // Statically rendered pages can't read the cart cookie, so the cart is loaded in the browser.
   const [clientCart, setClientCart] = useState<HttpTypes.StoreCart | null>(null)
   const cartState = serverCart ?? clientCart
+  const language = useShopLanguage()
+  const text = (value: string) => label(language,value)
   const [activeTimer, setActiveTimer] = useState<ReturnType<typeof setTimeout> | undefined>(
     undefined
   )
@@ -113,7 +118,7 @@ const CartDropdown = ({
             className="hover:text-ui-fg-base"
             href="/cart"
             data-testid="nav-cart-link"
-          >{`Cart (${totalItems})`}</LocalizedClientLink>
+          >{`${text("Cart")} (${totalItems})`}</LocalizedClientLink>
         </PopoverButton>
         <Transition
           show={cartDropdownOpen}
@@ -131,7 +136,7 @@ const CartDropdown = ({
             data-testid="nav-cart-dropdown"
           >
             <div className="p-4 flex items-center justify-center">
-              <h3 className="text-large-semi">Cart</h3>
+              <h3 className="text-large-semi">{text("Cart")}</h3>
             </div>
             {cartState && cartState.items?.length ? (
               <>
@@ -179,7 +184,7 @@ const CartDropdown = ({
                                   data-testid="cart-item-quantity"
                                   data-value={item.quantity}
                                 >
-                                  Quantity: {item.quantity}
+                                  {text("Quantity")}: {item.quantity}
                                 </span>
                               </div>
                               <div className="flex justify-end">
@@ -196,7 +201,7 @@ const CartDropdown = ({
                             className="mt-1"
                             data-testid="cart-item-remove-button"
                           >
-                            Remove
+                            {text("Remove")}
                           </DeleteButton>
                         </div>
                       </div>
@@ -205,8 +210,8 @@ const CartDropdown = ({
                 <div className="p-4 flex flex-col gap-y-4 text-small-regular">
                   <div className="flex items-center justify-between">
                     <span className="text-ui-fg-base font-semibold">
-                      Subtotal{" "}
-                      <span className="font-normal">(excl. taxes)</span>
+                      {text("Subtotal")}{" "}
+                      <span className="font-normal">{text("(excl. taxes)")}</span>
                     </span>
                     <span
                       className="text-large-semi"
@@ -216,6 +221,7 @@ const CartDropdown = ({
                       {convertToLocale({
                         amount: subtotal,
                         currency_code: cartState.currency_code,
+                        locale: languageTags[language],
                       })}
                     </span>
                   </div>
@@ -225,7 +231,7 @@ const CartDropdown = ({
                       size="large"
                       data-testid="go-to-cart-button"
                     >
-                      Go to cart
+                      {text("Go to cart")}
                     </Button>
                   </LocalizedClientLink>
                 </div>
@@ -236,12 +242,12 @@ const CartDropdown = ({
                   <div className="bg-gray-900 text-small-regular flex items-center justify-center w-6 h-6 rounded-full text-white">
                     <span>0</span>
                   </div>
-                  <span>Your shopping bag is empty.</span>
+                  <span>{text("Your shopping bag is empty.")}</span>
                   <div>
                     <LocalizedClientLink href="/store">
                       <>
                         <span className="sr-only">Go to all products page</span>
-                        <Button onClick={close}>Explore products</Button>
+                        <Button onClick={close}>{text("Explore products")}</Button>
                       </>
                     </LocalizedClientLink>
                   </div>

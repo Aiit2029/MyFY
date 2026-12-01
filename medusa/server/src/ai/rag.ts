@@ -92,7 +92,14 @@ export function buildProductDocuments(product: IndexableProduct): Omit<RagChunk,
   const header = `Product: ${product.title}\nHandle: ${product.handle}${
     variantLines.length ? `\nVariants & Prices:\n${variantLines.join("\n")}` : ""
   }`
-  const body = stripHtmlStructured(product.description ?? "")
+  let body = stripHtmlStructured(product.description ?? "")
+  const correctedLightSource = product.handle === "torvella-round-ceiling-light-sculptural-disc-flush-mount-modern-natural-bedroom-lighting" &&
+    /\bLight Source\s*:?\s*Integrated LED\b/i.test(body) &&
+    body.includes("Your Buying Companion") &&
+    body.includes("Bulbs are not included and need to be purchased separately.")
+  if (correctedLightSource) {
+    body = body.replace(/Bulbs are not included and need to be purchased separately\./g, "Integrated LED light source is built in and included.")
+  }
   const pieces = splitTextChunks(body ? `${header}\n\n${body}` : header, 700, 90)
   return pieces.map((content, idx) => ({
     id: `prod_${createHash("sha256").update(`${product.id}:${idx}`).digest("hex").slice(0, 20)}`,
@@ -103,7 +110,7 @@ export function buildProductDocuments(product: IndexableProduct): Omit<RagChunk,
     sales_channel_ids: product.sales_channel_ids,
     url_path: `/products/${product.handle}`,
     content,
-    metadata: { chunk_index: idx, variant_count: product.variants?.length ?? 0 },
+    metadata: { chunk_index: idx, variant_count: product.variants?.length ?? 0, ...(correctedLightSource ? { description_correction: "torvella-integrated-led" } : {}) },
   }))
 }
 
@@ -204,10 +211,42 @@ export function fuseHybridResults<T extends { id: string }>(
 export interface RagStore {
   upsert(chunks: RagChunk[]): Promise<number>
   search(query: string, opts: { salesChannelId?: string; topK?: number; config?: AiConfig }): Promise<RagSearchHit[]>
+  getPolicyChunks?(path: string, opts: { salesChannelId?: string }): Promise<RagSearchHit[]>
+}
+
+export function assemblePolicySources(hits: RagSearchHit[]): RagSearchHit[] {
+  const sources = new Map<string, RagSearchHit[]>()
+  for (const hit of hits) {
+    if (hit.chunk.source_type !== "policy") continue
+    const key = `${hit.chunk.source_id}:${hit.chunk.url_path}`
+    sources.set(key, [...(sources.get(key) ?? []), hit])
+  }
+  return [...sources.values()].flatMap((chunks) => {
+    chunks.sort((left, right) => Number(left.chunk.metadata.chunk_index ?? 0) - Number(right.chunk.metadata.chunk_index ?? 0))
+    let content = ""
+    for (const { chunk } of chunks) {
+      const piece = (chunk.content === chunk.title || chunk.content.startsWith(`${chunk.title}\n\n`)
+        ? chunk.content.slice(chunk.title.length)
+        : chunk.content).trim()
+      if (!piece || content.includes(piece)) continue
+      let overlap = Math.min(content.length, piece.length)
+      while (overlap > 0 && content.slice(-overlap) !== piece.slice(0, overlap)) overlap--
+      content += overlap ? piece.slice(overlap) : `${content ? "\n\n" : ""}${piece}`
+    }
+    if (!content) return []
+    return [{ ...chunks[0], chunk: { ...chunks[0].chunk, content, metadata: { ...chunks[0].chunk.metadata, source_chunk_ids: chunks.map((hit) => hit.chunk.id) } } }]
+  })
 }
 
 export class MemoryRagStore implements RagStore {
   private chunks = new Map<string, RagChunk>()
+
+  async getPolicyChunks(path: string, opts: { salesChannelId?: string }): Promise<RagSearchHit[]> {
+    return [...this.chunks.values()]
+      .filter((chunk) => chunk.source_type === "policy" && chunk.url_path === path &&
+        (!opts.salesChannelId || chunk.sales_channel_ids.includes("*") || chunk.sales_channel_ids.includes(opts.salesChannelId)))
+      .map(({ embedding, ...chunk }) => ({ chunk, vector_score: 0, lexical_score: 0, rrf_score: 0 }))
+  }
 
   async upsert(chunks: RagChunk[]): Promise<number> {
     for (const c of chunks) this.chunks.set(c.id, c)
@@ -256,6 +295,27 @@ export class MemoryRagStore implements RagStore {
 export class PgRagStore implements RagStore {
   private initialized = false
   private hasPgVector = false
+
+  async getPolicyChunks(path: string, opts: { salesChannelId?: string }): Promise<RagSearchHit[]> {
+    const pool = await this.getPool()
+    const { rows } = await pool.query(
+      `SELECT id, source_type, source_id, handle, title, sales_channel_ids, url_path, content, metadata
+       FROM myfy_ai_chunks WHERE source_type = 'policy' AND url_path = $1
+       AND ($2::text IS NULL OR '*' = ANY(sales_channel_ids) OR $2 = ANY(sales_channel_ids))
+       ORDER BY source_id, (metadata->>'chunk_index')::int, id`,
+      [path, opts.salesChannelId ?? null]
+    )
+    return rows.map((chunk) => ({ chunk, vector_score: 0, lexical_score: 0, rrf_score: 0 }))
+  }
+
+  async pruneProductChunks(sourceId: string, currentIds: string[]): Promise<void> {
+    if (!sourceId || !currentIds.length) return
+    const pool = await this.getPool()
+    await pool.query(
+      "DELETE FROM myfy_ai_chunks WHERE source_type = 'product' AND source_id = $1 AND NOT (id = ANY($2::text[]))",
+      [sourceId, currentIds]
+    )
+  }
 
   private async getPool() {
     const connectionString = process.env.DATABASE_URL

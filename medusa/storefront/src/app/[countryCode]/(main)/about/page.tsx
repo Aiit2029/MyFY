@@ -1,12 +1,15 @@
 import { Metadata } from "next"
 import Image from "next/image"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { getTheme } from "@themes"
+import { getShopLanguage } from "@lib/market/server"
+import { label } from "@lib/market/labels"
 
-export const dynamic = "force-static"
+export const dynamic = "force-dynamic"
 export const revalidate = 60
 
 export const metadata: Metadata = {
-  title: "About Forlz North",
+  title: `About ${getTheme().storeName}`,
   description:
     "Modern architectural lighting shaped by proportion, tactile materials, and calm atmosphere for thoughtful homes.",
 }
@@ -55,7 +58,12 @@ const MATERIALS = [
   },
 ]
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const theme = getTheme()
+  if (theme.id === "forlz-craft") {
+    const language = await getShopLanguage()
+    return <article className="content-container max-w-3xl py-16"><p>{label(language,"Studio")}</p><h1 className="font-shop-heading text-4xl my-5">{theme.storeName}</h1><p>{label(language,theme.hero.subtitle)}</p><LocalizedClientLink href="/store" className="inline-block underline mt-6">{label(language,"Collection")} →</LocalizedClientLink></article>
+  }
   return (
     <div className="bg-shop-bg text-shop-fg">
       <section className="border-b border-shop-border bg-white">

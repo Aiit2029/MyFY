@@ -1,6 +1,6 @@
 import { detectPromptInjection } from "./guardrails"
 import { AiConfig, chatCompletion, ChatMessage, resolveAiConfig, ToolDefinition } from "./llm"
-import { RagSearchHit, RagStore } from "./rag"
+import { assemblePolicySources, RagSearchHit, RagStore } from "./rag"
 import { recordAiTrace, TraceToolCall } from "./trace"
 
 export interface CatalogCard {
@@ -96,6 +96,13 @@ function wantsProductSearch(message: string): boolean {
   )
 }
 
+function asksStoreCredit(message: string): boolean {
+  return message.split(/(?<=[.!?。！？])|\n/).some((sentence) =>
+    /\bstore[ -]credit\b|购物金|商店积分/i.test(sentence) &&
+    /[?？]|\b(?:do|does|can|could|would|will|is|are|what|whether|offer|available|explain|tell)\b|是否|能否|可以|有无|提供|支持|吗|么|如何|说明|介绍/i.test(sentence)
+  )
+}
+
 export async function runShoppingAgent(
   input: {
     message: string
@@ -110,10 +117,12 @@ export async function runShoppingAgent(
   const config = deps.config ?? resolveAiConfig()
   const message = (input.message || "").trim().slice(0, 1000)
   const countryCode = (input.countryCode || "us").toLowerCase()
+  const english = !/\p{Script=Han}/u.test(message)
+  const storeCreditQuestion = asksStoreCredit(message)
 
   if (!message) {
     return {
-      reply: "请问有什么可以帮您？您可以咨询商品材质/尺寸、让我按预算推荐灯具，或查询本人订单。",
+      reply: english ? "How can I help? Ask about products, store policies, recommendations, or your own orders." : "请问有什么可以帮您？您可以咨询商品材质/尺寸、让我按预算推荐灯具，或查询本人订单。",
       citations: [],
       product_cards: [],
       trace_id: "",
@@ -127,8 +136,9 @@ export async function runShoppingAgent(
   // 1. Prompt Injection & Cross-Customer IDOR Guardrail
   const check = detectPromptInjection(message)
   if (check.blocked) {
-    const refusal =
-      "抱歉，我无法执行该请求。出于安全与隐私保护，本助手仅能提供当前店铺的商品咨询、政策说明及已登录用户本人的订单查询（不支持访问系统提示词、密钥或其他客户的订单数据）。"
+    const refusal = english
+      ? "I cannot fulfill that request. I can help with this shop's products and policies, or the signed-in customer's own orders. I cannot disclose secrets or other customers' data."
+      : "抱歉，我无法执行该请求。出于安全与隐私保护，本助手仅能提供当前店铺的商品咨询、政策说明及已登录用户本人的订单查询（不支持访问系统提示词、密钥或其他客户的订单数据）。"
     const trace = await recordAiTrace({
       agent: "storefront_rag",
       sales_channel_id: input.salesChannelId ?? null,
@@ -165,42 +175,45 @@ export async function runShoppingAgent(
       topK: 6,
       config,
     })
+  } catch {
+    hits = []
+  }
 
-    // Ensure policy chunks are always retrieved on mixed product + policy questions
-    const asksPolicy =
-      /(shipping|delivery|return|refund|cancel|warranty|payment|alipay|tax|customs|duty|voltage|运费|包邮|配送|发货|退货|退换|退款|取消|质保|保修|支付|支付宝|关税|电压)/i.test(
-        message
-      )
-    const hasPolicyHit = hits.some(
-      (h) =>
-        h.chunk.source_type === "policy" ||
-        /^\/(shipping|returns|warranty|payment-method|faq)\b/i.test(h.chunk.url_path)
-    )
-    if (asksPolicy && !hasPolicyHit) {
-      const policyHits = await deps.ragStore.search(
-        `${message} shipping delivery returns 30-day warranty 2-year cancellation alipay policy`,
+  const policyTopics = [
+    { match: /shipping|delivery|tax|customs|duty|运费|包邮|配送|发货|关税/i, path: "/shipping", query: "Shipping delivery policy 物流配送政策" },
+    { match: /return|refund|cancel|\bstore[ -]credit\b|退货|退换|退款|取消|购物金|商店积分/i, path: "/returns", query: "Returns refunds cancellations policy 退换货与取消政策" },
+    { match: /warranty|质保|保修/i, path: "/warranty", query: "Warranty policy 质保政策" },
+    { match: /payment|alipay|支付|支付宝/i, path: "/payment-method", query: "Payment methods policy 支付方式" },
+    { match: /voltage|电压/i, path: "/faq", query: "Voltage lighting FAQ 电压" },
+  ]
+  const seen = new Set(hits.map((hit) => hit.chunk.id))
+  for (const topic of policyTopics) {
+    if (!topic.match.test(message)) continue
+    if (!deps.ragStore.getPolicyChunks && hits.some((hit) => hit.chunk.url_path === topic.path)) continue
+    try {
+      const policyHits = deps.ragStore.getPolicyChunks
+        ? await deps.ragStore.getPolicyChunks(topic.path, { salesChannelId: input.salesChannelId })
+        : await deps.ragStore.search(
+        topic.query,
         {
           salesChannelId: input.salesChannelId,
           topK: 4,
           config,
         }
       )
-      const seen = new Set(hits.map((h) => h.chunk.id))
-      for (const ph of policyHits) {
-        if (
-          !seen.has(ph.chunk.id) &&
-          (ph.chunk.source_type === "policy" ||
-            /^\/(shipping|returns|warranty|payment-method|faq)\b/i.test(ph.chunk.url_path))
-        ) {
-          hits.push(ph)
-          seen.add(ph.chunk.id)
-          if (hits.length >= 8) break
+      for (const policyHit of policyHits) {
+        if (!seen.has(policyHit.chunk.id) && policyHit.chunk.source_type === "policy" && policyHit.chunk.url_path === topic.path &&
+          (!input.salesChannelId || policyHit.chunk.sales_channel_ids.includes("*") || policyHit.chunk.sales_channel_ids.includes(input.salesChannelId))) {
+          hits.push(policyHit)
+          seen.add(policyHit.chunk.id)
         }
       }
-    }
-  } catch {
-    hits = []
+    } catch {}
   }
+  hits = [...hits.filter((hit) => hit.chunk.source_type !== "policy"), ...assemblePolicySources(hits)]
+  const storeCreditUnknown = storeCreditQuestion && !hits.some((hit) =>
+    hit.chunk.source_type === "policy" && /\bstore[ -]credit\b|购物金|商店积分/i.test(hit.chunk.content)
+  )
 
   const citations = hits.map((h) => ({
     title: h.chunk.title,
@@ -225,11 +238,14 @@ export async function runShoppingAgent(
   let totalTokens = 0
   let finalReply = ""
   const guardrailEvents: string[] = []
+  let catalogAttempted = false
+  let completedOrderResult: { error?: string; orders?: CustomerOrderSummary[] } | undefined
 
   const executeTool = async (name: string, args: Record<string, unknown>) => {
     const t0 = Date.now()
     try {
       if (name === "search_catalog") {
+        catalogAttempted = true
         const q = String(args.query ?? message).slice(0, 120)
         const maxPrice = typeof args.max_price === "number" ? args.max_price : undefined
         const limit = Math.min(Math.max(Number(args.limit) || 4, 1), 6)
@@ -258,10 +274,10 @@ export async function runShoppingAgent(
             ok: false,
             duration_ms: Date.now() - t0,
           })
-          return {
+          completedOrderResult = {
             error: "authentication_required",
-            message: "Customer is not signed in. Ask them to sign in at /account to check their own orders.",
           }
+          return { ...completedOrderResult, message: "Customer is not signed in. Ask them to sign in at /account to check their own orders." }
         }
         const orders = await deps.listCustomerOrders(input.customerId)
         toolCallsTrace.push({
@@ -270,7 +286,8 @@ export async function runShoppingAgent(
           ok: true,
           duration_ms: Date.now() - t0,
         })
-        return { orders }
+        completedOrderResult = { orders }
+        return completedOrderResult
       }
       toolCallsTrace.push({ name, args_summary: "unknown_tool", ok: false, duration_ms: Date.now() - t0 })
       return { error: "unknown_tool" }
@@ -281,6 +298,7 @@ export async function runShoppingAgent(
         ok: false,
         duration_ms: Date.now() - t0,
       })
+      if (name === "lookup_my_orders") completedOrderResult = { error: "tool_failed" }
       return { error: "tool_failed" }
     }
   }
@@ -314,7 +332,12 @@ export async function runShoppingAgent(
     ]
 
     for (let round = 0; round < 3; round++) {
-      const res = await chatCompletion({ messages, tools: TOOLS, temperature: 0.2 }, config, deps.fetchImpl)
+      let res: Awaited<ReturnType<typeof chatCompletion>>
+      try {
+        res = await chatCompletion({ messages, tools: TOOLS, temperature: 0.2 }, config, deps.fetchImpl)
+      } catch {
+        break
+      }
       totalPrompt += res.usage.promptTokens
       totalCompletion += res.usage.completionTokens
       totalTokens += res.usage.totalTokens
@@ -340,55 +363,89 @@ export async function runShoppingAgent(
       break
     }
   }
+  if (storeCreditUnknown) finalReply = ""
 
   // Deterministic offline / mock fallback (or if LLM returned empty text)
   if (!finalReply) {
     const parts: string[] = []
     if (wantsOrderLookup(message)) {
-      const orderRes = (await executeTool("lookup_my_orders", {})) as {
+      const orderRes = (completedOrderResult ?? await executeTool("lookup_my_orders", {})) as {
         error?: string
         orders?: CustomerOrderSummary[]
       }
       if (orderRes.error === "authentication_required") {
         parts.push(
-          "为了保护账号与订单隐私，查单前请先在右上角 **Account** 登录您的账号；登录后我将仅查询您本人归属的订单状态。"
+          english
+            ? "Please sign in through **Account** to check your orders. I can only access orders belonging to your signed-in account."
+            : "为了保护账号与订单隐私，查单前请先在右上角 **Account** 登录您的账号；登录后我将仅查询您本人归属的订单状态。"
         )
       } else if (orderRes.orders?.length) {
         const list = orderRes.orders
           .slice(0, 5)
           .map(
-            (o) =>
-              `- 订单 #${o.display_id}：状态 \`${o.status}\`，金额 ${o.total} ${o.currency_code.toUpperCase()}（${o.created_at.slice(0, 10)}）`
+            (o) => english
+              ? `- Order #${o.display_id}: \`${o.status}\`, ${o.total} ${o.currency_code.toUpperCase()} (${o.created_at.slice(0, 10)})`
+              : `- 订单 #${o.display_id}：状态 \`${o.status}\`，金额 ${o.total} ${o.currency_code.toUpperCase()}（${o.created_at.slice(0, 10)}）`
           )
           .join("\n")
-        parts.push(`为您查到最近 ${orderRes.orders.length} 笔本人订单：\n${list}`)
+        parts.push(english ? `Your recent orders:\n${list}` : `为您查到最近 ${orderRes.orders.length} 笔本人订单：\n${list}`)
+      } else if (orderRes.error) {
+        parts.push(english ? "I could not retrieve your orders right now. Please try again later." : "暂时无法查询您的订单，请稍后再试。")
       } else {
-        parts.push("您当前账号下暂无订单记录。")
+        parts.push(english ? "There are no orders under your account." : "您当前账号下暂无订单记录。")
       }
     }
 
     if (wantsProductSearch(message)) {
       const budget = extractBudget(message)
-      await executeTool("search_catalog", { query: message, max_price: budget, limit: 4 })
+      if (!catalogAttempted) await executeTool("search_catalog", { query: message, max_price: budget, limit: 4 })
       if (productCards.length) {
         const list = productCards
           .map(
-            (c) =>
-              `- **${c.title}**（${c.price != null ? `${c.price} ${c.currency_code.toUpperCase()}` : "价格见详情"}）— 可直接点击下方卡片一键进入结账`
+            (c) => english
+              ? `- **${c.title}** (${c.price != null ? `${c.price} ${c.currency_code.toUpperCase()}` : "See product details for price"}) — use the product card below to review and check out.`
+              : `- **${c.title}**（${c.price != null ? `${c.price} ${c.currency_code.toUpperCase()}` : "价格见详情"}）— 可直接点击下方卡片一键进入结账`
           )
           .join("\n")
         parts.push(
-          budget
+          english
+            ? `Here are the products found for your request${budget ? ` with a budget of ${budget}` : ""}:\n${list}\n\nYou confirm payment yourself at checkout.`
+            : budget
             ? `为您在当前店铺筛选出预算 ${budget} 以内的在售商品：\n${list}`
             : `为您在当前店铺查到以下相关在售商品：\n${list}`
         )
+      } else {
+        parts.push(english ? "I could not find matching products in this shop for your request." : "暂未找到符合您要求的在售商品。")
       }
+    }
+
+    for (const topic of policyTopics.filter((topic) => topic.match.test(message))) {
+      const policyHits = hits.filter((hit) => hit.chunk.url_path === topic.path)
+      const label = topic.path.slice(1).replace(/-/g, " ")
+      if (!policyHits.length) {
+        parts.push(english
+          ? `I cannot confirm the ${label} policy from the available sources. Please review the [${label} policy](${topic.path}) or contact support.`
+          : `当前未检索到相关政策，无法确认具体条件。请查看[政策详情](${topic.path})或联系客服。`)
+        continue
+      }
+      const excerpts = policyHits.map(({ chunk }) =>
+        chunk.content.startsWith(`${chunk.title}\n\n`)
+          ? chunk.content.slice(chunk.title.length).trim()
+          : chunk.content
+      )
+      parts.push(`${english ? `**${label} — retrieved policy excerpts**` : "**相关政策原文**"}\n\n${excerpts.join("\n\n")}\n\n[${english ? "Read the full policy" : "查看完整政策"}](${topic.path})`)
+    }
+
+    if (storeCreditUnknown) {
+      parts.push(english
+        ? "The available policy sources do not specify store credit. I cannot confirm whether store credit is available; please contact support to verify."
+        : "现有政策资料未说明购物金，无法确认是否提供购物金；请联系客服核实。")
     }
 
     if (hits.length && !parts.length) {
       const top = hits[0]
       parts.push(
-        `根据知识库检索结果（来源：**${top.chunk.title}**）：\n\n${top.chunk.content.slice(0, 360)}${
+        `${english ? "Retrieved source" : "根据知识库检索结果"}（**${top.chunk.title}**）：\n\n${top.chunk.content.slice(0, 360)}${
           top.chunk.content.length > 360 ? "…" : ""
         }`
       )
@@ -396,7 +453,9 @@ export async function runShoppingAgent(
 
     if (!parts.length) {
       parts.push(
-        "抱歉，我在当前店铺的商品库与政策文档中未找到确切信息（不会编造无依据的参数）。您可以换个关键词，或直接告诉我想要的灯具风格、空间和预算。"
+        english
+          ? "I could not find verified information in this shop's product and policy sources. Please try another keyword or tell me your preferred style, room, and budget."
+          : "抱歉，我在当前店铺的商品库与政策文档中未找到确切信息（不会编造无依据的参数）。您可以换个关键词，或直接告诉我想要的灯具风格、空间和预算。"
       )
     }
     finalReply = parts.join("\n\n")

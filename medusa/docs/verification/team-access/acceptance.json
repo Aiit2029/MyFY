@@ -1,0 +1,31 @@
+{
+  "environment": "isolated loopback only; synthetic data; no payment, email or deployment",
+  "verifiedAt": "2026-11-30T17:07:26.865Z",
+  "engine": "158.0.4370.45",
+  "checks": [
+    "explicit owner can list three registered sites",
+    "repeat test reuses the single existing synthetic employee",
+    "real staff sign-in with no assignment gets empty workspace",
+    "one existing session sees exactly two assigned sites",
+    "stale owner save rejected; no lost assignments",
+    "catalog role can create unpublished draft assigned only to North; record detail opens",
+    "existing third site denies reads and writes; wrong role denies valid site action",
+    "foreign record detail excluded from scoped query; employee cannot use native admin or assign grants",
+    "orders-only Craft with German labels on mobile; no horizontal overflow",
+    "viewer role reads both lists but cannot create",
+    "open Craft page loses access immediately after revocation; North still works",
+    "revoking all grants leaves empty site list and rejects write without new login",
+    "employee sign-out confirmed; owner retains original catalog access; no browser exceptions"
+  ],
+  "images": [
+    "01-owner-assign.png",
+    "02-employee-sites.png",
+    "03-employee-craft-mobile-de.png"
+  ],
+  "example": {
+    "email": "employee@team.test",
+    "north": "catalog",
+    "craft": "orders",
+    "third": "not assigned"
+  }
+}

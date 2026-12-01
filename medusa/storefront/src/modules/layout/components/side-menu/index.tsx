@@ -10,6 +10,10 @@ import { Fragment } from "react"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
 import { Locale } from "@lib/data/locales"
+import { useShopLanguage } from "@lib/market/context"
+import { label } from "@lib/market/labels"
+import { marketOptions } from "@lib/market/preferences"
+import MarketMenu from "../market-menu"
 
 
 const SideMenuItems = {
@@ -25,9 +29,11 @@ type SideMenuProps = {
   currentLocale: string | null
   navLinks: {label:string;href:string}[]
   storeName: string
+  studioMarkets?: boolean
 }
 
-const SideMenu = ({ regions, locales, currentLocale, navLinks, storeName }: SideMenuProps) => {
+const SideMenu = ({ regions, locales, currentLocale, navLinks, storeName, studioMarkets }: SideMenuProps) => {
+  const language = useShopLanguage()
   const countryToggleState = useToggleState()
   const languageToggleState = useToggleState()
 
@@ -42,7 +48,7 @@ const SideMenu = ({ regions, locales, currentLocale, navLinks, storeName }: Side
                   data-testid="nav-menu-button"
                   className="relative h-full flex items-center transition-all ease-out duration-200 focus:outline-none hover:text-ui-fg-base"
                 >
-                  Menu
+                  {label(language, "Menu")}
                 </Popover.Button>
               </div>
 
@@ -67,13 +73,13 @@ const SideMenu = ({ regions, locales, currentLocale, navLinks, storeName }: Side
                 <PopoverPanel className="flex flex-col absolute w-[calc(100%-1rem)] pr-4 sm:pr-0 sm:w-1/3 2xl:w-1/4 sm:min-w-min h-[calc(100vh-1rem)] z-[51] inset-x-0 text-sm text-ui-fg-on-color m-2 backdrop-blur-2xl">
                   <div
                     data-testid="nav-menu-popup"
-                    className="flex flex-col h-full bg-[rgba(3,7,18,0.5)] rounded-rounded justify-between p-6"
+                    className="flex flex-col h-full overflow-y-auto gap-5 bg-[rgba(3,7,18,.94)] rounded-rounded justify-between p-6"
                   >
                     <div className="flex justify-end" id="xmark">
                       <button
                         data-testid="close-menu-button"
                         onClick={close}
-                        aria-label="Close menu"
+                        aria-label={label(language,"Close menu")}
                       >
                         <XMark />
                       </button>
@@ -88,14 +94,14 @@ const SideMenu = ({ regions, locales, currentLocale, navLinks, storeName }: Side
                               onClick={close}
                               data-testid={`${name.toLowerCase()}-link`}
                             >
-                              {name}
+                              {label(language,name)}
                             </LocalizedClientLink>
                           </li>
                         )
                       })}
                     </ul>
                     <div className="flex flex-col gap-y-6">
-                      {!!locales?.length && (
+                      {studioMarkets ? <MarketMenu choices={marketOptions(regions)} close={close} /> : <>{!!locales?.length && (
                         <div
                           className="flex justify-between"
                           onMouseEnter={languageToggleState.open}
@@ -131,10 +137,9 @@ const SideMenu = ({ regions, locales, currentLocale, navLinks, storeName }: Side
                             countryToggleState.state ? "-rotate-90" : ""
                           )}
                         />
-                      </div>
+                      </div></>}
                       <Text className="flex justify-between txt-compact-small">
-                        © {new Date().getFullYear()} {storeName}. All rights
-                        reserved.
+                        © {new Date().getFullYear()} {storeName}.
                       </Text>
                     </div>
                   </div>

@@ -4,8 +4,12 @@ import { sdk } from "@lib/config"
 import { revalidateTag } from "next/cache"
 import { cookies as nextCookies } from "next/headers"
 import { getAuthHeaders, getCacheTag, getCartId } from "./cookies"
+import { getTheme } from "@themes"
+import { chosenCatalogLocale, isLanguage, languageCookie } from "@lib/market/preferences"
+import { listLocales } from "./locales"
+import { getShopLanguage } from "@lib/market/server"
 
-const LOCALE_COOKIE_NAME = "_medusa_locale"
+const catalogCookieName = () => `_medusa_locale_${getTheme().id}`
 
 /**
  * Gets the current locale from cookies
@@ -13,7 +17,9 @@ const LOCALE_COOKIE_NAME = "_medusa_locale"
 export const getLocale = async (): Promise<string | null> => {
   try {
     const cookies = await nextCookies()
-    return cookies.get(LOCALE_COOKIE_NAME)?.value ?? null
+    const theme = getTheme().id
+    if (theme !== "forlz-north" && theme !== "forlz-craft") return cookies.get(catalogCookieName())?.value || null
+    return chosenCatalogLocale(await getShopLanguage(), (await listLocales()) || [])
   } catch {
     return null
   }
@@ -24,12 +30,23 @@ export const getLocale = async (): Promise<string | null> => {
  */
 export const setLocaleCookie = async (locale: string) => {
   const cookies = await nextCookies()
-  cookies.set(LOCALE_COOKIE_NAME, locale, {
+  cookies.set(catalogCookieName(), locale, {
     maxAge: 60 * 60 * 24 * 365, // 1 year
-    httpOnly: false, // Allow client-side access
+    httpOnly: true,
     sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    secure: process.env.NEXT_PUBLIC_BASE_URL?.startsWith("https://") === true,
   })
+}
+
+export async function setShopLanguage(language: string) {
+  if (!isLanguage(language)) throw new Error("Unsupported language")
+  const installed = (await listLocales()) ?? []
+  const locale = chosenCatalogLocale(language, installed)
+  if (locale) await updateLocale(locale)
+  else await setLocaleCookie("")
+  const jar = await nextCookies()
+  jar.set(languageCookie(getTheme().id), language, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 31536000, secure: process.env.NEXT_PUBLIC_BASE_URL?.startsWith("https://") === true })
 }
 
 /**

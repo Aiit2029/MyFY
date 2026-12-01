@@ -14,27 +14,28 @@ type VariantWithPrice = HttpTypes.StoreProductVariant & {
 }
 
 export const getPricesForVariant = (variant: VariantWithPrice) => {
-  if (!variant?.calculated_price?.calculated_amount) {
+  const quote = variant?.calculated_price
+  if (!quote || typeof quote.calculated_amount !== "number" || !Number.isFinite(quote.calculated_amount) || quote.calculated_amount < 0 || !/^[a-z]{3}$/i.test(quote.currency_code)) {
     return null
   }
 
   return {
-    calculated_price_number: variant.calculated_price.calculated_amount,
+    calculated_price_number: quote.calculated_amount,
     calculated_price: convertToLocale({
-      amount: variant.calculated_price.calculated_amount,
-      currency_code: variant.calculated_price.currency_code,
+      amount: quote.calculated_amount,
+      currency_code: quote.currency_code,
     }),
-    original_price_number: variant.calculated_price.original_amount,
+    original_price_number: quote.original_amount,
     original_price: convertToLocale({
-      amount: variant.calculated_price.original_amount,
-      currency_code: variant.calculated_price.currency_code,
+      amount: quote.original_amount,
+      currency_code: quote.currency_code,
     }),
-    currency_code: variant.calculated_price.currency_code,
-    price_type: variant.calculated_price.calculated_price.price_list_type,
-    percentage_diff: getPercentageDiff(
-      variant.calculated_price.original_amount,
-      variant.calculated_price.calculated_amount
-    ),
+    currency_code: quote.currency_code,
+    price_type: quote.calculated_price?.price_list_type ?? "default",
+    percentage_diff: quote.original_amount > 0 ? getPercentageDiff(
+      quote.original_amount,
+      quote.calculated_amount
+    ) : "0",
   }
 }
 

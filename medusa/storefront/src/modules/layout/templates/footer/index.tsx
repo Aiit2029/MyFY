@@ -1,8 +1,43 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { getTheme } from "@themes"
+import styles from "./north-footer.module.css"
+import { getShopLanguage } from "@lib/market/server"
+import { label } from "@lib/market/labels"
 
-export default function Footer() {
+export default async function Footer() {
   const theme = getTheme()
+  const language = await getShopLanguage()
+
+  if (theme.id === "forlz-north") {
+    return (
+      <footer className={styles.footer}>
+        <div className={styles.inner}>
+          <div className={styles.directory}>
+            <section className={styles.contact}>
+              <h2>{label(language,"Get in touch")}</h2>
+              <p>{label(language,theme.footer.contactText)}</p>
+            </section>
+            <nav aria-label="Footer navigation" className={styles.columns}>
+              {theme.footer.columns.map((column) => (
+                <section key={column.title}>
+                  <h2>{label(language,column.title)}</h2>
+                  <ul>
+                    {column.links.map((link) => (
+                      <li key={link.href}>
+                        <LocalizedClientLink href={link.href}>{label(language,link.label)}</LocalizedClientLink>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </nav>
+          </div>
+          <p className={styles.copyright}>{theme.footer.copyright}</p>
+        </div>
+      </footer>
+    )
+  }
+
   return (
     <footer className="bg-shop-primary text-shop-primary-fg border-t border-shop-border">
       <div className="content-container py-16">
@@ -12,17 +47,17 @@ export default function Footer() {
               {theme.storeName}
             </p>
             <p className="text-sm text-white/75 leading-relaxed">
-              {theme.hero.subtitle}
+              {label(language,theme.hero.subtitle)}
             </p>
             <p className="text-xs text-white/70 leading-6">
-              {theme.footer.contactText}
+              {label(language,theme.footer.contactText)}
             </p>
           </div>
 
           {theme.footer.columns.map((column) => (
             <section key={column.title} className="flex flex-col gap-3">
               <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
-                {column.title}
+                {label(language,column.title)}
               </h2>
               <ul className="flex flex-col gap-2.5 text-sm text-white/85">
                 {column.links.map((link) => (
@@ -31,7 +66,7 @@ export default function Footer() {
                       href={link.href}
                       className="hover:text-white hover:underline underline-offset-4 transition-colors"
                     >
-                      {link.label}
+                      {label(language,link.label)}
                     </LocalizedClientLink>
                   </li>
                 ))}
@@ -42,7 +77,7 @@ export default function Footer() {
 
         <div className="pt-8 flex flex-col small:flex-row items-start small:items-center justify-between gap-4 text-xs text-white/65">
           <p>{theme.footer.copyright}</p>
-          <div className="flex flex-wrap items-center gap-2">
+          {theme.id !== "forlz-craft" && <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-white/20 px-3 py-1 text-white/85">
               Alipay · 支付宝 Verified
             </span>
@@ -55,7 +90,7 @@ export default function Footer() {
             <span className="rounded-full border border-white/20 px-3 py-1 text-white/85">
               HTTPS Encrypted
             </span>
-          </div>
+          </div>}
         </div>
       </div>
     </footer>

@@ -1,0 +1,13 @@
+{
+  "git_base": "39b92a6d7553356d57e13e28c6d46aba4664d637",
+  "runtime_patch": "f8f8ba5b1f1ce60874349c725ed990239edff62a46a15376ed1b8fec391f1526",
+  "previous_runtime_files_verified": 14,
+  "command": "npm run build",
+  "exit_code": 0,
+  "build_id": "oqs9LCi-EcwGGltZtgNKc",
+  "bundler": "Turbopack",
+  "redesign_files": 26,
+  "redesign_bundle_sha256": "ffae54327357812ba263509281927c0e7af81491561fe6bd3371698c6e3e4547",
+  "unpublished_shipping_nudge_excluded": true,
+  "default_build_log": "E:\\桌面\\MyFY\\medusa\\docs\\verification\\north-impeccable\\.runtime\\release-xtjvfi6z\\default-build.log"
+}

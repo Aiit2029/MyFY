@@ -7,13 +7,13 @@ import {
   ShippingSummary,
 } from "@modules/policies/templates"
 
-export const dynamic = "force-static"
+export const dynamic = "force-dynamic"
 export const revalidate = 60
 
 export const metadata: Metadata = {
   title: "Shipping Policy",
   description:
-    "Forlz North worldwide shipping rates, free delivery over $50/€50, order processing, UPS/DHL priority express tiers, tracking, and customs guidance.",
+    "Shipping information for the selected store and market.",
 }
 
 export default async function ShippingPage(props: {
@@ -21,6 +21,9 @@ export default async function ShippingPage(props: {
 }) {
   const { countryCode } = await props.params
   const { current, currencyCode } = await getStorePolicies(countryCode)
+  if (!["usd", "eur"].includes(currencyCode.toLowerCase())) {
+    return <PolicyPage title="Shipping Policy" activeHref="/shipping"><p>Shipping options and charges depend on the delivery address. Check the available methods at checkout. If none are available, this order cannot be shipped to that address.</p></PolicyPage>
+  }
   const symbol = currencyCode?.toLowerCase() === "eur" ? "€" : "$"
 
   return (

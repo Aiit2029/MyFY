@@ -18,7 +18,7 @@ export default async function CheckoutForm({
   }
 
   const shippingMethods = await listCartShippingMethods(cart.id)
-  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
+  const paymentMethods = await listCartPaymentMethods(cart.region_id ?? cart.region?.id ?? "", cart.currency_code)
 
   if (!shippingMethods || !paymentMethods) {
     return null
@@ -32,7 +32,7 @@ export default async function CheckoutForm({
 
       <Payment cart={cart} availablePaymentMethods={paymentMethods} />
 
-      <Review cart={cart} />
+      <Review cart={cart} availablePaymentMethods={paymentMethods} />
     </div>
   )
 }

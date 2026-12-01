@@ -1,0 +1,188 @@
+{
+  "target": "loopback studio lab only",
+  "checkedAt": "2026-11-30T05:40:44.862Z",
+  "passed": true,
+  "auth": {
+    "noAdminCredential": 401,
+    "noPublishableKey": 400
+  },
+  "locales": [
+    "en",
+    "zh",
+    "de"
+  ],
+  "scopes": {
+    "north": {
+      "productCount": 3,
+      "orderCount": 1,
+      "exclusiveProductIsolated": true,
+      "crossDesignKeyStatus": 404
+    },
+    "craft": {
+      "productCount": 2,
+      "orderCount": 1,
+      "exclusiveProductIsolated": true,
+      "crossDesignKeyStatus": 404
+    }
+  },
+  "localizedPrices": [
+    {
+      "site": "north",
+      "country": "us",
+      "locale": "en",
+      "currency": "usd",
+      "amount": 189,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "us",
+      "locale": "zh",
+      "currency": "usd",
+      "amount": 189,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "us",
+      "locale": "de",
+      "currency": "usd",
+      "amount": 189,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "cn",
+      "locale": "en",
+      "currency": "cny",
+      "amount": 1380,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "cn",
+      "locale": "zh",
+      "currency": "cny",
+      "amount": 1380,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "cn",
+      "locale": "de",
+      "currency": "cny",
+      "amount": 1380,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "de",
+      "locale": "en",
+      "currency": "eur",
+      "amount": 175,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "de",
+      "locale": "zh",
+      "currency": "eur",
+      "amount": 175,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "north",
+      "country": "de",
+      "locale": "de",
+      "currency": "eur",
+      "amount": 175,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "us",
+      "locale": "en",
+      "currency": "usd",
+      "amount": 118,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "us",
+      "locale": "zh",
+      "currency": "usd",
+      "amount": 118,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "us",
+      "locale": "de",
+      "currency": "usd",
+      "amount": 118,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "cn",
+      "locale": "en",
+      "currency": "cny",
+      "amount": 860,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "cn",
+      "locale": "zh",
+      "currency": "cny",
+      "amount": 860,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "cn",
+      "locale": "de",
+      "currency": "cny",
+      "amount": 860,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "de",
+      "locale": "en",
+      "currency": "eur",
+      "amount": 109,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "de",
+      "locale": "zh",
+      "currency": "eur",
+      "amount": 109,
+      "matchingTranslatedTitle": true
+    },
+    {
+      "site": "craft",
+      "country": "de",
+      "locale": "de",
+      "currency": "eur",
+      "amount": 109,
+      "matchingTranslatedTitle": true
+    }
+  ],
+  "studio": {
+    "editedSite": "north",
+    "peerSite": "craft",
+    "restoredPublished": true,
+    "unchangedPeer": true,
+    "concurrentStatuses": [
+      200,
+      409
+    ],
+    "privateDraft": true,
+    "published": true,
+    "rollback": true,
+    "draftAfterRun": "original-nonempty-draft-restored"
+  }
+}

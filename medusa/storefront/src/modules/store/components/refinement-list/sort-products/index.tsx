@@ -1,6 +1,8 @@
 "use client"
 
 import FilterRadioGroup from "@modules/common/components/filter-radio-group"
+import { useShopLanguage } from "@lib/market/context"
+import { label } from "@lib/market/labels"
 
 export type SortOptions = "price_asc" | "price_desc" | "created_at" | "relevance" | "title"
 
@@ -32,14 +34,15 @@ const SortProducts = ({
   sortBy,
   setQueryParams,
 }: SortProductsProps) => {
+  const language = useShopLanguage()
   const handleChange = (value: string) => {
     setQueryParams("sortBy", value as SortOptions)
   }
 
   return (
     <FilterRadioGroup
-      title="Sort by"
-      items={sortOptions}
+      title={label(language,"Sort by")}
+      items={sortOptions.map(option => ({...option, label:label(language,option.label)}))}
       value={sortBy}
       handleChange={handleChange}
       data-testid={dataTestId}

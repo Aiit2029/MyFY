@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const rate = checkRateLimit(requestClientKey(request, "ai-chat"), 25, 60_000)
   if (!rate.allowed) {
     return NextResponse.json(
-      { message: "请求过于频繁，请稍后再试。" },
+      { message: "Too many requests. Please try again shortly." },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds), "Cache-Control": "no-store" } }
     )
   }
@@ -45,9 +45,9 @@ export async function POST(request: Request) {
       status: upstream.status,
       headers: { "Cache-Control": "private, no-store" },
     })
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { message: `AI 导购服务暂不可用: ${(err as Error).message}` },
+      { message: "The lighting concierge is temporarily unavailable. Please try again shortly." },
       { status: 502, headers: { "Cache-Control": "no-store" } }
     )
   }

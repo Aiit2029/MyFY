@@ -1,0 +1,177 @@
+{
+  "verifiedAt": "2026-11-30T04:22:58.115Z",
+  "candidate": "candidate-UOqUGT",
+  "buildId": "8fe-XsCophPo6EMqcphpd",
+  "bundler": "Turbopack",
+  "sourcesChecked": 300,
+  "previews": [
+    {
+      "route": "/us",
+      "status": 200
+    },
+    {
+      "route": "/us/store",
+      "status": 200
+    },
+    {
+      "route": "/us/products/danish-design-pendant-light-nordic-scandinavian-multi-color-design-for-dining-and-living-room",
+      "status": 200
+    }
+  ],
+  "captures": [
+    {
+      "file": "after-catalog-desktop.json",
+      "viewport": [
+        1440,
+        900
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    },
+    {
+      "file": "after-catalog-mobile.json",
+      "viewport": [
+        390,
+        844
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    },
+    {
+      "file": "after-home-desktop.json",
+      "viewport": [
+        1440,
+        900
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    },
+    {
+      "file": "after-home-mobile.json",
+      "viewport": [
+        390,
+        844
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    },
+    {
+      "file": "after-home-narrow.json",
+      "viewport": [
+        320,
+        740
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    },
+    {
+      "file": "after-product-desktop.json",
+      "viewport": [
+        1440,
+        900
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    },
+    {
+      "file": "after-product-mobile.json",
+      "viewport": [
+        390,
+        844
+      ],
+      "overflowPx": 0,
+      "visibleMissing": 0,
+      "unhandledPageErrors": 0,
+      "failedAllowedRequests": 0
+    }
+  ],
+  "screens": [
+    {
+      "file": "after-catalog-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "2a435eb9b9245709042801fe67c7390a5414e4fcd4bd194de0da6574d9a8b129"
+    },
+    {
+      "file": "after-catalog-mobile.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "24e56bb79cd361bd66e5e8bc32c5c200c184d11f5830c8e31128ca84ae8dda63"
+    },
+    {
+      "file": "after-dialog-mobile.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "fa06f4861c136b2e1c4bfbd8eec169cc76512a64988e8168b7653aa0b737b8ad"
+    },
+    {
+      "file": "after-dialog-narrow.png",
+      "width": 320,
+      "height": 740,
+      "sha256": "25c2a46419aa9bc16c11af1cadfde9d49d9ead3be65f7f4df55c5c1588f47853"
+    },
+    {
+      "file": "after-footer-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "c1b159263f6957a9684de5ca242605c6762d5dc7c6efb7711c59f3592147899a"
+    },
+    {
+      "file": "after-footer-mobile.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "ff4dd36a838ba7460b6647ca6c7fd6940a53393ddb454eb8c273d99b13907e40"
+    },
+    {
+      "file": "after-footer-narrow.png",
+      "width": 320,
+      "height": 740,
+      "sha256": "56d7d6e8fd1f068f2f18a4b2d584bf088c91cff285ca29f1d248d631f33e6f09"
+    },
+    {
+      "file": "after-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "4be15ac9ea0e806471d72c9f30fe4b7a97533e239ad1d5eaa3f4cc70c495c5b1"
+    },
+    {
+      "file": "after-home-mobile.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "bbc8a9bfb90a2530a4a1816b4ba08e18cbcc987f3faeb0f5d8e55c7d69b64a61"
+    },
+    {
+      "file": "after-home-narrow.png",
+      "width": 320,
+      "height": 740,
+      "sha256": "c6f0b2ad35d7f09e603517bffc7b3c09e062fcb422e0f342e6c96b0f1083ff5c"
+    },
+    {
+      "file": "after-product-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "2b21575780ca73dda04c693c01a7cef5d31931e6694c8ed283915a6852972532"
+    },
+    {
+      "file": "after-product-mobile.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "ac60c52e6ecc70ef65aa162d9da893d2e0282c38c185dda75aa422a097c4a955"
+    }
+  ],
+  "prices": 11,
+  "photos": 108,
+  "largestBuyAreaOverlapPx": 0
+}

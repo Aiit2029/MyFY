@@ -1,11 +1,12 @@
 import { defineConfig, loadEnv, Modules } from "@medusajs/framework/utils"
+import { isAlipayLiveConfigured, resolveAlipayConfigFromEnv } from "./src/modules/alipay-sandbox/crypto"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 for (const key of ["DATABASE_URL", "JWT_SECRET", "COOKIE_SECRET"]) {
   if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`)
 }
 
-const modules: Record<string, unknown>[] = []
+const modules: Record<string, unknown>[] = [{ resolve: "./src/modules/site-studio" }]
 
 // 1. Production Redis modules (Event Bus, Cache, Locking, Workflow Engine)
 if (process.env.REDIS_URL) {
@@ -64,10 +65,8 @@ if (
   })
 }
 
-// 3. Alipay payment provider (production OpenAPI, sandbox OpenAPI, or signed simulator fallback)
-if (process.env.ALIPAY_ENABLED !== "false") {
-  const usdRate = Number(process.env.ALIPAY_USD_TO_CNY_RATE || "7.20")
-  const eurRate = Number(process.env.ALIPAY_EUR_TO_CNY_RATE || "7.80")
+const alipay = resolveAlipayConfigFromEnv()
+if (isAlipayLiveConfigured(alipay)) {
   modules.push({
     resolve: "@medusajs/medusa/payment",
     options: {
@@ -75,20 +74,7 @@ if (process.env.ALIPAY_ENABLED !== "false") {
         {
           resolve: "./src/modules/alipay-sandbox",
           id: "alipay-sandbox",
-          options: {
-            appId: process.env.ALIPAY_APP_ID,
-            privateKey: process.env.ALIPAY_PRIVATE_KEY,
-            alipayPublicKey: process.env.ALIPAY_PUBLIC_KEY,
-            env: process.env.ALIPAY_ENV === "production" ? "production" : "sandbox",
-            gatewayUrl: process.env.ALIPAY_GATEWAY_URL,
-            notifyUrl: process.env.ALIPAY_NOTIFY_URL,
-            returnUrl: process.env.ALIPAY_RETURN_URL,
-            webhookSecret: process.env.ALIPAY_WEBHOOK_SECRET || process.env.JWT_SECRET,
-            demoSimulator: process.env.ALIPAY_DEMO_SIMULATOR !== "false",
-            usdToCnyRate: Number.isFinite(usdRate) && usdRate > 0 ? usdRate : 7.2,
-            eurToCnyRate: Number.isFinite(eurRate) && eurRate > 0 ? eurRate : 7.8,
-            currencyMode: process.env.ALIPAY_CURRENCY_MODE === "passthrough" ? "passthrough" : "cny_convert",
-          },
+          options: alipay,
         },
       ],
     },
@@ -119,6 +105,7 @@ if (process.env.MAILPIT_HOST) {
 void Modules
 
 module.exports = defineConfig({
+  ...(process.env.NODE_ENV === "test" ? { admin: { disable: true } } : {}),
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     ...(process.env.REDIS_URL ? { redisUrl: process.env.REDIS_URL } : {}),

@@ -1,0 +1,156 @@
+{
+  "startedAt": "2026-11-30T05:49:21.054Z",
+  "environment": {
+    "admin": "http://127.0.0.1:4910",
+    "north": "http://localhost:4911",
+    "craft": "http://localhost:4912"
+  },
+  "checkpoints": [
+    "native login confirmed",
+    "live iframe draft only; languages and currencies verified",
+    "unsaved switch to Craft cancelled",
+    "native save; anonymous homepage unchanged",
+    "native publish confirmed; only anonymous North changed",
+    "native restore confirmed on anonymous North",
+    "logged-in browser also embedded actual Craft"
+  ],
+  "previews": [
+    {
+      "market": "cn",
+      "currency": "CNY",
+      "title": "把暮色留在餐桌上。",
+      "locale": "zh",
+      "actualWidth": 1280,
+      "source": "/themes/forlz-north/pendant-dining-room.jpg",
+      "naturalWidth": 1254,
+      "actions": 0,
+      "robotsMeta": "noindex, nofollow, nocache",
+      "prices": [
+        "¥1,380.00",
+        "暂无当地价格",
+        "暂无当地价格"
+      ],
+      "canonicalPath": "/cn/studio-preview",
+      "filename": "design-north-zh-desktop.png"
+    },
+    {
+      "market": "de",
+      "currency": "EUR",
+      "title": "Wenn das Licht am Tisch bleibt.",
+      "locale": "de",
+      "actualWidth": 390,
+      "source": "/themes/forlz-north/pendant-dining-room.jpg",
+      "naturalWidth": 1254,
+      "actions": 0,
+      "robotsMeta": "noindex, nofollow, nocache",
+      "prices": [
+        "175,00 €",
+        "Ab 18,00 €",
+        "Ab 18,00 €"
+      ],
+      "canonicalPath": "/de/studio-preview",
+      "filename": "design-north-de-mobile.png"
+    },
+    {
+      "market": "de",
+      "currency": "EUR",
+      "title": "把暮色留在餐桌上。",
+      "locale": "zh",
+      "actualWidth": 390,
+      "source": "/themes/forlz-north/pendant-dining-room.jpg",
+      "naturalWidth": 1254,
+      "actions": 0,
+      "robotsMeta": "noindex, nofollow, nocache",
+      "prices": [
+        "€175.00",
+        "起价 €18.00",
+        "起价 €18.00"
+      ],
+      "canonicalPath": "/de/studio-preview",
+      "filename": "design-north-zh-eur-mobile.png"
+    }
+  ],
+  "headers": {
+    "localhost:4911/us/studio-preview?lang=en": {
+      "status": 200,
+      "frameAncestors": "frame-ancestors http://127.0.0.1:4910",
+      "robots": "noindex, nofollow, noarchive"
+    },
+    "localhost:4911/us/studio-preview?lang=zh": {
+      "status": 200,
+      "frameAncestors": "frame-ancestors http://127.0.0.1:4910",
+      "robots": "noindex, nofollow, noarchive"
+    },
+    "localhost:4911/cn/studio-preview?lang=zh": {
+      "status": 200,
+      "frameAncestors": "frame-ancestors http://127.0.0.1:4910",
+      "robots": "noindex, nofollow, noarchive"
+    },
+    "localhost:4911/de/studio-preview?lang=de": {
+      "status": 200,
+      "frameAncestors": "frame-ancestors http://127.0.0.1:4910",
+      "robots": "noindex, nofollow, noarchive"
+    },
+    "localhost:4911/de/studio-preview?lang=zh": {
+      "status": 200,
+      "frameAncestors": "frame-ancestors http://127.0.0.1:4910",
+      "robots": "noindex, nofollow, noarchive"
+    },
+    "localhost:4912/us/studio-preview?lang=en": {
+      "status": 200,
+      "frameAncestors": "frame-ancestors http://127.0.0.1:4910",
+      "robots": "noindex, nofollow, noarchive"
+    }
+  },
+  "storefrontRequests": {
+    "north": 116,
+    "craft": 12
+  },
+  "adminCookieOnStorefront": false,
+  "externalRequestsAllowed": 0,
+  "confirmedWrites": [
+    {
+      "action": "save",
+      "revision": 12,
+      "via": "native interface"
+    },
+    {
+      "action": "publish",
+      "revision": 13,
+      "via": "native interface"
+    },
+    {
+      "action": "rollback",
+      "revision": 14,
+      "via": "native interface"
+    },
+    {
+      "action": "save",
+      "revision": 15,
+      "via": "native interface"
+    }
+  ],
+  "errors": [],
+  "before": {
+    "northRevision": 11,
+    "craftRevision": 0,
+    "publishedNorth": "brand homepage",
+    "north": "让晚餐在灯下慢慢继续。",
+    "craft": "触得到的陶土，入夜后的暖光。",
+    "draftRecovery": "original draft"
+  },
+  "northPublished": {
+    "title": "把暮色留在餐桌上。",
+    "image": "/themes/forlz-north/pendant-dining-room.jpg",
+    "revision": 13
+  },
+  "recovered": {
+    "revision": 15,
+    "northPublished": true,
+    "northDraft": true,
+    "craftState": true,
+    "northHomepage": true,
+    "craftHomepage": true
+  },
+  "passed": true
+}

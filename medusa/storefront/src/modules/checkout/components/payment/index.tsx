@@ -1,6 +1,9 @@
 "use client"
 import { RadioGroup } from "@headlessui/react"
 import { getPaymentInfo, isAlipay, isManual } from "@lib/constants"
+import { checkoutSelection, type PaymentMethods } from "@lib/checkout/payment"
+import { checkoutText } from "@lib/checkout/copy"
+import { useShopLanguage } from "@lib/market/context"
 import { initiatePaymentSession } from "@lib/data/cart"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import ErrorMessage from "@modules/checkout/components/error-message"
@@ -15,40 +18,34 @@ import {
 } from "@modules/common/components/ui"
 import { HttpTypes } from "@medusajs/types"
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 
 const Payment = ({
   cart,
   availablePaymentMethods,
 }: {
   cart: HttpTypes.StoreCart
-  availablePaymentMethods: { id: string }[]
+  availablePaymentMethods: PaymentMethods
 }) => {
-  const activeSession = cart.payment_collection?.payment_sessions?.find(
-    (paymentSession) => paymentSession.status === "pending"
-  )
-
-  const defaultProvider =
-    activeSession?.provider_id ??
-    availablePaymentMethods.find((m) => isAlipay(m.id))?.id ??
-    availablePaymentMethods[0]?.id ??
-    ""
-
+  const language = useShopLanguage()
+  const countryCode = useParams<{ countryCode: string }>().countryCode
+  const selection = checkoutSelection(cart, availablePaymentMethods, countryCode)
+  const activeSession = selection?.session
+  const savedProvider = activeSession?.provider_id ?? ""
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(defaultProvider)
+  const [choice, setChoice] = useState<string | null>(null)
+  const selectedPaymentMethod = availablePaymentMethods.some(method => method.id === (choice ?? savedProvider)) ? choice ?? savedProvider : ""
 
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-  const params = useParams()
-  const countryCode = typeof params?.countryCode === "string" ? params.countryCode : "us"
 
   const isOpen = searchParams.get("step") === "payment"
 
-  const setPaymentMethod = async (method: string) => {
+  const setPaymentMethod = (method: string) => {
     setError(null)
-    setSelectedPaymentMethod(method)
+    setChoice(method)
   }
 
   const paidByGiftcard = !!(
@@ -70,6 +67,8 @@ const Payment = ({
   )
 
   const handleEdit = () => {
+    setError(null)
+    setChoice(null)
     router.push(pathname + "?" + createQueryString("step", "payment"), {
       scroll: false,
     })
@@ -79,43 +78,23 @@ const Payment = ({
     setIsLoading(true)
     setError(null)
     try {
-      const checkActiveSession = activeSession?.provider_id === selectedPaymentMethod
-
-      // Always refresh Alipay session so return_url, cart_id, and latest cart total match
-      if (!checkActiveSession || isAlipay(selectedPaymentMethod)) {
-        const origin = typeof window !== "undefined" ? window.location.origin : ""
-        await initiatePaymentSession(cart, {
-          provider_id: selectedPaymentMethod,
-          data: isAlipay(selectedPaymentMethod)
-            ? {
-                cart_id: cart.id,
-                country_code: countryCode,
-                ...(origin ? { return_url: `${origin}/${countryCode}/checkout/alipay-return` } : {}),
-              }
-            : {},
-        })
+      if (!paidByGiftcard && (!selectedPaymentMethod || !await initiatePaymentSession(selectedPaymentMethod, countryCode))) {
+        setError(checkoutText(language, "failed"))
+        router.refresh()
+        return
       }
 
       return router.push(pathname + "?" + createQueryString("step", "review"), {
         scroll: false,
       })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+    } catch {
+      setError(checkoutText(language, "failed"))
     } finally {
       setIsLoading(false)
     }
   }
 
-  useEffect(() => {
-    setError(null)
-  }, [isOpen])
-
-  // Sort Alipay first in the payment selection list
-  const orderedMethods = [...(availablePaymentMethods ?? [])].sort((a, b) => {
-    const aAli = isAlipay(a.id) ? 0 : 1
-    const bAli = isAlipay(b.id) ? 0 : 1
-    return aAli - bAli
-  })
+  const stale = !savedProvider && !!cart.payment_collection?.payment_sessions?.length
 
   return (
     <div className="bg-white">
@@ -130,7 +109,7 @@ const Payment = ({
             }
           )}
         >
-          Payment
+          {checkoutText(language, "payment")}
           {!isOpen && paymentReady && <CheckCircleSolid />}
         </Heading>
         {!isOpen && paymentReady && (
@@ -140,28 +119,28 @@ const Payment = ({
               className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
               data-testid="edit-payment-button"
             >
-              Edit
+              {checkoutText(language, "edit")}
             </button>
           </Text>
         )}
       </div>
       <div>
         <div className={isOpen ? "block" : "hidden"}>
-          {!paidByGiftcard && orderedMethods.length > 0 && (
+          {!paidByGiftcard && availablePaymentMethods.length > 0 && (
             <RadioGroup
               value={selectedPaymentMethod}
               onChange={(value: string) => setPaymentMethod(value)}
             >
-              {orderedMethods.map((paymentMethod) => (
+              {availablePaymentMethods.map((paymentMethod) => (
                 <div key={paymentMethod.id}>
                   <PaymentContainer
                     paymentProviderId={paymentMethod.id}
+                    title={checkoutText(language, isManual(paymentMethod.id) ? "invoice" : "alipay")}
                     selectedPaymentOptionId={selectedPaymentMethod}
                   >
                     {isAlipay(paymentMethod.id) && (
                       <p className="text-xs text-grey-60 pl-8">
-                        Instant RSA2-verified Alipay PC QR &amp; Mobile H5 checkout. USD/EUR totals
-                        are transparently shown in CNY before payment.
+                        {checkoutText(language, "how")}
                       </p>
                     )}
                   </PaymentContainer>
@@ -173,13 +152,13 @@ const Payment = ({
           {paidByGiftcard && (
             <div className="flex flex-col w-1/3">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
+                {checkoutText(language, "method")}
               </Text>
               <Text
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
               >
-                Gift card
+                {checkoutText(language, "gift")}
               </Text>
             </div>
           )}
@@ -195,10 +174,16 @@ const Payment = ({
             onClick={handleSubmit}
             isLoading={isLoading}
             disabled={!selectedPaymentMethod && !paidByGiftcard}
+            aria-describedby={!selectedPaymentMethod && !paidByGiftcard ? "payment-method-help" : undefined}
             data-testid="submit-payment-button"
           >
-            Continue to review
+            {checkoutText(language, "next")}
           </Button>
+          {!selectedPaymentMethod && !paidByGiftcard && (
+            <p id="payment-method-help" className="mt-2 text-sm text-grey-60">
+              {checkoutText(language, !availablePaymentMethods.length ? "none" : stale ? "changed" : "choose")}
+            </p>
+          )}
         </div>
 
         <div className={isOpen ? "hidden" : "block"}>
@@ -206,19 +191,18 @@ const Payment = ({
             <div className="flex items-start gap-x-4 w-full">
               <div className="flex flex-col w-1/3">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment method
+                  {checkoutText(language, "method")}
                 </Text>
                 <Text
                   className="txt-medium text-ui-fg-subtle"
                   data-testid="payment-method-summary"
                 >
-                  {getPaymentInfo(activeSession?.provider_id)?.title ||
-                    activeSession?.provider_id}
+                  {checkoutText(language, isAlipay(activeSession.provider_id) ? "alipay" : "invoice")}
                 </Text>
               </div>
               <div className="flex flex-col flex-1">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment details
+                  {checkoutText(language, "details")}
                 </Text>
                 <div
                   className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
@@ -230,13 +214,7 @@ const Payment = ({
                     )}
                   </Container>
                   <Text>
-                    {isAlipay(activeSession?.provider_id)
-                      ? typeof activeSession.data?.cny_amount === "string"
-                        ? `Alipay Checkout · ¥${activeSession.data.cny_amount} CNY`
-                        : "Alipay RSA2 Instant Checkout"
-                      : isManual(activeSession?.provider_id)
-                        ? "Manual / Trade Invoice Order"
-                        : "Proceed at review step"}
+                    {selection?.kind === "alipay" ? `${checkoutText(language, "due")}: ${selection.amount} CNY` : checkoutText(language, "invoice")}
                   </Text>
                 </div>
               </div>
@@ -244,13 +222,13 @@ const Payment = ({
           ) : paidByGiftcard ? (
             <div className="flex flex-col w-1/3">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
+                {checkoutText(language, "method")}
               </Text>
               <Text
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
               >
-                Gift card
+                {checkoutText(language, "gift")}
               </Text>
             </div>
           ) : null}

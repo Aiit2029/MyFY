@@ -1,0 +1,20 @@
+{
+  "north": {
+    "copy": {
+      "en": { "title": "Light for long dinners.", "description": "Explore pendants for the dining table, low-profile ceiling lights and smaller lamps for the bedside at Forlz North.", "cta": "Explore all lighting", "collectionTitle": "From the collection" },
+      "zh": { "title": "让晚餐在灯下慢慢继续。", "description": "从餐桌上的吊灯、贴近天花板的吸顶灯，到床头的一盏小灯，在 Forlz North 找到适合房间的光。", "cta": "浏览全部灯具", "collectionTitle": "灯具精选" },
+      "de": { "title": "Licht für lange Abende am Tisch.", "description": "Entdecken Sie bei Forlz North Pendelleuchten für den Esstisch, flache Deckenleuchten und kleine Lampen für den Nachttisch.", "cta": "Alle Leuchten entdecken", "collectionTitle": "Aus der Kollektion" }
+    },
+    "heroImage": "/themes/forlz-north/pendant-dining-room.jpg", "heroHref": "/store", "accent": "#96442e",
+    "sections": ["hero", "categories", "collection", "guide"], "navigation": []
+  },
+  "craft": {
+    "copy": {
+      "en": { "title": "Tactile ceramics & warm evening glow", "description": "Hand-finished terracotta, olive glaze, and woven linen shades crafted for intimate rooms.", "cta": "Browse Forlz Craft", "collectionTitle": "Studio Editions" },
+      "zh": { "title": "触得到的陶土，入夜后的暖光。", "description": "手工修整的陶土、橄榄绿釉与亚麻织罩，为房间的一角添一盏柔和的灯。", "cta": "浏览 Forlz Craft", "collectionTitle": "工作室精选" },
+      "de": { "title": "Keramik zum Anfassen, warmes Licht am Abend.", "description": "Von Hand veredelte Terrakotta, olivgrüne Glasur und gewebte Leinenschirme für gemütliche Räume.", "cta": "Forlz Craft entdecken", "collectionTitle": "Aus dem Atelier" }
+    },
+    "heroImage": "", "heroHref": "/store", "accent": "#2d5a43",
+    "sections": ["hero", "collection", "guide"], "navigation": []
+  }
+}

@@ -1,4 +1,4 @@
-import { retrieveCart } from "@lib/data/cart"
+import { retrieveCheckoutCart } from "@lib/data/checkout-cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 export default async function Checkout() {
-  const cart = await retrieveCart()
+  const cart = await retrieveCheckoutCart(true)
 
   if (!cart) {
     return <div className="content-container py-12"><h1>Your cart is empty</h1><LocalizedClientLink href="/cart">Back to cart</LocalizedClientLink></div>

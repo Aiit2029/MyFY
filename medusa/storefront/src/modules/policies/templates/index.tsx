@@ -1,6 +1,9 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
 import { formatDayRange, StorePolicies } from "@lib/util/store-policies"
+import { getShopLanguage } from "@lib/market/server"
+import { label } from "@lib/market/labels"
+import { getTheme } from "@themes"
 
 export const formatShippingRate = (rate: number, currencyCode: string) =>
   rate === 0 ? "Free" : convertToLocale({ amount: rate, currency_code: currencyCode })
@@ -16,7 +19,7 @@ const POLICY_LINKS = [
   { label: "Contact Us", href: "/contact" },
 ]
 
-export const PolicyPage = ({
+export const PolicyPage = async ({
   title,
   eyebrow = "Customer Care & Policies",
   subtitle,
@@ -30,20 +33,26 @@ export const PolicyPage = ({
   updatedAt?: string
   activeHref?: string
   children: React.ReactNode
-}) => (
+}) => {
+  const language = await getShopLanguage()
+  const theme = getTheme()
+  const isCraft = theme.id === "forlz-craft"
+  const name = POLICY_LINKS.find(item => item.href === activeHref)?.label ?? title
+  const unavailable = { en: "A separate Forlz Craft policy has not been published for this page. North’s policy does not apply to this shop.", zh: "Forlz Craft 暂未在此页发布本站说明；请勿将 North 的政策视为本站承诺。", de: "Für diese Seite hat Forlz Craft noch keine eigene Information veröffentlicht. Die Richtlinie von North gilt nicht für diesen Shop." }
+  return (
   <div className="bg-shop-bg min-h-[70vh] py-12 small:py-16" data-testid="policy-page">
     <div className="content-container max-w-5xl">
       <div className="mb-10 pb-8 border-b border-shop-border">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-shop-primary mb-3">
-          {eyebrow}
+          {label(language,isCraft || language !== "en" ? "Customer Care & Policies" : eyebrow)}
         </p>
         <h1 className="font-shop-heading text-3xl small:text-4xl font-normal text-shop-fg tracking-tight mb-3">
-          {title}
+          {label(language,isCraft && activeHref === "/warranty" ? "Warranty" : name)}
         </h1>
-        {subtitle && (
+        {!isCraft && subtitle && language === "en" && (
           <p className="text-base text-grey-60 max-w-2xl leading-relaxed">{subtitle}</p>
         )}
-        <p className="text-xs text-grey-50 mt-4">{updatedAt} · Forlz North Architectural Lighting</p>
+        <p className="text-xs text-grey-50 mt-4">{!isCraft && language === "en" && `${updatedAt} · `}{theme.storeName}</p>
       </div>
 
       <div className="grid grid-cols-1 small:grid-cols-[220px_minmax(0,1fr)] gap-10 items-start">
@@ -61,7 +70,7 @@ export const PolicyPage = ({
                       : "text-grey-70 hover:bg-shop-muted hover:text-shop-fg"
                   }`}
                 >
-                  {item.label}
+                  {label(language,isCraft && item.href === "/warranty" ? "Warranty" : item.label)}
                 </LocalizedClientLink>
               )
             })}
@@ -69,12 +78,13 @@ export const PolicyPage = ({
         </aside>
 
         <article className="bg-white rounded-2xl border border-shop-border/80 p-6 small:p-10 shadow-sm flex flex-col gap-8 text-[15px] leading-7 text-grey-80">
-          {children}
+          {isCraft ? <p>{unavailable[language]}</p> : <>{language !== "en" && <p>{label(language,"The full policy below is the English original.")}</p>}<div lang="en" className="flex flex-col gap-8">{children}</div></>}
         </article>
       </div>
     </div>
   </div>
-)
+  )
+}
 
 export const PolicySection = ({
   title,

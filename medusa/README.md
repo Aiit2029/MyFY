@@ -261,7 +261,7 @@ Task 08 pass 2：Shopify `Variant Inventory Tracker` 列存在且为空时写入
   - `pgvector/pgvector:pg17` 向量 + `pg_trgm` 混合检索数据库
   - Redis 7 生产四件套（Event Bus、Cache、Locking、Workflow Engine）
   - Cloudflare R2（S3 兼容存储，`acl: false`，零出站流量费）
-  - 支付宝沙箱支付模块（`src/modules/alipay-sandbox`，支持 RSA2 签名验签、Webhook 幂等去重、部分/全额退款及无私钥时的签名 Demo Simulator 模式）
+  - [支付宝正式收款](docs/alipay-production.zh.md)：电脑和手机网站支付、RSA2 验签、按店回跳、重复通知与退款对账。正式商户未配置时不提供支付宝；旧模块名仅用于兼容地区和历史订单。
   - Mailpit 交易邮件模块（`src/modules/mailpit-notification` + `order.placed` 订阅器，Web UI 实时查看订单确认与 AI 异常日报邮件）
 - **4 大核心 AI 工程能力**（统一适配 DeepSeek / OpenAI / Gemini，无 Key 时自动降级至确定性离线模式）：
   1. **前台 Hybrid RAG + MCP 导购助手**：`POST /store/myfy/chat` + 前台悬浮聊天组件，支持渠道隔离检索（RRF 融合）、实时预算查价、`/buy/` 一键结账卡片、鉴权订单查询与 Prompt Injection / IDOR 安全护栏；同步为 `/ucp/mcp`、`/buy/[items]`、`/api/ai-chat` 增加限流保护。

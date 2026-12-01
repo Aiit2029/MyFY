@@ -1,7 +1,7 @@
 import { Text, clx } from "@modules/common/components/ui"
 import { VariantPrice } from "types/global"
 
-export default async function PreviewPrice({ price }: { price: VariantPrice }) {
+export default function PreviewPrice({ price, isNorth = false }: { price: VariantPrice; isNorth?: boolean }) {
   if (!price) {
     return null
   }
@@ -13,6 +13,7 @@ export default async function PreviewPrice({ price }: { price: VariantPrice }) {
           className="line-through text-ui-fg-muted"
           data-testid="original-price"
         >
+          {isNorth && <span className="sr-only">Original price: </span>}
           {price.original_price}
         </Text>
       )}
@@ -22,6 +23,7 @@ export default async function PreviewPrice({ price }: { price: VariantPrice }) {
         })}
         data-testid="price"
       >
+        {isNorth && price.price_type === "sale" && <span className="sr-only">Sale price: </span>}
         {price.calculated_price}
       </Text>
     </>

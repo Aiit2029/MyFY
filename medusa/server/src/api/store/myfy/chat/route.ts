@@ -130,6 +130,15 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   // Fallback ephemeral RAG index if pgvector table is empty on a fresh preview DB
   const ragStore = {
     upsert: pgStore.upsert.bind(pgStore),
+    getPolicyChunks: async (path: string, opts: { salesChannelId?: string }) => {
+      try {
+        const hits = await pgStore.getPolicyChunks(path, opts)
+        if (hits.length) return hits
+      } catch {}
+      return buildPolicyDocuments(DEFAULT_STORE_POLICIES)
+        .filter((chunk) => chunk.url_path === path)
+        .map((chunk) => ({ chunk, vector_score: 0, lexical_score: 0, rrf_score: 0 }))
+    },
     search: async (q: string, opts: { salesChannelId?: string; topK?: number }) => {
       try {
         const hits = await pgStore.search(q, opts)

@@ -71,6 +71,17 @@ export default async function indexRag({ container }: ExecArgs) {
     indexed += await store.upsert(chunks)
   }
 
+  const correctedProducts = new Map<string, string[]>()
+  for (const document of rawDocs) {
+    if (document.metadata.description_correction !== "torvella-integrated-led") continue
+    const ids = correctedProducts.get(document.source_id) ?? []
+    ids.push(document.id)
+    correctedProducts.set(document.source_id, ids)
+  }
+  for (const [sourceId, currentIds] of correctedProducts) {
+    await store.pruneProductChunks(sourceId, currentIds)
+  }
+
   console.log(
     JSON.stringify({
       status: "ok",

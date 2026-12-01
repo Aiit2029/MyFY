@@ -1,0 +1,10 @@
+{
+  "startedAt": "2026-11-29T22:12:46.856Z",
+  "status": "stopped-at-stage",
+  "stage": "product",
+  "checks": {},
+  "blockedRequests": 0,
+  "requests": [],
+  "failureClass": "assertion-or-page-error",
+  "contextRetained": false
+}

@@ -4,36 +4,34 @@ export const theme: ShopTheme = {
   id: "forlz-north",
   storeName: "Forlz North",
   seoSiteName: "Forlz North · Modern Architectural Lighting",
-  announcement:
-    "Free Insured Shipping on Orders Over $50 · 30-Day Returns · 2-Year Warranty · Alipay Checkout",
   logo: {
     path: "/themes/forlz-north/logo.svg",
     alt: "Forlz North logo",
   },
   colors: {
-    background: "#f8f7f4",
-    foreground: "#111827",
-    primary: "#162436",
-    primaryForeground: "#ffffff",
-    accent: "#2563eb",
-    muted: "#eeebe5",
-    border: "#e2ddd5",
+    background: "#f6f3ed",
+    foreground: "#29271f",
+    primary: "#29271f",
+    primaryForeground: "#fffaf0",
+    accent: "#96442e",
+    muted: "#eae5da",
+    border: "#cdc7ba",
   },
   font: {
-    body: "Inter, system-ui, -apple-system, sans-serif",
+    body: "system-ui, -apple-system, 'Segoe UI', sans-serif",
     heading: "Georgia, Cambria, 'Times New Roman', serif",
   },
   hero: {
-    title: "Modern lighting for thoughtful homes.",
+    title: "Light for long dinners.",
     subtitle:
-      "Layered Nordic pendants, mouth-blown milk glass, and sculptural flush mounts engineered for calm atmosphere and universal 110V–240V living.",
+      "Explore pendants for the dining table, low-profile ceiling lights and smaller lamps for the bedside at Forlz North.",
     ctaLabel: "Explore All Lighting",
     ctaHref: "/store",
   },
   home: {
-    featuredTitle: "Signature Lighting Collection",
+    featuredTitle: "From the collection",
     featuredSubtitle:
-      "Curated architectural fixtures crafted in spun aluminum, opal glass, brushed brass, and travertine.",
+      "Explore the shapes, finishes and sizes in the North lighting collection.",
   },
   nav: [
     { label: "All Lighting", href: "/store" },
@@ -81,7 +79,7 @@ export const theme: ShopTheme = {
       },
     ],
     contactText:
-      "Support: support@forlz.com · Mon–Fri, 9:00 AM–6:00 PM (GMT+8) · Worldwide 110V–240V Fixtures",
+      "support@forlz.com · Mon–Fri, 9:00 AM–6:00 PM (GMT+8)",
     copyright: "© 2026 Forlz North Architectural Lighting. All rights reserved.",
   },
 }
